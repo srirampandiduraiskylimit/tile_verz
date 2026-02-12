@@ -18,12 +18,14 @@ export const authenticate = (
       id: string;
       role: string;
       email?: string;
+      name?: string;
     };
 
     req.user = {
       id: decoded.id,
       role: decoded.role,
       email: decoded.email,
+      name: decoded.name,
     };
 
     next();

@@ -5,6 +5,7 @@ export interface AuthRequest extends Request {
   user?: {
     id: string | Types.ObjectId;
     email?: string;
+    name?: string;
     role?: string;
   };
 }

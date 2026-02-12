@@ -4,13 +4,48 @@ import jwt from "jsonwebtoken";
 import User from "../models/User";
 import Subscription from "../models/Subscription";
 import { AuthRequest } from "../types/express";
+import { notifyUserCreated, notifyUserStatusChange, notifyUserDeleted } from "../utils/emailService";
 
-// Public signup disabled. Only superAdmin creates users via createUser.
-export const signup = async (_req: AuthRequest, res: Response) => {
-  return res.status(403).json({ error: "Registration is disabled. Contact your administrator for access." });
+/** Signup: create user or admin. Body: { name, email, password, role?: 'user' | 'admin' } */
+export const signup = async (req: Request, res: Response) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required" });
+    }
+    const allowedRole = role === "admin" || role === "user" ? role : "user";
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ error: "User with this email already exists" });
+    }
+
+    const notificationSent = await notifyUserCreated({
+      name,
+      email,
+      role: allowedRole,
+      createdBy: "signup",
+    });
+    if (!notificationSent) {
+      return res.status(503).json({
+        error: "Signup failed: email notification could not be sent. Configure SMTP in .env",
+      });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    const user = await User.create({ name, email, password: hash, role: allowedRole });
+    res.status(201).json({
+      message: "User created",
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive }
+    });
+  } catch (error: any) {
+    console.error("Signup error:", error);
+    if (error.code === 11000) return res.status(400).json({ error: "User with this email already exists" });
+    res.status(500).json({ error: "Signup failed" });
+  }
 };
 
 /** Create user (superAdmin only). Body: { name, email, password, role: 'admin' | 'user' } */
+/** Requires email notification to succeed — user is NOT created if notification fails */
 export const createUser = async (req: AuthRequest, res: Response) => {
   try {
     const { name, email, password, role } = req.body;
@@ -22,6 +57,20 @@ export const createUser = async (req: AuthRequest, res: Response) => {
     if (existingUser) {
       return res.status(400).json({ error: "User with this email already exists" });
     }
+
+    const createdBy = req.user?.email || req.user?.name || "superAdmin";
+    const notificationSent = await notifyUserCreated({
+      name,
+      email,
+      role: allowedRole,
+      createdBy,
+    });
+    if (!notificationSent) {
+      return res.status(503).json({
+        error: "Cannot create user: email notification failed. Configure SMTP (SMTP_USER, SMTP_PASS, NOTIFICATION_EMAIL) in .env",
+      });
+    }
+
     const hash = await bcrypt.hash(password, 10);
     const user = await User.create({ name, email, password: hash, role: allowedRole });
     res.status(201).json({
@@ -60,6 +109,15 @@ export const updateUserStatus = async (req: AuthRequest, res: Response) => {
       { new: true }
     ).select("-password");
     if (!user) return res.status(404).json({ error: "User not found or cannot be updated" });
+
+    const changedBy = req.user?.email || req.user?.name || "superAdmin";
+    await notifyUserStatusChange({
+      name: user.name,
+      email: user.email,
+      isActive,
+      changedBy,
+    });
+
     res.json({ message: isActive ? "User activated" : "User deactivated", user });
   } catch (error: any) {
     console.error("Update user status error:", error);
@@ -73,6 +131,15 @@ export const deleteUser = async (req: AuthRequest, res: Response) => {
     const { id } = req.params;
     const user = await User.findOne({ _id: id, role: { $in: ["admin", "user"] } });
     if (!user) return res.status(404).json({ error: "User not found or cannot be deleted" });
+
+    const deletedBy = req.user?.email || req.user?.name || "superAdmin";
+    await notifyUserDeleted({
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      deletedBy,
+    });
+
     await User.findByIdAndDelete(id);
     res.json({ message: "User deleted" });
   } catch (error: any) {
@@ -99,7 +166,7 @@ export const login = async (req: AuthRequest, res: Response) => {
     const jwtSecret = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
     const jwtExpire = process.env.JWT_EXPIRE || "7d"; // e.g. "7d", "24h" - do not allow tokens to exceed this
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role },
+      { id: user._id.toString(), role: user.role, email: user.email, name: user.name },
       jwtSecret,
       { expiresIn: jwtExpire } as jwt.SignOptions
     );
