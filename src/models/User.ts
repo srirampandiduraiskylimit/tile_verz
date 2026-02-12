@@ -4,7 +4,8 @@ export interface IUser extends Document {
   name: string;
   email: string;
   password: string;
-  role: "admin" | "user";
+  role: "superAdmin" | "admin" | "user";
+  isActive: boolean;
 }
 
 const UserSchema = new Schema<IUser>(
@@ -12,7 +13,8 @@ const UserSchema = new Schema<IUser>(
     name: { type: String, required: true },
     email: { type: String, unique: true, index: true },
     password: { type: String, required: true },
-    role: { type: String, enum: ["admin", "user"], default: "user" }
+    role: { type: String, enum: ["superAdmin", "admin", "user"], default: "user" },
+    isActive: { type: Boolean, default: true }
   },
   { timestamps: true }
 );

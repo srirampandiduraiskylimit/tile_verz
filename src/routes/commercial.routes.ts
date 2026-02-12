@@ -1,30 +1,23 @@
 import { Router } from "express";
 import Commercial from "../models/Commercial";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(Commercial);
 
-router.post("/", async (req, res) => {
-  try {
-    res.status(201).json(await Commercial.create(req.body));
-  } catch {
-    res.status(500).json({ error: "Commercial creation failed" });
-  }
-});
+// GET /commercial - Get all commercial spaces with optional filtering and pagination
+router.get("/", crud.getAll);
 
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /commercial/:id - Get single commercial space by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /commercial - Create new commercial space
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /commercial/:id - Update commercial space by ID
+router.put("/:id", crud.update);
 
-  res.json(await Commercial.find(filter));
-});
-
-router.get("/:id", async (req, res) => {
-  res.json(await Commercial.findById(req.params.id));
-});
+// DELETE /commercial/:id - Delete commercial space by ID
+router.delete("/:id", crud.delete);
 
 export default router;

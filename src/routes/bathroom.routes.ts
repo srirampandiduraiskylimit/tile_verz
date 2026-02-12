@@ -1,30 +1,23 @@
 import { Router } from "express";
 import Bathroom from "../models/Bathroom";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(Bathroom);
 
-router.post("/", async (req, res) => {
-  try {
-    res.status(201).json(await Bathroom.create(req.body));
-  } catch {
-    res.status(500).json({ error: "Bathroom creation failed" });
-  }
-});
+// GET /bathrooms - Get all bathrooms with optional filtering and pagination
+router.get("/", crud.getAll);
 
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /bathrooms/:id - Get single bathroom by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /bathrooms - Create new bathroom
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /bathrooms/:id - Update bathroom by ID
+router.put("/:id", crud.update);
 
-  res.json(await Bathroom.find(filter));
-});
-
-router.get("/:id", async (req, res) => {
-  res.json(await Bathroom.findById(req.params.id));
-});
+// DELETE /bathrooms/:id - Delete bathroom by ID
+router.delete("/:id", crud.delete);
 
 export default router;

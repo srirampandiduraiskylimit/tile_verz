@@ -5,60 +5,169 @@ import User from "../models/User";
 import Subscription from "../models/Subscription";
 import { AuthRequest } from "../types/express";
 
-export const signup = async (req: AuthRequest, res: Response) => {
-  const { name, email, password } = req.body;
+// Public signup disabled. Only superAdmin creates users via createUser.
+export const signup = async (_req: AuthRequest, res: Response) => {
+  return res.status(403).json({ error: "Registration is disabled. Contact your administrator for access." });
+};
 
-  const hash = await bcrypt.hash(password, 10);
-  const user = await User.create({ name, email, password: hash });
+/** Create user (superAdmin only). Body: { name, email, password, role: 'admin' | 'user' } */
+export const createUser = async (req: AuthRequest, res: Response) => {
+  try {
+    const { name, email, password, role } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required" });
+    }
+    const allowedRole = role === "admin" || role === "user" ? role : "user";
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ error: "User with this email already exists" });
+    }
+    const hash = await bcrypt.hash(password, 10);
+    const user = await User.create({ name, email, password: hash, role: allowedRole });
+    res.status(201).json({
+      message: "User created",
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive }
+    });
+  } catch (error: any) {
+    console.error("Create user error:", error);
+    if (error.code === 11000) return res.status(400).json({ error: "User with this email already exists" });
+    res.status(500).json({ error: "Failed to create user" });
+  }
+};
 
-  res.status(201).json({ message: "User created", user });
+/** List all admin and user (superAdmin only). Excludes superAdmin. */
+export const listUsers = async (req: AuthRequest, res: Response) => {
+  try {
+    const users = await User.find({ role: { $in: ["admin", "user"] } }).select("-password").sort({ createdAt: -1 });
+    res.json(users);
+  } catch (error: any) {
+    console.error("List users error:", error);
+    res.status(500).json({ error: "Failed to list users" });
+  }
+};
+
+/** Update user active status (superAdmin only). Body: { isActive: boolean } */
+export const updateUserStatus = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { isActive } = req.body;
+    if (typeof isActive !== "boolean") {
+      return res.status(400).json({ error: "isActive must be true or false" });
+    }
+    const user = await User.findOneAndUpdate(
+      { _id: id, role: { $in: ["admin", "user"] } },
+      { $set: { isActive } },
+      { new: true }
+    ).select("-password");
+    if (!user) return res.status(404).json({ error: "User not found or cannot be updated" });
+    res.json({ message: isActive ? "User activated" : "User deactivated", user });
+  } catch (error: any) {
+    console.error("Update user status error:", error);
+    res.status(500).json({ error: "Failed to update status" });
+  }
+};
+
+/** Delete user (superAdmin only). Cannot delete superAdmin. */
+export const deleteUser = async (req: AuthRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const user = await User.findOne({ _id: id, role: { $in: ["admin", "user"] } });
+    if (!user) return res.status(404).json({ error: "User not found or cannot be deleted" });
+    await User.findByIdAndDelete(id);
+    res.json({ message: "User deleted" });
+  } catch (error: any) {
+    console.error("Delete user error:", error);
+    res.status(500).json({ error: "Failed to delete user" });
+  }
 };
 
 export const login = async (req: AuthRequest, res: Response) => {
-  const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-  const user = await User.findOne({ email });
-  if (!user) return res.status(401).json({ error: "Invalid credentials" });
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password are required" });
+    }
 
-  const valid = await bcrypt.compare(password, user.password);
-  if (!valid) return res.status(401).json({ error: "Invalid credentials" });
+    const user = await User.findOne({ email });
+    if (!user) return res.status(401).json({ error: "Invalid credentials" });
+    if (user.isActive === false) return res.status(403).json({ error: "Account is deactivated. Contact administrator." });
 
-  const token = jwt.sign(
-    { id: user._id, role: user.role },
-    process.env.JWT_SECRET!,
-    { expiresIn: "7d" }
-  );
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) return res.status(401).json({ error: "Invalid credentials" });
 
-  res.json({ token, user, message: "Login successful" });
+    const jwtSecret = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
+    const jwtExpire = process.env.JWT_EXPIRE || "7d"; // e.g. "7d", "24h" - do not allow tokens to exceed this
+    const token = jwt.sign(
+      { id: user._id.toString(), role: user.role },
+      jwtSecret,
+      { expiresIn: jwtExpire } as jwt.SignOptions
+    );
+
+    res.json({ 
+      token, 
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }, 
+      message: "Login successful" 
+    });
+  } catch (error: any) {
+    console.error("Login error:", error);
+    res.status(500).json({ error: "Login failed" });
+  }
 };
 
-export const getProfile = async (req: any, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+export const getProfile = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
     const user = await User.findById(req.user.id).select("-password");
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
     res.json(user);
+  } catch (error: any) {
+    console.error("Error fetching profile:", error);
+    res.status(500).json({ error: "Failed to fetch profile" });
+  }
 };
 
-export const updateProfile = async (req: any, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+export const updateProfile = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
     const { name, email, password } = req.body;
     const updateData: any = { name, email };
     if (password) {
       updateData.password = await bcrypt.hash(password, 10);
     }
     const user = await User.findByIdAndUpdate(req.user.id, updateData, { new: true }).select("-password");
+    if (!user) {
+      return res.status(404).json({ error: "User not found" });
+    }
     res.json({ message: "Profile updated", user });
+  } catch (error: any) {
+    console.error("Error updating profile:", error);
+    res.status(500).json({ error: "Failed to update profile" });
+  }
 };
 
-export const deleteProfile = async (req: any, res: Response) => {
-  if (!req.user) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+export const deleteProfile = async (req: AuthRequest, res: Response) => {
+  try {
+    if (!req.user) {
+      return res.status(401).json({ error: "Unauthorized" });
+    }
     await User.findByIdAndDelete(req.user.id);
     res.json({ message: "User deleted" });
+  } catch (error: any) {
+    console.error("Error deleting profile:", error);
+    res.status(500).json({ error: "Failed to delete profile" });
+  }
 };
 
 export const getAllUsers = async (_req: AuthRequest, res: Response) => {

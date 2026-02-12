@@ -1,30 +1,23 @@
 import { Router } from "express";
 import Kitchen from "../models/Kitchen";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(Kitchen);
 
-router.post("/", async (req, res) => {
-  try {
-    res.status(201).json(await Kitchen.create(req.body));
-  } catch {
-    res.status(500).json({ error: "Kitchen creation failed" });
-  }
-});
+// GET /kitchens - Get all kitchens with optional filtering and pagination
+router.get("/", crud.getAll);
 
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /kitchens/:id - Get single kitchen by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /kitchens - Create new kitchen
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /kitchens/:id - Update kitchen by ID
+router.put("/:id", crud.update);
 
-  res.json(await Kitchen.find(filter));
-});
-
-router.get("/:id", async (req, res) => {
-  res.json(await Kitchen.findById(req.params.id));
-});
+// DELETE /kitchens/:id - Delete kitchen by ID
+router.delete("/:id", crud.delete);
 
 export default router;

@@ -1,0 +1,3 @@
+# Place room sample images here (e.g. room_1190_thumb.webp)
+# They will be served at http://localhost:5000/app/images/<filename>
+# and listed by GET /api/rooms/images

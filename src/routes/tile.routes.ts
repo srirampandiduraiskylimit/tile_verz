@@ -1,28 +1,50 @@
 import { Router } from "express";
-import {upload} from "../middleware/upload";
+import { upload } from "../middleware/upload";
 import {
   createTile,
   createScene,
   applyTile
 } from "../controllers/tile.controller";
 import { Request } from "express";
+import { authenticate } from "../middleware/auth";
 import { checkSubscription } from "../middleware/checkSubscription";
 import AppliedImage from "../models/AppliedImage";
+import Tile from "../models/Tile";
+import { CrudController } from "../controllers/crud.controller";
+
 const router = Router();
+const crud = new CrudController(Tile);
+
+/**
+ * =========================
+ * STANDARD CRUD OPERATIONS
+ * =========================
+ */
+// GET /tiles - Get all tiles with optional filtering and pagination
+router.get("/", crud.getAll);
+
+// GET /tiles/:id - Get single tile by ID
+router.get("/:id", crud.getById);
+
+// PUT /tiles/:id - Update tile by ID
+router.put("/:id", crud.update);
+
+// DELETE /tiles/:id - Delete tile by ID
+router.delete("/:id", crud.delete);
 
 /**
  * =========================
  * TILE UPLOAD (ADMIN)
  * =========================
- * POST /tiles
+ * POST /tiles/upload
  */
-// Upload **only albedo image**
+// Upload **only albedo image** - token required
 router.post(
   "/upload",
+  authenticate,
   upload.single("tile"), // only expect one file named "tile"
   (req, res) => createTile(req as Request, res)
 );
-
 
 /**
  * =========================
@@ -32,6 +54,7 @@ router.post(
  */
 router.post(
   "/scenes",
+  authenticate,
   upload.fields([
     { name: "view2D", maxCount: 1 },
     { name: "view3D", maxCount: 1 },
@@ -42,12 +65,13 @@ router.post(
 
 /**
  * =========================
- * APPLY TILE TO SCENE
+ * APPLY TILE TO SCENE - token required, subscription check
  * =========================
  * POST /tiles/apply
  */
 router.post(
   "/apply",
+  authenticate,
   checkSubscription,
   (req, res) => applyTile(req as Request, res)
 );

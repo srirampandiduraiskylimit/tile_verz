@@ -1,23 +1,23 @@
 import { Router } from "express";
 import Elevation from "../models/Elevation";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(Elevation);
 
-router.post("/", async (req, res) => {
-  const data = await Elevation.create(req.body);
-  res.status(201).json(data);
-});
+// GET /elevations - Get all elevations with optional filtering and pagination
+router.get("/", crud.getAll);
 
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /elevations/:id - Get single elevation by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /elevations - Create new elevation
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /elevations/:id - Update elevation by ID
+router.put("/:id", crud.update);
 
-  res.json(await Elevation.find(filter));
-});
+// DELETE /elevations/:id - Delete elevation by ID
+router.delete("/:id", crud.delete);
 
 export default router;

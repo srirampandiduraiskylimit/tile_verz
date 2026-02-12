@@ -1,22 +1,23 @@
 import { Router } from "express";
 import TableTop from "../models/TableTop";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(TableTop);
 
-router.post("/", async (req, res) => {
-  res.status(201).json(await TableTop.create(req.body));
-});
+// GET /tabletops - Get all tabletops with optional filtering and pagination
+router.get("/", crud.getAll);
 
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /tabletops/:id - Get single tabletop by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /tabletops - Create new tabletop
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /tabletops/:id - Update tabletop by ID
+router.put("/:id", crud.update);
 
-  res.json(await TableTop.find(filter));
-});
+// DELETE /tabletops/:id - Delete tabletop by ID
+router.delete("/:id", crud.delete);
 
 export default router;

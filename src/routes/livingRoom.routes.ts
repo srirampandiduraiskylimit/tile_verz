@@ -1,40 +1,23 @@
 import { Router } from "express";
 import LivingRoom from "../models/LivingRoom";
+import { CrudController } from "../controllers/crud.controller";
 
 const router = Router();
+const crud = new CrudController(LivingRoom);
 
-/**
- * Create Living Room
- */
-router.post("/", async (req, res) => {
-  try {
-    const room = await LivingRoom.create(req.body);
-    res.status(201).json(room);
-  } catch (err) {
-    res.status(500).json({ error: "Living room creation failed" });
-  }
-});
+// GET /living-rooms - Get all living rooms with optional filtering and pagination
+router.get("/", crud.getAll);
 
-/**
- * Get all Living Rooms
- */
-router.get("/", async (_req, res) => {
-    const { type } = _req.query;
+// GET /living-rooms/:id - Get single living room by ID
+router.get("/:id", crud.getById);
 
-const filter: any = {};
+// POST /living-rooms - Create new living room
+router.post("/", crud.create);
 
-if (type) {
-  filter[`images.${type}`] = { $exists: true };
-}
+// PUT /living-rooms/:id - Update living room by ID
+router.put("/:id", crud.update);
 
-  res.json(await LivingRoom.find(filter));
-});
-
-/**
- * Get single Living Room
- */
-router.get("/:id", async (req, res) => {
-  res.json(await LivingRoom.findById(req.params.id));
-});
+// DELETE /living-rooms/:id - Delete living room by ID
+router.delete("/:id", crud.delete);
 
 export default router;
