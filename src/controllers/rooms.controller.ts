@@ -3,11 +3,39 @@ import { DeleteObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aw
 import { s3 } from "../utils/s3";
 import { cloudinary, isCloudinaryConfigured } from "../utils/cloudinary";
 import { getImageCloudStorage } from "./appSettings.controller";
+import RoomAsset from "../models/RoomAsset";
+import VisualizerTileAsset from "../models/VisualizerTileAsset";
+import { AuthRequest } from "../types/express";
 
 const BUCKET = process.env.AWS_S3_BUCKET_NAME;
 const REGION = process.env.AWS_REGION || "us-east-1";
 const ROOMS_PREFIX = "rooms/";
 const EXPORTS_PREFIX = "exports/";
+const DEFAULT_TILE_PREFIX = "tiles-default/";
+const DEFAULT_ROOM_CATEGORIES = [
+  "living-room",
+  "kitchen",
+  "bedroom",
+  "bathroom",
+  "hall",
+  "outdoor",
+  "portico",
+  "balcony",
+  "staircase",
+];
+
+function normalizeCategory(value?: string): string {
+  const raw = (value || "living-room").trim().toLowerCase();
+  return raw.replace(/\s+/g, "-");
+}
+
+function sanitizeName(value?: string): string {
+  return (value || "asset")
+    .trim()
+    .replace(/\.[^.]+$/, "")
+    .replace(/[^a-z0-9-_]/gi, "_")
+    .slice(0, 80);
+}
 
 function getS3PublicUrl(key: string): string {
   if (process.env.AWS_S3_PUBLIC_BASE_URL) {
@@ -16,12 +44,106 @@ function getS3PublicUrl(key: string): string {
   return `https://${BUCKET}.s3.${REGION}.amazonaws.com/${key}`;
 }
 
+type UploadResult = {
+  filename: string;
+  key: string;
+  url: string;
+};
+
+async function uploadImageToConfiguredCloud(file: any, prefix: string): Promise<UploadResult> {
+  const uploadService = await getImageCloudStorage();
+  if (!file || !file.buffer) {
+    throw new Error("No image file provided");
+  }
+
+  if (uploadService === "cloudinary") {
+    if (!isCloudinaryConfigured()) throw new Error("Cloudinary not configured");
+    const base64 = file.buffer.toString("base64");
+    const dataUri = `data:${file.mimetype || "image/png"};base64,${base64}`;
+    const safeName = sanitizeName(file.originalname);
+    const publicId = `${prefix.replace(/\/$/, "")}/${Date.now()}_${safeName}`;
+    const result = await cloudinary.uploader.upload(dataUri, {
+      folder: prefix.replace(/\/$/, ""),
+      public_id: publicId.split("/").pop(),
+      overwrite: true,
+    });
+    const filename = (result.public_id?.split("/").pop() || safeName) + (result.format ? "." + result.format : "");
+    return {
+      filename,
+      key: result.public_id,
+      url: result.secure_url,
+    };
+  }
+
+  if (uploadService === "s3") {
+    if (!BUCKET) throw new Error("S3 not configured. Set AWS_S3_BUCKET_NAME in .env");
+    const ext = (file.originalname && file.originalname.split(".").pop())?.toLowerCase() || "jpg";
+    const key = `${prefix}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+        Body: file.buffer,
+        ContentType: file.mimetype || `image/${ext}`,
+      })
+    );
+    return {
+      filename: key.replace(prefix, ""),
+      key,
+      url: getS3PublicUrl(key),
+    };
+  }
+
+  throw new Error("Image storage not configured. Use Settings to choose Cloudinary or S3.");
+}
+
+async function deleteFromConfiguredCloud(rawKey: string, fallbackPrefix: string): Promise<void> {
+  const uploadService = await getImageCloudStorage();
+  const key = rawKey.startsWith(fallbackPrefix) ? rawKey : `${fallbackPrefix}${rawKey}`;
+
+  if (uploadService === "cloudinary") {
+    if (!isCloudinaryConfigured()) throw new Error("Cloudinary not configured");
+    const publicId = rawKey.replace(/\.(webp|jpg|jpeg|png)$/i, "");
+    await cloudinary.uploader.destroy(publicId);
+    return;
+  }
+
+  if (uploadService === "s3") {
+    if (!BUCKET) throw new Error("S3 not configured");
+    await s3.send(
+      new DeleteObjectCommand({
+        Bucket: BUCKET,
+        Key: key,
+      })
+    );
+    return;
+  }
+
+  throw new Error("Image storage not configured");
+}
+
 /**
  * GET /api/rooms/images
  * List room images from the configured cloud (Cloudinary by default, or S3).
  */
 export const listRoomImages = async (_req: Request, res: Response) => {
   try {
+    const req = _req as Request & { query: { category?: string } };
+    const category = req.query?.category ? normalizeCategory(req.query.category) : null;
+
+    const stored = await RoomAsset.find(category ? { category } : {}).sort({ createdAt: -1 }).lean();
+    if (stored.length > 0 || category) {
+      return res.json(
+        stored.map((item) => ({
+          id: String(item._id),
+          filename: item.filename,
+          key: item.key,
+          url: item.url,
+          category: item.category,
+        }))
+      );
+    }
+
     const uploadService = await getImageCloudStorage();
     if (uploadService === "cloudinary") {
       if (!isCloudinaryConfigured()) {
@@ -39,6 +161,7 @@ export const listRoomImages = async (_req: Request, res: Response) => {
           filename,
           key: r.public_id,
           url: r.secure_url,
+          category: "living-room",
         };
       });
       return res.json(items);
@@ -62,6 +185,7 @@ export const listRoomImages = async (_req: Request, res: Response) => {
           filename: o.Key!.replace(ROOMS_PREFIX, ""),
           key: o.Key,
           url: getS3PublicUrl(o.Key!),
+          category: "living-room",
         }));
       return res.json(items);
     }
@@ -74,6 +198,20 @@ export const listRoomImages = async (_req: Request, res: Response) => {
 };
 
 /**
+ * GET /api/rooms/categories
+ */
+export const listRoomCategories = async (_req: Request, res: Response) => {
+  try {
+    const distinct = await RoomAsset.distinct("category");
+    const categories = Array.from(new Set([...DEFAULT_ROOM_CATEGORIES, ...distinct])).filter(Boolean);
+    return res.json(categories);
+  } catch (err) {
+    console.error("List room categories error:", err);
+    return res.status(500).json({ error: "Failed to list room categories" });
+  }
+};
+
+/**
  * POST /api/rooms/upload
  * Upload room image to configured cloud (Cloudinary default or S3).
  * With Cloudinary: expects multer memory storage (req.file.buffer).
@@ -81,61 +219,33 @@ export const listRoomImages = async (_req: Request, res: Response) => {
  */
 export const uploadRoomImage = async (req: Request, res: Response) => {
   try {
-    const uploadService = await getImageCloudStorage();
     const file = (req as any).file;
-
-    if (uploadService === "cloudinary") {
-      if (!isCloudinaryConfigured()) {
-        return res.status(503).json({ error: "Cloudinary not configured" });
-      }
-      if (!file || !file.buffer) {
-        return res.status(400).json({ error: "No image file provided" });
-      }
-      const base64 = file.buffer.toString("base64");
-      const dataUri = `data:${file.mimetype || "image/png"};base64,${base64}`;
-      const baseName = (file.originalname || "room").replace(/\.[^.]+$/, "") || "room";
-      const safeName = baseName.replace(/[^a-z0-9-_]/gi, "_").slice(0, 80);
-      const result = await cloudinary.uploader.upload(dataUri, {
-        folder: "rooms",
-        public_id: `room_${Date.now()}_${safeName}`,
-        overwrite: true,
-      });
-      const filename = (result.public_id?.split("/").pop() || "room") + (result.format ? "." + result.format : "");
-      return res.status(201).json({
-        filename,
-        key: result.public_id,
-        url: result.secure_url,
-        message: "Room image saved to Cloudinary",
-      });
+    if (!file || !file.buffer) {
+      return res.status(400).json({ error: "No image file provided" });
     }
+    const category = normalizeCategory((req.body?.category as string) || "living-room");
+    const upload = await uploadImageToConfiguredCloud(file, ROOMS_PREFIX);
 
-    if (uploadService === "s3") {
-      if (!BUCKET) {
-        return res.status(503).json({ error: "S3 not configured. Set AWS_* in .env or switch to Cloudinary in Settings." });
-      }
-      if (!file || !file.buffer) {
-        return res.status(400).json({ error: "No image file provided" });
-      }
-      const ext = (file.originalname && file.originalname.split(".").pop())?.toLowerCase() || "jpg";
-      const key = `${ROOMS_PREFIX}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: BUCKET,
-          Key: key,
-          Body: file.buffer,
-          ContentType: file.mimetype || `image/${ext}`,
-        })
-      );
-      const url = getS3PublicUrl(key);
-      return res.status(201).json({
-        filename: key.replace(ROOMS_PREFIX, ""),
-        key,
-        url,
-        message: "Room image saved to S3",
-      });
-    }
+    const stored = await RoomAsset.findOneAndUpdate(
+      { key: upload.key },
+      {
+        filename: upload.filename,
+        key: upload.key,
+        url: upload.url,
+        category,
+        uploadedByRole: (req as AuthRequest).user?.role || "unknown",
+      },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
-    return res.status(503).json({ error: "Image storage not configured. Use Settings to choose Cloudinary or S3." });
+    return res.status(201).json({
+      id: String(stored._id),
+      filename: stored.filename,
+      key: stored.key,
+      url: stored.url,
+      category: stored.category,
+      message: "Room image uploaded",
+    });
   } catch (err) {
     console.error("Upload room image error:", err);
     res.status(500).json({ error: "Failed to save room image" });
@@ -206,38 +316,133 @@ export const exportRoomDesign = async (req: Request, res: Response) => {
  */
 export const deleteRoomImage = async (req: Request, res: Response) => {
   try {
-    const key = (req.body?.key ?? req.query?.key) as string;
-    if (!key || typeof key !== "string" || !key.trim()) {
-      return res.status(400).json({ error: "Missing key. Send { key: string } in body or ?key= in query." });
-    }
-    const uploadService = await getImageCloudStorage();
-
-    if (uploadService === "cloudinary") {
-      if (!isCloudinaryConfigured()) {
-        return res.status(503).json({ error: "Cloudinary not configured" });
-      }
-      const publicId = key.replace(/\.(webp|jpg|jpeg|png)$/i, ""); // Cloudinary public_id often has no extension
-      await cloudinary.uploader.destroy(publicId);
-      return res.json({ message: "Room image deleted from Cloudinary" });
+    const id = req.params?.id;
+    const key = (req.body?.key ?? req.query?.key) as string | undefined;
+    const doc = id ? await RoomAsset.findById(id) : key ? await RoomAsset.findOne({ key }) : null;
+    const deleteKey = doc?.key || key;
+    if (!deleteKey) {
+      return res.status(400).json({ error: "Missing identifier. Use /images/:id or send key." });
     }
 
-    if (uploadService === "s3") {
-      if (!BUCKET) {
-        return res.status(503).json({ error: "S3 not configured" });
-      }
-      const s3Key = key.startsWith(ROOMS_PREFIX) ? key : `${ROOMS_PREFIX}${key}`;
-      await s3.send(
-        new DeleteObjectCommand({
-          Bucket: BUCKET,
-          Key: s3Key,
-        })
-      );
-      return res.json({ message: "Room image deleted from S3" });
-    }
+    await deleteFromConfiguredCloud(deleteKey, ROOMS_PREFIX);
+    if (doc) await RoomAsset.deleteOne({ _id: doc._id });
 
-    return res.status(503).json({ error: "Image storage not configured" });
+    return res.json({ message: "Room image deleted" });
   } catch (err) {
     console.error("Delete room image error:", err);
     res.status(500).json({ error: "Failed to delete room image" });
+  }
+};
+
+/**
+ * GET /api/rooms/tiles
+ */
+export const listVisualizerTiles = async (req: Request, res: Response) => {
+  try {
+    const category = req.query?.category ? normalizeCategory(String(req.query.category)) : undefined;
+    const surfaceType = req.query?.surfaceType ? String(req.query.surfaceType) : undefined;
+    const width = req.query?.width ? Number(req.query.width) : undefined;
+    const height = req.query?.height ? Number(req.query.height) : undefined;
+
+    const filter: Record<string, unknown> = {};
+    if (category) filter.category = category;
+    if (surfaceType) filter.surfaceType = surfaceType;
+    if (typeof width === "number" && !Number.isNaN(width)) filter["size.width"] = width;
+    if (typeof height === "number" && !Number.isNaN(height)) filter["size.height"] = height;
+
+    const items = await VisualizerTileAsset.find(filter).sort({ createdAt: -1 }).lean();
+    return res.json(items.map((item) => ({ ...item, id: String(item._id) })));
+  } catch (err) {
+    console.error("List visualizer tiles error:", err);
+    return res.status(500).json({ error: "Failed to list visualizer tiles" });
+  }
+};
+
+/**
+ * POST /api/rooms/tiles/upload
+ */
+export const uploadVisualizerTile = async (req: Request, res: Response) => {
+  try {
+    const file = (req as any).file;
+    if (!file || !file.buffer) {
+      return res.status(400).json({ error: "Tile image is required" });
+    }
+    const body = req.body || {};
+    const category = normalizeCategory(body.category || "general");
+    const name = (body.name || "").trim() || sanitizeName(file.originalname);
+    const surfaceType = body.surfaceType === "wall" ? "wall" : "floor";
+    const width = Number(body.width) || 600;
+    const height = Number(body.height) || 600;
+    const unit = (body.unit || "mm").toString().trim() || "mm";
+    const label = body.label ? String(body.label) : `${width} x ${height} ${unit.toUpperCase()}`;
+
+    const upload = await uploadImageToConfiguredCloud(file, DEFAULT_TILE_PREFIX);
+    const tile = await VisualizerTileAsset.create({
+      name,
+      key: upload.key,
+      url: upload.url,
+      category,
+      surfaceType,
+      finish: body.finish ? String(body.finish) : undefined,
+      color: body.color ? String(body.color) : undefined,
+      size: { width, height, unit, label },
+      isActive: body.isActive === undefined ? true : Boolean(body.isActive),
+    });
+    return res.status(201).json(tile);
+  } catch (err) {
+    console.error("Upload visualizer tile error:", err);
+    return res.status(500).json({ error: "Failed to upload visualizer tile" });
+  }
+};
+
+/**
+ * PATCH /api/rooms/tiles/:id
+ */
+export const updateVisualizerTile = async (req: Request, res: Response) => {
+  try {
+    const body = req.body || {};
+    const updatePayload: Record<string, unknown> = {};
+    if (body.name !== undefined) updatePayload.name = String(body.name).trim();
+    if (body.category !== undefined) updatePayload.category = normalizeCategory(String(body.category));
+    if (body.surfaceType !== undefined) updatePayload.surfaceType = body.surfaceType === "wall" ? "wall" : "floor";
+    if (body.finish !== undefined) updatePayload.finish = String(body.finish);
+    if (body.color !== undefined) updatePayload.color = String(body.color);
+    if (body.isActive !== undefined) updatePayload.isActive = Boolean(body.isActive);
+    if (body.width !== undefined || body.height !== undefined || body.unit !== undefined || body.label !== undefined) {
+      const current = await VisualizerTileAsset.findById(req.params.id);
+      if (!current) return res.status(404).json({ error: "Visualizer tile not found" });
+      updatePayload.size = {
+        width: body.width !== undefined ? Number(body.width) : current.size.width,
+        height: body.height !== undefined ? Number(body.height) : current.size.height,
+        unit: body.unit !== undefined ? String(body.unit) : current.size.unit,
+        label: body.label !== undefined ? String(body.label) : current.size.label,
+      };
+    }
+
+    const updated = await VisualizerTileAsset.findByIdAndUpdate(req.params.id, updatePayload, {
+      new: true,
+      runValidators: true,
+    });
+    if (!updated) return res.status(404).json({ error: "Visualizer tile not found" });
+    return res.json(updated);
+  } catch (err) {
+    console.error("Update visualizer tile error:", err);
+    return res.status(500).json({ error: "Failed to update visualizer tile" });
+  }
+};
+
+/**
+ * DELETE /api/rooms/tiles/:id
+ */
+export const deleteVisualizerTile = async (req: Request, res: Response) => {
+  try {
+    const tile = await VisualizerTileAsset.findById(req.params.id);
+    if (!tile) return res.status(404).json({ error: "Visualizer tile not found" });
+    await deleteFromConfiguredCloud(tile.key, DEFAULT_TILE_PREFIX);
+    await VisualizerTileAsset.deleteOne({ _id: tile._id });
+    return res.json({ message: "Visualizer tile deleted" });
+  } catch (err) {
+    console.error("Delete visualizer tile error:", err);
+    return res.status(500).json({ error: "Failed to delete visualizer tile" });
   }
 };
