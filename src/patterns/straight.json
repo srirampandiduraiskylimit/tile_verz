@@ -1,0 +1,10 @@
+{
+    "id": "straight",
+    "name": "Straight",
+    "type": "grid",
+    "unitWidth": 1,
+    "unitHeight": 1,
+    "tiles": [
+        { "x": 0, "y": 0, "width": 1, "height": 1, "textureIndex": 0 }
+    ]
+}
