@@ -1,0 +1,60 @@
+/* Red-to-orange gradient theme */
+:root {
+  --primary: #dc2626;
+  --primary-hover: #b91c1c;
+  --primary-orange: #ea580c;
+  --primary-gradient: linear-gradient(135deg, #dc2626 0%, #ea580c 100%);
+  --primary-light: #fef2f2;
+  --primary-light-orange: #fff7ed;
+  --text: #0f172a;
+  --text-muted: #64748b;
+  --border: #e2e8f0;
+  --bg: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-muted: #f1f5f9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+  position: relative;
+}
+
+/* Premium subtle background – mesh/gradient (reference: portfolio & brand sites) */
+.app-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(160deg, #f8fafc 0%, #f1f5f9 40%, #e2e8f0 100%);
+  overflow: hidden;
+}
+.app-bg::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(ellipse 80% 50% at 20% 40%, rgba(220, 38, 38, 0.03) 0%, transparent 50%),
+              radial-gradient(ellipse 60% 40% at 80% 20%, rgba(234, 88, 12, 0.04) 0%, transparent 45%);
+  animation: bgShift 20s ease-in-out infinite alternate;
+}
+@keyframes bgShift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(-2%, -1%) scale(1.02); }
+}
+
+/* Sonner toast tweaks */
+.tv-toast-danger [data-button='action'] {
+  background: #dc2626 !important;
+}

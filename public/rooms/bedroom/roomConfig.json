@@ -1,0 +1,13 @@
+{
+  "background": "/rooms/bedroom/bedroom.png",
+  "surfaces": {
+    "floor": {
+      "label": "Floor",
+      "mask": "/rooms/bedroom/bedroom_wall_mask.png"
+    },
+    "wall": {
+      "label": "Wall",
+      "mask": "/rooms/bedroom/bedroom_floor_mask.png"
+    }
+  }
+}

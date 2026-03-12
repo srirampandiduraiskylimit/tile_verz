@@ -1,0 +1,30 @@
+{
+    "id": "brick",
+    "name": "Brick",
+    "type": "grid",
+    "unitWidth": 1,
+    "unitHeight": 2,
+    "tiles": [
+        {
+            "x": 0,
+            "y": 0,
+            "width": 1,
+            "height": 1,
+            "textureIndex": 0
+        },
+        {
+            "x": -0.5,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "textureIndex": 1
+        },
+        {
+            "x": 0.5,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "textureIndex": 1
+        }
+    ]
+}
