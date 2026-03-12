@@ -25,18 +25,32 @@ app.use(express.urlencoded({ extended: true }));
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 // Room images are served from AWS S3 (see GET /api/rooms/images for list + URLs). No local room storage.
 
-// MongoDB connection
+// MongoDB connection – connect before accepting HTTP requests
 const MONGODB_URI = process.env.MONGODB_URI || "mongodb://localhost:27017/tiles-visualizer";
+const ALLOW_NO_DB = process.env.ALLOW_NO_DB === "true";
 
-mongoose
-  .connect(MONGODB_URI)
-  .then(() => {
-    console.log("✅ Connected to MongoDB");
-  })
-  .catch((error) => {
-    console.error("❌ MongoDB connection error:", error.message);
-    console.error("⚠️  Make sure MongoDB is running or check your MONGODB_URI in .env");
-  });
+const connectDB = async (): Promise<boolean> => {
+  try {
+    await mongoose.connect(MONGODB_URI, {
+      serverSelectionTimeoutMS: 30000,
+      connectTimeoutMS: 20000,
+      retryWrites: true,
+    });
+    console.log("Connected to MongoDB");
+    return true;
+  } catch (error: any) {
+    console.error("MongoDB connection error:", error.message);
+    console.error("⚠️  For Atlas: add your current IP to the cluster IP whitelist:");
+    console.error("   https://www.mongodb.com/docs/atlas/security-whitelist/");
+    console.error("   Or use 0.0.0.0/0 for development (not for production).");
+    console.error("   Also verify MONGODB_URI in .env and that the cluster is running.");
+    if (ALLOW_NO_DB) {
+      console.warn("⚠️  ALLOW_NO_DB=true: server starting without DB. API routes will fail until MongoDB is reachable.");
+      return false;
+    }
+    process.exit(1);
+  }
+};
 
 // Routes
 app.use("/auth", authRoutes);
@@ -62,6 +76,23 @@ app.get("/health", (req, res) => {
 });
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+connectDB()
+  .then((connected) => {
+    if (!connected && !ALLOW_NO_DB) return;
+    app.listen(PORT, () => {
+      console.log(`✔ Server running on port ${PORT}`);
+      if (ALLOW_NO_DB && mongoose.connection.readyState !== 1) {
+        // Retry connection in background (e.g. after you whitelist IP in Atlas)
+        const retry = () => {
+          mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 10000 }).then(
+            () => console.log("Connected to MongoDB (retry)."),
+            () => setTimeout(retry, 15000)
+          );
+        };
+        setTimeout(retry, 5000);
+      }
+    });
+  })
+  .catch(() => {
+    if (!ALLOW_NO_DB) process.exit(1);
+  });

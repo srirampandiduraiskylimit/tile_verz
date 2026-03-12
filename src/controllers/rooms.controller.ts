@@ -337,7 +337,7 @@ export const deleteRoomImage = async (req: Request, res: Response) => {
 /**
  * GET /api/rooms/tiles
  */
-export const listVisualizerTiles = async (req: Request, res: Response) => {
+export const listVisualizerTiles = async (req: AuthRequest, res: Response) => {
   try {
     const category = req.query?.category ? normalizeCategory(String(req.query.category)) : undefined;
     const surfaceType = req.query?.surfaceType ? String(req.query.surfaceType) : undefined;
@@ -350,8 +350,28 @@ export const listVisualizerTiles = async (req: Request, res: Response) => {
     if (typeof width === "number" && !Number.isNaN(width)) filter["size.width"] = width;
     if (typeof height === "number" && !Number.isNaN(height)) filter["size.height"] = height;
 
+    const userId = req.user ? String(req.user.id) : undefined;
+
+    if (userId) {
+      if (req.user?.role === "superAdmin") {
+        // Super Admin should only see global tiles (default library), not user-uploaded ones.
+        filter.ownerUserId = null;
+      } else {
+        // Admin / User: see global tiles + their own uploads.
+        filter.$or = [{ ownerUserId: null }, { ownerUserId: userId }];
+      }
+    }
+
     const items = await VisualizerTileAsset.find(filter).sort({ createdAt: -1 }).lean();
-    return res.json(items.map((item) => ({ ...item, id: String(item._id) })));
+    return res.json(
+      items.map((item) => ({
+        ...item,
+        id: String(item._id),
+        canDelete:
+          req.user?.role === "superAdmin" ||
+          (!!item.ownerUserId && userId && item.ownerUserId === userId),
+      }))
+    );
   } catch (err) {
     console.error("List visualizer tiles error:", err);
     return res.status(500).json({ error: "Failed to list visualizer tiles" });
@@ -359,9 +379,29 @@ export const listVisualizerTiles = async (req: Request, res: Response) => {
 };
 
 /**
+ * GET /api/rooms/tiles/:id
+ */
+export const getVisualizerTileById = async (req: AuthRequest, res: Response) => {
+  try {
+    const tile = await VisualizerTileAsset.findById(req.params.id).lean();
+    if (!tile) return res.status(404).json({ error: "Visualizer tile not found" });
+
+    const userId = req.user ? String(req.user.id) : undefined;
+    const canDelete =
+      req.user?.role === "superAdmin" ||
+      (!!tile.ownerUserId && userId && tile.ownerUserId === userId);
+
+    return res.json({ ...tile, id: String(tile._id), canDelete });
+  } catch (err) {
+    console.error("Get visualizer tile error:", err);
+    return res.status(500).json({ error: "Failed to get visualizer tile" });
+  }
+};
+
+/**
  * POST /api/rooms/tiles/upload
  */
-export const uploadVisualizerTile = async (req: Request, res: Response) => {
+export const uploadVisualizerTile = async (req: AuthRequest, res: Response) => {
   try {
     const file = (req as any).file;
     if (!file || !file.buffer) {
@@ -370,13 +410,15 @@ export const uploadVisualizerTile = async (req: Request, res: Response) => {
     const body = req.body || {};
     const category = normalizeCategory(body.category || "general");
     const name = (body.name || "").trim() || sanitizeName(file.originalname);
-    const surfaceType = body.surfaceType === "wall" ? "wall" : "floor";
+    const surfaceType = body.surfaceType === "both" ? "both" : body.surfaceType === "wall" ? "wall" : "floor";
     const width = Number(body.width) || 600;
     const height = Number(body.height) || 600;
     const unit = (body.unit || "mm").toString().trim() || "mm";
     const label = body.label ? String(body.label) : `${width} x ${height} ${unit.toUpperCase()}`;
 
     const upload = await uploadImageToConfiguredCloud(file, DEFAULT_TILE_PREFIX);
+    const ownerUserId =
+      req.user?.role === "superAdmin" ? null : (req.user ? String(req.user.id) : null);
     const tile = await VisualizerTileAsset.create({
       name,
       key: upload.key,
@@ -386,6 +428,7 @@ export const uploadVisualizerTile = async (req: Request, res: Response) => {
       finish: body.finish ? String(body.finish) : undefined,
       color: body.color ? String(body.color) : undefined,
       size: { width, height, unit, label },
+      ownerUserId,
       isActive: body.isActive === undefined ? true : Boolean(body.isActive),
     });
     return res.status(201).json(tile);
@@ -404,7 +447,7 @@ export const updateVisualizerTile = async (req: Request, res: Response) => {
     const updatePayload: Record<string, unknown> = {};
     if (body.name !== undefined) updatePayload.name = String(body.name).trim();
     if (body.category !== undefined) updatePayload.category = normalizeCategory(String(body.category));
-    if (body.surfaceType !== undefined) updatePayload.surfaceType = body.surfaceType === "wall" ? "wall" : "floor";
+    if (body.surfaceType !== undefined) updatePayload.surfaceType = body.surfaceType === "both" ? "both" : body.surfaceType === "wall" ? "wall" : "floor";
     if (body.finish !== undefined) updatePayload.finish = String(body.finish);
     if (body.color !== undefined) updatePayload.color = String(body.color);
     if (body.isActive !== undefined) updatePayload.isActive = Boolean(body.isActive);
@@ -438,6 +481,14 @@ export const deleteVisualizerTile = async (req: Request, res: Response) => {
   try {
     const tile = await VisualizerTileAsset.findById(req.params.id);
     if (!tile) return res.status(404).json({ error: "Visualizer tile not found" });
+
+    const authReq = req as AuthRequest;
+    const userId = authReq.user ? String(authReq.user.id) : undefined;
+    const isSuperAdmin = authReq.user?.role === "superAdmin";
+    if (!isSuperAdmin && (!tile.ownerUserId || tile.ownerUserId !== userId)) {
+      return res.status(403).json({ error: "You do not have permission to delete this tile" });
+    }
+
     await deleteFromConfiguredCloud(tile.key, DEFAULT_TILE_PREFIX);
     await VisualizerTileAsset.deleteOne({ _id: tile._id });
     return res.json({ message: "Visualizer tile deleted" });

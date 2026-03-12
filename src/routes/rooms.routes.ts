@@ -6,6 +6,7 @@ import {
   deleteRoomImage,
   listRoomCategories,
   listVisualizerTiles,
+  getVisualizerTileById,
   uploadVisualizerTile,
   updateVisualizerTile,
   deleteVisualizerTile,
@@ -22,9 +23,13 @@ router.post("/export", exportRoomDesign);
 router.delete("/images", authenticate, deleteRoomImage);
 router.delete("/images/:id", authenticate, deleteRoomImage);
 
-router.get("/tiles", listVisualizerTiles);
-router.post("/tiles/upload", authenticate, requireAdmin, uploadRoom.single("tile"), uploadVisualizerTile);
+router.get("/tiles", authenticate, listVisualizerTiles);
+router.get("/tiles/:id", authenticate, getVisualizerTileById);
+// Any authenticated user can upload their own tiles; backend enforces owner-based permissions.
+router.post("/tiles/upload", authenticate, uploadRoom.single("tile"), uploadVisualizerTile);
+// Updating tiles is still reserved for admin/superAdmin.
 router.patch("/tiles/:id", authenticate, requireAdmin, updateVisualizerTile);
-router.delete("/tiles/:id", authenticate, requireAdmin, deleteVisualizerTile);
+// Delete uses ownerUserId checks (only owner or superAdmin may delete), but still requires auth.
+router.delete("/tiles/:id", authenticate, deleteVisualizerTile);
 
 export default router;

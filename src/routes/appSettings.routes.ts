@@ -4,8 +4,9 @@ import { authenticate, requireSuperAdmin } from "../middleware/auth";
 
 const router = Router();
 
-// Only superAdmin can read/update storage setting (AWS vs Cloudinary). Hidden from admin/user.
-router.get("/", authenticate, requireSuperAdmin, getAppSettings);
+// Any authenticated user can read app settings (for tile picker + role features),
+// but only superAdmin can update them.
+router.get("/", authenticate, getAppSettings);
 router.patch("/", authenticate, requireSuperAdmin, updateAppSettings);
 
 export default router;

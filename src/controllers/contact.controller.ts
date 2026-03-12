@@ -24,3 +24,16 @@ export const submitContact = async (req: Request, res: Response) => {
     res.status(500).json({ error: "Failed to send message" });
   }
 };
+
+/** List contact submissions (admin only). Newest first. */
+export const listContacts = async (req: Request, res: Response) => {
+  try {
+    const list = await Contact.find()
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(list);
+  } catch (err) {
+    console.error("Contact list error:", err);
+    res.status(500).json({ error: "Failed to load contact list" });
+  }
+};

@@ -5,7 +5,7 @@ export interface IVisualizerTileAsset extends Document {
   key: string;
   url: string;
   category: string;
-  surfaceType: "floor" | "wall";
+  surfaceType: "floor" | "wall" | "both";
   finish?: string;
   color?: string;
   size: {
@@ -14,6 +14,8 @@ export interface IVisualizerTileAsset extends Document {
     unit: string;
     label?: string;
   };
+  /** null/undefined = global (Super Admin) tile, visible to all; otherwise only visible to that user and deletable by them */
+  ownerUserId?: string | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -25,7 +27,7 @@ const VisualizerTileAssetSchema = new Schema<IVisualizerTileAsset>(
     key: { type: String, required: true, trim: true, unique: true },
     url: { type: String, required: true, trim: true },
     category: { type: String, required: true, trim: true, lowercase: true, default: "general" },
-    surfaceType: { type: String, enum: ["floor", "wall"], default: "floor" },
+    surfaceType: { type: String, enum: ["floor", "wall", "both"], default: "floor" },
     finish: { type: String, trim: true },
     color: { type: String, trim: true },
     size: {
@@ -34,6 +36,7 @@ const VisualizerTileAssetSchema = new Schema<IVisualizerTileAsset>(
       unit: { type: String, required: true, default: "mm" },
       label: { type: String, trim: true },
     },
+    ownerUserId: { type: String, required: false, default: null, index: true },
     isActive: { type: Boolean, default: true },
   },
   { timestamps: true }
