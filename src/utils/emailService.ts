@@ -8,6 +8,11 @@ const transporter = nodemailer.createTransport({
     user: process.env.SMTP_USER || process.env.SUPER_ADMIN_EMAIL,
     pass: process.env.SMTP_PASS || process.env.SUPER_ADMIN_KEY,
   },
+  // Allow opting into accepting self-signed certificates in development.
+  // Set SMTP_ALLOW_SELF_SIGNED=true in .env if your SMTP uses a self-signed cert.
+  tls: {
+    rejectUnauthorized: process.env.SMTP_ALLOW_SELF_SIGNED === "true" ? false : true,
+  },
 });
 
 /** Email address to receive admin/user change notifications */
