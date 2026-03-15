@@ -84,10 +84,13 @@ export const createUser = async (req: AuthRequest, res: Response) => {
   }
 };
 
-/** List all admin and user (superAdmin only). Excludes superAdmin. */
+/** List users. Admin: only role=user. SuperAdmin: admin + user (excludes superAdmin). */
 export const listUsers = async (req: AuthRequest, res: Response) => {
   try {
-    const users = await User.find({ role: { $in: ["admin", "user"] } }).select("-password").sort({ createdAt: -1 });
+    const roleFilter = req.user?.role === "admin"
+      ? { role: "user" }
+      : { role: { $in: ["admin", "user"] } };
+    const users = await User.find(roleFilter).select("-password").sort({ createdAt: -1 });
     res.json(users);
   } catch (error: any) {
     console.error("List users error:", error);

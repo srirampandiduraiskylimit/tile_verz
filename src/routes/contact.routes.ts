@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { submitContact, listContacts } from "../controllers/contact.controller";
 import { contactRateLimiter } from "../middleware/rateLimit";
-import { authenticate, requireSuperAdmin } from "../middleware/auth";
+import { authenticate, requireAdmin } from "../middleware/auth";
 
 const router = Router();
 
@@ -9,6 +9,6 @@ const router = Router();
 router.post("/", contactRateLimiter, submitContact);
 
 // Admin only: list contact form submissions
-router.get("/", authenticate, requireSuperAdmin, listContacts);
+router.get("/", authenticate, requireAdmin, listContacts);
 
 export default router;

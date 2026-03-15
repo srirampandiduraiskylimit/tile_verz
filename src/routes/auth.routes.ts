@@ -15,7 +15,7 @@ import {
 } from "../controllers/auth.controller";
 import User from "../models/User";
 import { checkSubscription } from "../middleware/checkSubscription";
-import { authenticate, requireSuperAdmin } from "../middleware/auth";
+import { authenticate, requireAdmin, requireSuperAdmin } from "../middleware/auth";
 import { authRateLimiter } from "../middleware/rateLimit";
 
 const router = Router();
@@ -31,9 +31,10 @@ router.get("/profile", authenticate, getProfile);
 router.put("/profile", authenticate, updateProfile);
 router.delete("/profile", authenticate, deleteProfile);
 
-// Super Admin only: user management
+// List users: admin and superAdmin can list (admin + user only; superAdmins excluded from list)
+router.get("/users", authenticate, requireAdmin, listUsers);
+// Create, update status, delete: superAdmin only
 router.post("/users", authenticate, requireSuperAdmin, createUser);
-router.get("/users", authenticate, requireSuperAdmin, listUsers);
 router.patch("/users/:id/status", authenticate, requireSuperAdmin, updateUserStatus);
 router.delete("/users/:id", authenticate, requireSuperAdmin, deleteUser);
 
