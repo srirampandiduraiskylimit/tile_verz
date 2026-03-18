@@ -41,8 +41,8 @@ export const LOGIN_PAGE_CREDITS = {
     product: 'Tiles Verse',
     description: 'Visualization product for flooring, wall, and tile previews',
     team: {
-        developers: ['Mansoor', 'Vishnu'],
-        marketing: ['Anand Ram'],
+    developers: ['Mansoor', 'Vishnu', 'Anand Ram'],
+    marketing: ['Veeresh'],
     },
     testimonials: TESTIMONIALS,
 };

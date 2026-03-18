@@ -3,7 +3,7 @@ import { useApp } from '../../context/AppContext';
 import VisualizerEngine from './VisualizerEngine';
 import Visualizer2D from './Visualizer2D';
 import { ModelLoaderOverlay } from '../../components/LoadingFallback';
-import { Box, LayoutDashboard, Home, Eye, Monitor, Square, Bath, Layers, RotateCcw, LayoutGrid, Building2 } from 'lucide-react';
+import { Home, Eye, Monitor, Bath, RotateCcw, LayoutGrid } from 'lucide-react';
 // 3D view: root-based paths (public/3Dmodels)
 const MODELS_3D = [
     { id: 'room', name: 'Standard Room', path: '/3Dmodels/room.glb', icon: <Home size={20} /> },
@@ -19,8 +19,6 @@ const MODELS_2D = [
     { id: 'industrial-bathroom', name: 'Industrial Bathroom', path: '/2Dmodels/industrial_bathroom_model.glb', icon: <Bath size={20} /> },
     // { id: 'subway-wall', name: 'Tileable Subway Wall', path: '/2Dmodels/tileable_subway_wall.glb', icon: <Layers size={20} /> },
 ];
-
-const GUEST_2D_LIMIT_MS = 10 * 60 * 1000;
 
 const INITIAL_PERSISTED = {
     floor: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },

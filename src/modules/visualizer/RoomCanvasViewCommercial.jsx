@@ -13,7 +13,7 @@ import {
   getAppSettings,
 } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
-import { ImagePlus, Upload, RotateCcw, Download, Layers, X, Filter, Sparkles } from 'lucide-react';
+import { ImagePlus, Upload, RotateCcw, Download, Layers, X, Filter, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { generateTilePattern } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
 import RoomCanvasEngine from './RoomCanvasEngine';
@@ -29,7 +29,6 @@ const LAYOUT_PRESETS = [
   { id: 'column', label: 'Row to Column', bg: 'repeating-linear-gradient(90deg,#6b7280 0 10px,#4b5563 10px 20px)' },
   { id: 'straight', label: 'Straight', bg: 'linear-gradient(135deg,#6b7280 25%,#4b5563 25%,#4b5563 50%,#6b7280 50%,#6b7280 75%,#4b5563 75%)' },
   { id: 'brick', label: 'Brick', bg: 'repeating-linear-gradient(0deg,#4b5563 0 12px,#6b7280 12px 24px), repeating-linear-gradient(90deg,#0000 0 16px,#52525b 16px 18px)' },
-  { id: 'herringbone', label: 'Herringbone', bg: 'repeating-linear-gradient(45deg,#6b7280 0 8px,#4b5563 8px 16px)' },
   { id: 'grid', label: 'Grid', bg: 'linear-gradient(#4b5563 2px,transparent 2px),linear-gradient(90deg,#4b5563 2px,transparent 2px)', bgSize: '16px 16px' },
 ];
 const GROUT_PRESET_COLORS = [
@@ -49,10 +48,10 @@ const MAX_SELECTED_DESIGNS = 15;
 // Placeholder when room image fails to load (e.g. missing bathroom.png)
 const PLACEHOLDER_ROOM_THUMB = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect fill="#e5e7eb" width="400" height="300"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">Room</text></svg>');
 const FALLBACK_TILES = [
-  { name: 'Calacatta Marble', image: '/designs/marble_tile_premium.png', sizeLabel: '600 x 1200 MM', dimensions: { width: 600, height: 1200 }, category: 'general', surfaceType: 'floor' },
-  { name: 'Grey Stone', image: '/designs/grey_tiles_13_diffuse.png', sizeLabel: '600 x 600 MM', dimensions: { width: 600, height: 600 }, category: 'general', surfaceType: 'floor' },
-  { name: 'Beige Wall', image: '/designs/tile1.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
-  { name: 'Slate Wall', image: '/designs/tiles11.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
+  { _id: 'fallback-calacatta-marble', name: 'Calacatta Marble', image: '/designs/marble_tile_premium.png', sizeLabel: '600 x 1200 MM', dimensions: { width: 600, height: 1200 }, category: 'general', surfaceType: 'floor' },
+  { _id: 'fallback-grey-stone', name: 'Grey Stone', image: '/designs/grey_tiles_13_diffuse.png', sizeLabel: '600 x 600 MM', dimensions: { width: 600, height: 600 }, category: 'general', surfaceType: 'floor' },
+  { _id: 'fallback-beige-wall', name: 'Beige Wall', image: '/designs/tile1.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
+  { _id: 'fallback-slate-wall', name: 'Slate Wall', image: '/designs/tiles11.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
 ];
 
 const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ ('dropdown');
@@ -212,6 +211,12 @@ const RoomCanvasViewCommercial = () => {
   const [canvasOffset, setCanvasOffset] = useState({ left: 0, top: 0 });
   const [imageSize, setImageSize] = useState({ width: 1, height: 1 });
 
+  const [isCompareMode, setIsCompareMode] = useState(false);
+  const [compareDividerPercent, setCompareDividerPercent] = useState(50);
+  const [compareDesignDataUrl, setCompareDesignDataUrl] = useState(null);
+  const compareContainerRef = useRef(null);
+  const isDraggingCompareRef = useRef(false);
+
   const engineRef = useRef(null);
   const canvasContainerRef = useRef(null);
   const patternRequestIdRef = useRef(0);
@@ -322,21 +327,25 @@ const RoomCanvasViewCommercial = () => {
     setTileLoading(true);
     try {
       const items = await getVisualizerTiles();
-      const normalized = (Array.isArray(items) ? items : []).map((tile) => ({
-        id: tile._id || tile.id,
-        name: tile.name,
-        image: tile.url,
-        sizeLabel: tile.size?.label || `${tile.size?.width || 600} x ${tile.size?.height || 600} ${(tile.size?.unit || 'mm').toUpperCase()}`,
-        dimensions: {
-          width: tile.size?.width || 600,
-          height: tile.size?.height || 600,
-        },
-        category: tile.category || 'general',
-        finish: tile.finish || 'all',
-        color: tile.color || 'all',
-        surfaceType: tile.surfaceType || 'floor',
-        canDelete: tile.canDelete ?? false,
-      }));
+      const normalized = (Array.isArray(items) ? items : []).map((tile) => {
+        const rawId = tile._id || tile.id || tile.url || tile.name;
+        return {
+          _id: rawId,
+          id: rawId,
+          name: tile.name,
+          image: tile.url,
+          sizeLabel: tile.size?.label || `${tile.size?.width || 600} x ${tile.size?.height || 600} ${(tile.size?.unit || 'mm').toUpperCase()}`,
+          dimensions: {
+            width: tile.size?.width || 600,
+            height: tile.size?.height || 600,
+          },
+          category: tile.category || 'general',
+          finish: tile.finish || 'all',
+          color: tile.color || 'all',
+          surfaceType: tile.surfaceType || 'floor',
+          canDelete: tile.canDelete ?? false,
+        };
+      });
       setTileLibrary(normalized.length ? normalized : FALLBACK_TILES);
     } catch {
       setTileLibrary(FALLBACK_TILES);
@@ -407,7 +416,7 @@ const RoomCanvasViewCommercial = () => {
     } catch (err) {
       toastError(err, 'Failed to delete tile');
     }
-  }, [isGuest, refreshTiles]);
+  }, [canDeleteOwnTiles, isGuest, refreshTiles]);
 
   useEffect(() => {
     refreshCategories();
@@ -417,7 +426,7 @@ const RoomCanvasViewCommercial = () => {
   useEffect(() => {
     getAppSettings()
       .then((data) => {
-        setTilePickerMode(data.tilePickerMode === 'fullList' ? 'fullList' : 'dropdown');
+        setTilePickerMode(data.tilePickerMode);
         if (data.roleFeatures) {
           setRoleFeatures({
             admin: { canUploadTiles: data.roleFeatures.admin?.canUploadTiles !== false, canDeleteOwnTiles: data.roleFeatures.admin?.canDeleteOwnTiles !== false },
@@ -427,6 +436,19 @@ const RoomCanvasViewCommercial = () => {
       })
       .catch(() => {});
   }, []);
+
+  // Whenever the user changes room (or room category), reset all per-room
+  // design state so the new room starts clean and the tile list is shown
+  // according to the current tilePickerMode and default filters.
+  useEffect(() => {
+    setSelectedDesigns([]);
+    setSelectedSurfaceIds([]);
+    setActiveSurfaceId(null);
+    setSurfaceDesignState({});
+    setTileSettings(INITIAL_SETTINGS);
+    setTileFilter({ size: 'all', search: '', finish: 'all' });
+    engineRef.current?.selectSurface?.(null);
+  }, [selectedRoom, activeCategory]);
 
   useEffect(() => {
     refreshRoomsByCategory(activeCategory);
@@ -547,7 +569,7 @@ const RoomCanvasViewCommercial = () => {
     } finally {
       setDeletingRoomId(null);
     }
-  }, [selectedRoom?.filename]);
+  }, [isSuperAdmin, selectedRoom?.filename]);
 
   const applyTileToEngine = useCallback(async (designs, settings, surfaceId) => {
     const requestId = ++patternRequestIdRef.current;
@@ -557,7 +579,10 @@ const RoomCanvasViewCommercial = () => {
       const primary = designs?.[0];
       const rowC = settings.rowCount != null && settings.rowCount >= 1 ? settings.rowCount : undefined;
       const colC = settings.columnCount != null && settings.columnCount >= 1 ? settings.columnCount : undefined;
-      const cacheKey = `${designs.map((d) => d.name).join('-')}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${JSON.stringify(settings.tileSpans || {})}-${surfaceId}`;
+      const designKey = (designs || [])
+        .map((d) => d?._id || d?.id || d?.key || d?.image || d?.name)
+        .join('-');
+      const cacheKey = `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${JSON.stringify(settings.tileSpans || {})}-${surfaceId}`;
       engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
         tileSizeMm: {
           width: Number(primary?.dimensions?.width) || 600,
@@ -613,36 +638,61 @@ const RoomCanvasViewCommercial = () => {
 
   const handleSelectTile = useCallback((tile) => {
     if (!tile) return;
+    // Choosing a tile should clear any solid paint color on this surface.
+    setTileSettings((prev) => ({ ...prev, solidColor: null }));
+
+    // Bathroom and kitchen support multi-tile combinations (bands) on a surface.
+    const isBathroom = activeCategory === 'bathroom';
+    const isKitchen = activeCategory === 'kitchen';
+    const allowMulti = isBathroom || isKitchen;
+
     setSelectedDesigns((prev) => {
-      const next = prev.length >= MAX_SELECTED_DESIGNS
-        ? prev
-        : [...prev, { ...tile, layerId: `${Date.now()}-${Math.random()}` }];
+      const baseDesign = { ...tile, layerId: `${Date.now()}-${Math.random()}` };
+      const tileKey = tile._id || tile.id || tile.key || tile.image || tile.name;
+
+      let next;
+      if (allowMulti) {
+        // In bathroom/kitchen: build up a list of distinct tiles (no duplicates),
+        // up to MAX_SELECTED_DESIGNS, so we can show multi split bands.
+        const alreadySelected = prev.some((d) => {
+          const dKey = d._id || d.id || d.key || d.image || d.name;
+          return dKey && tileKey && dKey === tileKey;
+        });
+        if (alreadySelected || prev.length >= MAX_SELECTED_DESIGNS) {
+          next = prev;
+        } else {
+          next = [...prev, baseDesign];
+        }
+      } else {
+        // Other room types: single-select (latest tile replaces previous selection).
+        next = [baseDesign];
+      }
+
       const primary = next[0] || null;
       setSelectedTile(primary);
-      if (!activeSurfaceId && surfaces.length && next.length) {
-        const firstId = surfaces[0].id;
-        setSelectedSurfaceIds([firstId]);
-        setActiveSurfaceId(firstId);
-        engineRef.current?.selectSurface(firstId);
-        applyTileToEngine(next, tileSettings, firstId);
-        setSurfaceDesignState((prevState) => ({
-          ...prevState,
-          [firstId]: { designs: next, settings: tileSettings },
-        }));
+
+      // Ensure there is an active surface.
+      let targetSurfaceId = activeSurfaceId;
+      if (!targetSurfaceId && surfaces.length && next.length) {
+        targetSurfaceId = surfaces[0].id;
+        setSelectedSurfaceIds([targetSurfaceId]);
+        setActiveSurfaceId(targetSurfaceId);
+        engineRef.current?.selectSurface(targetSurfaceId);
         setControlPanelOpen(true);
         setRoomSelectorCollapsed(true);
-        return next;
       }
-      if (activeSurfaceId && next.length) {
-        applyTileToEngine(next, tileSettings, activeSurfaceId);
+
+      if (targetSurfaceId && next.length) {
+        applyTileToEngine(next, tileSettings, targetSurfaceId);
         setSurfaceDesignState((prevState) => ({
           ...prevState,
-          [activeSurfaceId]: { designs: next, settings: tileSettings },
+          [targetSurfaceId]: { designs: next, settings: tileSettings },
         }));
       }
+
       return next;
     });
-  }, [activeSurfaceId, surfaces, applyTileToEngine, tileSettings]);
+  }, [activeSurfaceId, surfaces, activeCategory, applyTileToEngine, tileSettings]);
 
   const handleApplyDesign = useCallback((designs, settings) => {
     setTileSettings(settings);
@@ -675,6 +725,20 @@ const RoomCanvasViewCommercial = () => {
       return next;
     });
   }, [activeSurfaceId, applyTileToEngine, tileSettings]);
+
+  const handleUpdateTileSpan = useCallback((designKey, key, value) => {
+    setTileSettings((prev) => {
+      const next = { ...prev, tileSpans: { ...(prev.tileSpans || {}), [designKey]: { ...(prev.tileSpans?.[designKey] || {}), [key]: value } } };
+      if (activeSurfaceId) {
+        applyTileToEngine(selectedDesigns, next, activeSurfaceId);
+        setSurfaceDesignState((prevState) => ({
+          ...prevState,
+          [activeSurfaceId]: { designs: selectedDesigns, settings: next },
+        }));
+      }
+      return next;
+    });
+  }, [activeSurfaceId, selectedDesigns, applyTileToEngine]);
 
   const handleRemoveDesign = useCallback((index) => {
     setSelectedDesigns((prev) => {
@@ -735,9 +799,54 @@ const RoomCanvasViewCommercial = () => {
     engineRef.current?.reset();
   }, []);
 
+  const handleToggleCompareMode = useCallback(() => {
+    if (isCompareMode) {
+      setIsCompareMode(false);
+      setCompareDesignDataUrl(null);
+      setCompareDividerPercent(50);
+      return;
+    }
+    const dataUrl = engineRef.current?.getDataURL?.('image/png');
+    if (dataUrl) {
+      setCompareDesignDataUrl(dataUrl);
+      setIsCompareMode(true);
+      setCompareDividerPercent(50);
+    }
+  }, [isCompareMode]);
+
   useEffect(() => {
-    if (!selectedDesigns.length) return;
+    if (!isCompareMode) return;
+    const container = compareContainerRef.current;
+    const onMove = (e) => {
+      if (!isDraggingCompareRef.current || !container) return;
+      const rect = container.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const pct = Math.max(0, Math.min(100, (x / rect.width) * 100));
+      setCompareDividerPercent(pct);
+    };
+    const onUp = () => { isDraggingCompareRef.current = false; };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isCompareMode]);
+
+  // In compare mode, refresh the "with tiles" snapshot when user changes tiles (Wall/Floor selection or design)
+  useEffect(() => {
+    if (!isCompareMode) return;
+    const t = setTimeout(() => {
+      const dataUrl = engineRef.current?.getDataURL?.('image/png');
+      if (dataUrl) setCompareDesignDataUrl(dataUrl);
+    }, 150);
+    return () => clearTimeout(t);
+  }, [isCompareMode, selectedDesigns, tileSettings, activeSurfaceId]);
+
+  useEffect(() => {
     if (!activeSurfaceId) return;
+    // If neither tiles nor solid color are selected, nothing to render.
+    if (!selectedDesigns.length && !tileSettings.solidColor) return;
     applyTileToEngine(selectedDesigns, tileSettings, activeSurfaceId);
     setSurfaceDesignState((prevState) => ({
       ...prevState,
@@ -781,7 +890,7 @@ const RoomCanvasViewCommercial = () => {
           <Sparkles size={17} color="#f97316" /> Room Canvas
         </h2>
         <button onClick={() => setRoomSelectorCollapsed((v) => !v)} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '8px', padding: '6px 10px', fontSize: '12px', cursor: 'pointer' }}>
-          {roomSelectorCollapsed ? 'Show Rooms' : 'Hide Rooms'}
+          Change Room
         </button>
         {isSuperAdmin && (
           <label style={{ padding: '6px 10px', background: '#0f172a', color: '#fff', borderRadius: '8px', fontSize: '12px', fontWeight: 700, cursor: uploading ? 'wait' : 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploading ? 0.8 : 1 }}>
@@ -789,19 +898,29 @@ const RoomCanvasViewCommercial = () => {
             <input type="file" accept="image/*,.psd" onChange={handleUploadRoom} style={{ display: 'none' }} disabled={uploading} />
           </label>
         )}
-        <button onClick={handleToggleReflection} style={{ padding: '6px 10px', background: reflectionEnabled ? '#f97316' : '#fff', color: reflectionEnabled ? '#fff' : '#475569', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <Layers size={12} /> Reflection
-        </button>
+      {/*  <button
+          onClick={handleToggleCompareMode}
+          style={{
+            padding: '6px 10px',
+            border: '1px solid #e2e8f0',
+            borderRadius: '8px',
+            background: isCompareMode ? '#f97316' : '#fff',
+            color: isCompareMode ? '#fff' : '#475569',
+            fontSize: '12px',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '5px',
+          }}
+        >
+          {isCompareMode ? 'Exit' : 'Compare'}
+        </button> */}
         <button onClick={handleDownloadPNG} style={{ padding: '6px 10px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
           <Download size={12} /> PNG
-        </button>
-        <button onClick={handleSaveToCloud} disabled={savingExport} style={{ padding: '6px 10px', border: 'none', borderRadius: '8px', background: '#0f172a', color: '#fff', fontSize: '12px', cursor: savingExport ? 'wait' : 'pointer' }}>
-          {savingExport ? 'Saving...' : 'Save'}
         </button>
         <button onClick={handleReset} title="Reset visualizer" style={{ border: 'none', background: 'transparent', color: '#64748b', cursor: 'pointer', padding: '4px', display: 'flex' }}>
           <RotateCcw size={14} />
         </button>
-        {exportUrl && <a href={exportUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '12px', color: '#f97316', fontWeight: 700 }}>Open saved</a>}
       </div>
 
       <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden', position: 'relative' }}>
@@ -890,15 +1009,124 @@ const RoomCanvasViewCommercial = () => {
           {roomImageUrl ? (
             <>
               <div ref={canvasContainerRef} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px', overflow: 'hidden' }}>
-                <RoomCanvasEngine
-                  ref={engineRef}
-                  key={`${roomImageUrl}-${roomConfig ? 'cfg' : 'plain'}-${psdBuffer ? 'psd' : 'nopsd'}`}
-                  roomImageUrl={roomImageUrl}
-                  roomConfig={roomConfig}
-                  psdBuffer={psdBuffer}
-                  onSurfacesReady={handleSurfacesReady}
-                  onError={(err) => console.warn('Engine error:', err)}
-                />
+                {/* Engine: always mounted so we can getDataURL and measure; hidden when in compare mode */}
+                <div
+                  style={{
+                    position: isCompareMode ? 'absolute' : 'relative',
+                    top: isCompareMode ? 0 : undefined,
+                    right: isCompareMode ? 0 : undefined,
+                    bottom: isCompareMode ? 0 : undefined,
+                    left: isCompareMode ? 0 : undefined,
+                    width: isCompareMode ? '100%' : undefined,
+                    height: isCompareMode ? '100%' : undefined,
+                    visibility: isCompareMode ? 'hidden' : 'visible',
+                    zIndex: 0,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <RoomCanvasEngine
+                    ref={engineRef}
+                    key={`${roomImageUrl}-${roomConfig ? 'cfg' : 'plain'}-${psdBuffer ? 'psd' : 'nopsd'}`}
+                    roomImageUrl={roomImageUrl}
+                    roomConfig={roomConfig}
+                    psdBuffer={psdBuffer}
+                    onSurfacesReady={handleSurfacesReady}
+                    onError={(err) => console.warn('Engine error:', err)}
+                  />
+                </div>
+                {isCompareMode && compareDesignDataUrl && (
+                  <div
+                    ref={compareContainerRef}
+                    style={{
+                      position: 'absolute',
+                      top: 12,
+                      right: 12,
+                      bottom: 12,
+                      left: 12,
+                      borderRadius: 8,
+                      overflow: 'hidden',
+                      background: '#1e293b',
+                      display: 'flex',
+                      alignItems: 'stretch',
+                      justifyContent: 'stretch',
+                      zIndex: 1,
+                    }}
+                  >
+                    <img
+                      src={roomImageUrl}
+                      alt="Original"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                    <img
+                      src={compareDesignDataUrl}
+                      alt="With tiles"
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'contain',
+                        pointerEvents: 'none',
+                        clipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
+                        WebkitClipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
+                      }}
+                    />
+                    <div
+                      role="slider"
+                      aria-valuenow={compareDividerPercent}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      tabIndex={0}
+                      onMouseDown={() => { isDraggingCompareRef.current = true; }}
+                      style={{
+                        position: 'absolute',
+                        left: `${compareDividerPercent}%`,
+                        top: 0,
+                        bottom: 0,
+                        width: 4,
+                        marginLeft: -2,
+                        background: '#0f172a',
+                        cursor: 'col-resize',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        zIndex: 10,
+                        boxShadow: '0 0 8px rgba(0,0,0,0.4)',
+                      }}
+                    >
+                      <div
+                        style={{
+                          position: 'absolute',
+                          left: '50%',
+                          top: '50%',
+                          transform: 'translate(-50%, -50%)',
+                          width: 32,
+                          height: 32,
+                          borderRadius: '50%',
+                          background: '#0f172a',
+                          border: '2px solid #fff',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: 2,
+                          boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                        }}
+                      >
+                        <ChevronLeft size={14} color="#fff" strokeWidth={2.5} />
+                        <ChevronRight size={14} color="#fff" strokeWidth={2.5} />
+                      </div>
+                    </div>
+                  </div>
+                )}
                 {!!surfaces.length && (
                   <SurfaceIndicator
                     surfaces={surfaces}
@@ -911,32 +1139,34 @@ const RoomCanvasViewCommercial = () => {
                     onClick={handleIndicatorClick}
                   />
                 )}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '12px',
-                    left: '12px',
-                    zIndex: 4,
-                    maxWidth: 'min(560px, calc(100% - 24px))',
-                    padding: '8px 12px',
-                    borderRadius: '12px',
-                    border: '1px solid rgba(255,255,255,0.35)',
-                    background: 'rgba(15,23,42,0.28)',
-                    backdropFilter: 'blur(8px)',
-                    WebkitBackdropFilter: 'blur(8px)',
-                    boxShadow: '0 10px 26px rgba(2,6,23,0.18)',
-                    fontSize: '12px',
-                    fontWeight: 700,
-                    color: '#f8fafc',
-                    pointerEvents: 'none',
-                  }}
-                >
-                  {activeSurfaceLabel
-                    ? `Editing ${activeSurfaceLabel} | Selected surfaces: ${selectedSurfaceIds.length}`
-                    : surfaces.length
-                      ? 'Click wall or floor indicator to open design options.'
-                      : 'Detecting surfaces...'}
-                </div>
+                {!isCompareMode && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '12px',
+                      left: '12px',
+                      zIndex: 4,
+                      maxWidth: 'min(560px, calc(100% - 24px))',
+                      padding: '8px 12px',
+                      borderRadius: '12px',
+                      border: '1px solid rgba(255,255,255,0.35)',
+                      background: 'rgba(15,23,42,0.28)',
+                      backdropFilter: 'blur(8px)',
+                      WebkitBackdropFilter: 'blur(8px)',
+                      boxShadow: '0 10px 26px rgba(2,6,23,0.18)',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      color: '#f8fafc',
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    {activeSurfaceLabel
+                      ? `Editing ${activeSurfaceLabel} | Selected surfaces: ${selectedSurfaceIds.length}`
+                      : surfaces.length
+                        ? 'Click wall or floor indicator to open design options.'
+                        : 'Detecting surfaces...'}
+                  </div>
+                )}
               </div>
             </>
           ) : (
@@ -1045,30 +1275,48 @@ const RoomCanvasViewCommercial = () => {
                         {uploadingTile ? 'Uploading…' : 'Upload tile'}
                       </button>
                       <div style={{ fontSize: '10px', color: '#64748b' }}>
-                        You can delete only the tiles uploaded by your own login. Default tiles uploaded by Super Admin cannot be deleted by admins/users.
+                        {/* You can delete only the tiles uploaded by your own login. Default tiles uploaded by Super Admin cannot be deleted by admins/users. */}
                       </div>
                     </div>
                   )}
 
                   {tilePickerMode === 'dropdown' && (
                     <>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px' }}>
-                        <Filter size={14} color="#94a3b8" />
-                        <input value={tileFilter.search} onChange={(e) => setTileFilter((f) => ({ ...f, search: e.target.value }))} placeholder="Search by tile names" style={{ border: 'none', outline: 'none', width: '100%', fontSize: '13px' }} />
-                      </div>
-                      <select value={tileFilter.size} onChange={(e) => setTileFilter((f) => ({ ...f, size: e.target.value }))} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', fontSize: '13px' }}>
+                      <select
+                        value={tileFilter.size}
+                        onChange={(e) => setTileFilter((f) => ({ ...f, size: e.target.value }))}
+                        style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', fontSize: '13px' }}
+                      >
                         <option value="all">All sizes</option>
                         {tileSizeOptions.map((size) => (
-                          <option key={size} value={size}>{size}</option>
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
                         ))}
                       </select>
+                      <input
+                        value={tileFilter.search}
+                        onChange={(e) => setTileFilter((f) => ({ ...f, search: e.target.value }))}
+                        placeholder="Search by tile names"
+                        style={{
+                          border: '1px solid #e2e8f0',
+                          borderRadius: '8px',
+                          padding: '6px 8px',
+                          fontSize: '13px',
+                          width: '100%',
+                        }}
+                      />
                     </>
                   )}
                   {tileLoading ? (
                     <div style={{ fontSize: '12px', color: '#94a3b8' }}>Loading tiles...</div>
                   ) : (tilePickerMode === 'dropdown' ? filteredTiles : tileLibrary.filter((t) => t.surfaceType === 'both' || t.surfaceType === selectedSurfaceType)).length ? (
                     (tilePickerMode === 'dropdown' ? filteredTiles : tileLibrary.filter((t) => t.surfaceType === 'both' || t.surfaceType === selectedSurfaceType)).map((tile) => {
-                      const selected = selectedDesigns.some((d) => d.name === tile.name);
+                      const selected = selectedDesigns.some((d) => {
+                        const dId = d._id || d.id;
+                        const tId = tile._id || tile.id;
+                        return dId && tId && dId === tId;
+                      });
                       return (
                         <div key={tile.id || tile.name} style={{ position: 'relative' }}>
                           <button type="button" onClick={() => handleSelectTile(tile)} style={{ width: '100%', display: 'flex', gap: '10px', alignItems: 'center', border: selected ? '2px solid #f97316' : '1px solid #e2e8f0', background: selected ? '#fff7ed' : '#fff', borderRadius: '12px', padding: '8px', textAlign: 'left', cursor: 'pointer' }}>
@@ -1076,7 +1324,6 @@ const RoomCanvasViewCommercial = () => {
                             <div style={{ minWidth: 0 }}>
                               <div style={{ fontSize: '13px', fontWeight: 800, color: '#334155' }}>{tile.name}</div>
                               <div style={{ fontSize: '12px', color: '#64748b' }}>{tile.sizeLabel}</div>
-                              <div style={{ fontSize: '11px', color: '#94a3b8' }}>{labelCategory(tile.category || 'general')}</div>
                             </div>
                           </button>
                           {!isGuest && canDeleteOwnTiles && tile.canDelete && (
@@ -1111,19 +1358,43 @@ const RoomCanvasViewCommercial = () => {
                   {!!selectedDesigns.length && (
                     <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', background: '#f8fafc', display: 'grid', gap: '6px' }}>
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>Selected order (swappable)</div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>1 = bottom band, last = top band. 2 tiles → 2 bands (50-50). Use ↑↓ to reorder.</div>
-                      {selectedDesigns.map((design, index) => (
-                        <div key={design.layerId || `${design.name}-${index}`} style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: '6px', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px', background: '#fff' }}>
-                          <div style={{ fontSize: '12px', color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {index + 1}. {design.name}
+                      <div style={{ fontSize: '10px', color: '#64748b' }}>1 = bottom band, last = top. Use ↑↓ to reorder. Rows = share of height (2 + 1 = 66% / 33%).</div>
+                      {selectedDesigns.map((design, index) => {
+                        const designKey = design.layerId || design.name;
+                        const rows = tileSettings.tileSpans?.[designKey]?.weight ?? 1;
+                        const totalRows = selectedDesigns.reduce((s, d) => s + (tileSettings.tileSpans?.[d.layerId || d.name]?.weight ?? 1), 0);
+                        const pct = totalRows > 0 ? Math.round((rows / totalRows) * 100) : 0;
+                        return (
+                          <div key={design.layerId || `${design.name}-${index}`} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px', background: '#fff', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: '6px' }}>
+                              <div style={{ fontSize: '12px', color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                {index + 1}. {design.name}
+                              </div>
+                              <div style={{ display: 'flex', gap: '4px' }}>
+                                <button type="button" onClick={() => handleSwapDesign(index, -1)} disabled={index === 0} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: index === 0 ? 'not-allowed' : 'pointer' }}>↑</button>
+                                <button type="button" onClick={() => handleSwapDesign(index, 1)} disabled={index === selectedDesigns.length - 1} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: index === selectedDesigns.length - 1 ? 'not-allowed' : 'pointer' }}>↓</button>
+                                <button type="button" onClick={() => handleRemoveDesign(index)} style={{ border: '1px solid #fecaca', background: '#fff1f2', color: '#e11d48', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: 'pointer' }}>×</button>
+                              </div>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px' }}>
+                              <span style={{ color: '#64748b', minWidth: '42px' }}>Rows:</span>
+                              <input
+                                type="number"
+                                min={1}
+                                max={10}
+                                value={rows}
+                                onChange={(e) => {
+                                  const v = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
+                                  handleUpdateTileSpan(designKey, 'weight', v);
+                                }}
+                                style={{ width: '48px', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '4px 6px', fontSize: '11px' }}
+                                title="Row units: higher = more height"
+                              />
+                              <span style={{ color: '#94a3b8' }}>→ {pct}%</span>
+                            </div>
                           </div>
-                          <div style={{ display: 'flex', gap: '4px' }}>
-                            <button type="button" onClick={() => handleSwapDesign(index, -1)} disabled={index === 0} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: index === 0 ? 'not-allowed' : 'pointer' }}>↑</button>
-                            <button type="button" onClick={() => handleSwapDesign(index, 1)} disabled={index === selectedDesigns.length - 1} style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: index === selectedDesigns.length - 1 ? 'not-allowed' : 'pointer' }}>↓</button>
-                            <button type="button" onClick={() => handleRemoveDesign(index)} style={{ border: '1px solid #fecaca', background: '#fff1f2', color: '#e11d48', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: 'pointer' }}>×</button>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </>
@@ -1142,7 +1413,12 @@ const RoomCanvasViewCommercial = () => {
                         <button
                           key={color}
                           type="button"
-                          onClick={() => setTileSettings((prev) => ({ ...prev, solidColor: color }))}
+                          onClick={() => {
+                            // When paint is chosen, clear tiles for this surface and
+                            // apply only the solid color overlay.
+                            setTileSettings((prev) => ({ ...prev, solidColor: color }));
+                            setSelectedDesigns([]);
+                          }}
                           style={{
                             width: '100%',
                             paddingBottom: '100%',
@@ -1195,7 +1471,7 @@ const RoomCanvasViewCommercial = () => {
                 <>
                   <div style={{ fontSize: '12px', fontWeight: 800, color: '#374151' }}>Layout Mode</div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '6px' }}>
-                    List order: 1 = bottom band, last = top. 2 tiles = 2 bands only. Reorder in Design with ↑↓.
+                    List order: 1 = bottom band, last = top. Set &quot;Rows&quot; per tile in Design (1–10) for band share.
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: '8px' }}>
                     {LAYOUT_PRESETS.map((layout) => {
@@ -1258,7 +1534,7 @@ const RoomCanvasViewCommercial = () => {
                   <input
                     type="range"
                     min={0}
-                    max={20}
+                    max={10}
                     step={1}
                     value={tileSettings.groutSize}
                     onChange={(e) => setTileSettings((prev) => ({ ...prev, groutSize: Number(e.target.value) }))}

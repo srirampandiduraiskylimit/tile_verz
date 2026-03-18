@@ -38,6 +38,7 @@ export function computeSurfaceRepeats({
   tileSizeMm = { width: 600, height: 600 },
   rowCount,
   columnCount,
+  layout = 'straight',
 }) {
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   const bounds = polygonBounds(pxQuad);
@@ -49,9 +50,18 @@ export function computeSurfaceRepeats({
   const baseY = bounds.height / Math.max(1, patternHeight);
   let x = clamp(baseX * sizeScaleX, 1, 80);
   let y = clamp(baseY * sizeScaleY, 1, 80);
-  // When rowCount/columnCount are set (>= 1), cap repeats. When 0 or undefined = "auto", let pattern fill the wall (layered look).
-  if (rowCount != null && rowCount >= 1) y = Math.min(y, Math.max(1, Math.round(rowCount)));
-  if (columnCount != null && columnCount >= 1) x = Math.min(x, Math.max(1, Math.round(columnCount)));
+
+  // For row/stack layouts we treat the pattern canvas as a single full-height band stack
+  // (e.g. 50/50 for two tiles, or 8/1/1 with grout inside), so we do NOT repeat it vertically.
+  // We stretch that one stack over the surface height.
+  if (layout === 'row' || layout === 'stack') {
+    y = 1;
+  } else {
+    // When rowCount/columnCount are set (>= 1), use them as the actual repeat count.
+    // 0 or undefined = "auto" (fill from size).
+    if (rowCount != null && rowCount >= 1) y = Math.max(1, Math.round(rowCount));
+  }
+  if (columnCount != null && columnCount >= 1) x = Math.max(1, Math.round(columnCount));
   return { x, y };
 }
 

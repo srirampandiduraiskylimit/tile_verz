@@ -68,25 +68,43 @@ const LAYOUTS = {
             }
         }
     },
-    // Vertical stack: list order = BOTTOM to TOP on wall. First in list = bottom band, second = next up, last = top band. 2 tiles = 2 bands only.
+    // Vertical stack: list order = BOTTOM to TOP on wall. First in list = bottom band, second = next up, last = top band.
+    // tileSpans.weight = \"Rows\" per tile. If rows = [7,6] and global rows = 13,
+    // pattern is: first 7 bands tile 1, then 6 bands tile 2, with grout between each band.
     row: (ctx, textures, baseWidth, baseHeight, groutSize, tileSpans, designList) => {
         const n = textures.length;
-        const totalH = baseHeight * n;
-        const weight = (i) => tileSpans?.[designList[i]?.name]?.weight ?? 1;
-        const totalWeight = designList.reduce((sum, d, i) => sum + (weight(i)), 0);
-        let currentY = totalH;
-        textures.forEach((tex, i) => {
-            if (!tex?.image) return;
-            const h = (weight(i) / totalWeight) * totalH;
-            currentY -= h;
-            ctx.drawImage(tex.image, groutSize / 2, currentY + groutSize / 2, baseWidth - groutSize, h - groutSize);
+        const grout = Math.max(0, Number(groutSize) || 0);
+        const weight = (i) => Math.max(1, Math.round(Number(tileSpans?.[designList[i]?.layerId]?.weight ?? tileSpans?.[designList[i]?.name]?.weight ?? 1)));
+
+        // Build a single stack based purely on configured rows (no automatic repeat block).
+        // Example: weights [7,6] => totalRows = 13.
+        const configuredRowCounts = designList.map((_, i) => weight(i));
+        const totalRows = configuredRowCounts.reduce((a, b) => a + b, 0);
+        const totalContentH = baseHeight * totalRows;
+        const totalH = totalContentH + grout * (totalRows - 1);
+
+        // Build list of texture indices per logical row (bottom to top).
+        const rowTextureIndex = [];
+        configuredRowCounts.forEach((count, texIdx) => {
+            for (let r = 0; r < count; r++) rowTextureIndex.push(texIdx);
         });
+
+        let currentY = totalH;
+        for (let r = totalRows - 1; r >= 0; r--) {
+            const texIdx = rowTextureIndex[r];
+            const tex = textures[texIdx];
+            if (!tex?.image) continue;
+            currentY -= baseHeight;
+            const drawH = Math.max(1, baseHeight - grout);
+            ctx.drawImage(tex.image, grout / 2, currentY + grout / 2, baseWidth - grout, drawH);
+            if (r > 0) currentY -= grout;
+        }
     },
     stack: (ctx, textures, baseWidth, baseHeight, groutSize, tileSpans, designList) => {
         LAYOUTS.row(ctx, textures, baseWidth, baseHeight, groutSize, tileSpans, designList);
     },
     column: (ctx, textures, baseWidth, baseHeight, groutSize, tileSpans, designList) => {
-        const tileWeights = designList.map(d => tileSpans?.[d.name]?.weight || 1);
+        const tileWeights = designList.map(d => tileSpans?.[d.layerId]?.weight ?? tileSpans?.[d.name]?.weight ?? 1);
         const totalWeight = tileWeights.reduce((a, b) => a + b, 0);
         let currentX = 0;
         textures.forEach((tex, i) => {
@@ -202,22 +220,31 @@ export const generateTilePattern = async (designs, settings) => {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
+        const effectiveGrout = computeGroutPixels(groutSize, baseWidth, baseHeight, forCanvasDesigns[0]);
+
         let unitW = 1, unitH = 1;
         if (layout === 'brick') { unitH = 2; }
         else if (layout === 'herringbone') { unitW = 2; unitH = 2; }
         else if (layout === 'basketweave') { unitW = 2; unitH = 2; }
         else if (layout === 'random') { unitW = 4; unitH = 4; }
-        else if (layout === 'row' || layout === 'stack') { unitH = forCanvas.length; }
+        else if (layout === 'row' || layout === 'stack') {
+            const rowWeight = (i) => Math.max(1, Math.round(Number(tileSpans?.[forCanvasDesigns[i]?.layerId]?.weight ?? tileSpans?.[forCanvasDesigns[i]?.name]?.weight ?? 1)));
+            unitH = forCanvasDesigns.reduce((sum, _, i) => sum + rowWeight(i), 0);
+        }
         else if (layout === 'column') { unitW = forCanvas.length; }
         else if (layout === 'grid') { unitW = forCanvas.length; unitH = forCanvas.length; }
         else { unitW = forCanvas.length; }
 
+        let canvasHeight = baseHeight * unitH;
+        if (layout === 'row' || layout === 'stack') {
+            canvasHeight = baseHeight * unitH + effectiveGrout * Math.max(0, unitH - 1);
+        }
+
         canvas.width = Math.max(1, baseWidth * unitW);
-        canvas.height = Math.max(1, baseHeight * unitH);
+        canvas.height = Math.max(1, canvasHeight);
         ctx.fillStyle = groutColor || '#808080';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        const effectiveGrout = computeGroutPixels(groutSize, baseWidth, baseHeight, forCanvasDesigns[0]);
         const drawFn = LAYOUTS[layout] || LAYOUTS.straight;
         drawFn(ctx, forCanvas, baseWidth, baseHeight, effectiveGrout, tileSpans, forCanvasDesigns);
 

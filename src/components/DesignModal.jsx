@@ -615,11 +615,33 @@ function DesignModal({
                                         <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem", opacity: singlePatternMode ? 0.6 : 1, pointerEvents: singlePatternMode ? "none" : "auto" }}>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Rows: {singlePatternMode ? 1 : rowCount}</div>
-                                                <input type="range" min="1" max="20" value={singlePatternMode ? 1 : rowCount} onChange={e => setRowCount(parseInt(e.target.value))} style={{ width: "100%", accentColor: "#dc2626" }} disabled={singlePatternMode} />
+                                                <input
+                                                    type="range"
+                                                    min="1"
+                                                    max="20"
+                                                    value={singlePatternMode ? 1 : rowCount}
+                                                    onChange={e => {
+                                                        setSinglePatternMode(false); // moving slider = allow repeat/splitting
+                                                        setRowCount(parseInt(e.target.value));
+                                                    }}
+                                                    style={{ width: "100%", accentColor: "#dc2626" }}
+                                                    disabled={singlePatternMode}
+                                                />
                                             </div>
                                             <div style={{ flex: 1 }}>
                                                 <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Cols: {singlePatternMode ? 1 : columnCount}</div>
-                                                <input type="range" min="1" max="20" value={singlePatternMode ? 1 : columnCount} onChange={e => setColumnCount(parseInt(e.target.value))} style={{ width: "100%", accentColor: "#dc2626" }} disabled={singlePatternMode} />
+                                                <input
+                                                    type="range"
+                                                    min="1"
+                                                    max="20"
+                                                    value={singlePatternMode ? 1 : columnCount}
+                                                    onChange={e => {
+                                                        setSinglePatternMode(false);
+                                                        setColumnCount(parseInt(e.target.value));
+                                                    }}
+                                                    style={{ width: "100%", accentColor: "#dc2626" }}
+                                                    disabled={singlePatternMode}
+                                                />
                                             </div>
                                         </div>
 

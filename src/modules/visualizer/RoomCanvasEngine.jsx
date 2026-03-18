@@ -89,7 +89,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
   const hoveredIdRef = useRef(null);
 
   // ── React state (only for UI-triggering changes) ─────────────────────
-  const [surfacesReady, setSurfacesReady] = useState(false);
   const [, setContainerSize] = useState({ w: 0, h: 0 });
 
   // ── Lazy-initialise engine modules ────────────────────────────────────
@@ -125,7 +124,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
 
   // ── Load room image + detect surfaces ─────────────────────────────────
   useEffect(() => {
-    setSurfacesReady(false);
     selectedIdRef.current = null;
     hoveredIdRef.current = null;
 
@@ -157,7 +155,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
               wireCompositor();
               rc.setRoomImage(img, w, h);
               rc.markDirty();
-              setSurfacesReady(true);
               onSurfacesReady?.([]);
               onError?.(err);
             });
@@ -177,7 +174,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
               wireCompositor();
               rc.setRoomImage(img, w, h);
               rc.markDirty();
-              setSurfacesReady(true);
               onSurfacesReady?.([]);
               onError?.(err);
             });
@@ -216,7 +212,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
                 wireCompositor();
                 rc.setRoomImage(fallbackImg, w, h);
                 rc.markDirty();
-                setSurfacesReady(true);
                 onSurfacesReady?.([]);
                 onError?.(err);
               });
@@ -262,7 +257,6 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
 
     // Notify parent
     const surfaces = sm.getAllSurfaces();
-    setSurfacesReady(true);
     onSurfacesReady?.(surfaces);
 
     // eslint-disable-next-line react-hooks/exhaustive-deps

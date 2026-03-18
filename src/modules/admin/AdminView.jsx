@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useAppSelector } from '../../store/hooks';
 import {
     getAppSettings,
     updateAppSettings,
@@ -13,12 +14,16 @@ import {
     deleteVisualizerTile,
     updateVisualizerTile,
 } from '../../services/api';
-import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, Image, FolderOpen } from 'lucide-react';
+import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
 
 export default function AdminView() {
-    const [activeModule, setActiveModule] = useState('control'); // 'control' | 'users' | 'assets' | 'contact'
+    const user = useAppSelector((state) => state.auth.user);
+    const isSuperAdmin = user?.role === 'superAdmin';
+    const [activeModule, setActiveModule] = useState(
+        user?.role === 'admin' ? 'users' : 'control'
+    ); // 'control' | 'users' | 'assets' | 'contact'
     const [imageCloudStorage, setImageCloudStorage] = useState('cloudinary');
     const [appSettingsLoading, setAppSettingsLoading] = useState(false);
     const [appSettingsSaving, setAppSettingsSaving] = useState(false);
@@ -65,6 +70,12 @@ export default function AdminView() {
         if (!selectedTilePreviewUrl) return;
         return () => URL.revokeObjectURL(selectedTilePreviewUrl);
     }, [selectedTilePreviewUrl]);
+
+    useEffect(() => {
+        if (user?.role === 'admin' && ['control', 'assets'].includes(activeModule)) {
+            setActiveModule('users');
+        }
+    }, [user?.role, activeModule]);
 
     const requireSuperAdminOtp = useCallback(() => {
         const requiredOtp = process.env.REACT_APP_SUPERADMIN_OTP;
@@ -364,13 +375,15 @@ export default function AdminView() {
             </div>
 
             <div className="admin-view__tabs">
-                <button
-                    type="button"
-                    className={activeModule === 'control' ? 'active' : ''}
-                    onClick={() => setActiveModule('control')}
-                >
-                    <Database size={18} /> Control Setting
-                </button>
+                {isSuperAdmin && (
+                    <button
+                        type="button"
+                        className={activeModule === 'control' ? 'active' : ''}
+                        onClick={() => setActiveModule('control')}
+                    >
+                        <Database size={18} /> Control Setting
+                    </button>
+                )}
                 <button
                     type="button"
                     className={activeModule === 'users' ? 'active' : ''}
@@ -378,13 +391,15 @@ export default function AdminView() {
                 >
                     <Users size={18} /> User Module
                 </button>
-                <button
-                    type="button"
-                    className={activeModule === 'assets' ? 'active' : ''}
-                    onClick={() => setActiveModule('assets')}
+                {isSuperAdmin && (
+                    <button
+                        type="button"
+                        className={activeModule === 'assets' ? 'active' : ''}
+                        onClick={() => setActiveModule('assets')}
                 >
-                    <FolderOpen size={18} /> Room Assets
-                </button>
+                        <FolderOpen size={18} /> Room Assets
+                    </button>
+                )}
                 <button
                     type="button"
                     className={activeModule === 'contact' ? 'active' : ''}

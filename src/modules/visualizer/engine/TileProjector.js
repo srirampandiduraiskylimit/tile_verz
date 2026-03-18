@@ -17,17 +17,6 @@ const MIN_PATTERN_SIZE = 32;
 const DEFAULT_SUBDIVISIONS = 16;
 
 /**
- * Ensure a canvas has exact dimensions. Reuse if already correct size.
- */
-function ensureCanvas(existing, w, h) {
-  if (existing && existing.width === w && existing.height === h) return existing;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-}
-
-/**
  * Scale a source canvas to minimum dimensions if below MIN_PATTERN_SIZE.
  */
 function ensureMinSize(source) {

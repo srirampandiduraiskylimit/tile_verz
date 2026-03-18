@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { logout as logoutAction } from '../store/slices/authSlice';
@@ -17,15 +17,18 @@ import {
 } from 'lucide-react';
 
 const Layout = () => {
-    const { user: contextUser, logout: contextLogout, guestSessionExpiry, isGuestSessionValid } = useApp();
+    const { user: contextUser, logout: contextLogout, guestSessionExpiry } = useApp();
     const dispatch = useAppDispatch();
     const authUser = useAppSelector((state) => state.auth.user);
     const user = authUser || contextUser;
     const navigate = useNavigate();
+    const location = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [guestTimeLeft, setGuestTimeLeft] = useState(null);
 
     const isGuest = user?.role === 'guest';
+    const isSuperAdmin = user?.role === 'superAdmin';
+    const isAdminOrSuper = isSuperAdmin || user?.role === 'admin';
 
     useEffect(() => {
         if (!isGuest || !guestSessionExpiry) {
@@ -48,70 +51,81 @@ const Layout = () => {
         navigate('/login');
     };
 
+    useEffect(() => {
+        if (!isAdminOrSuper && !isGuest && location.pathname !== '/room-canvas') {
+            navigate('/room-canvas', { replace: true });
+        }
+    }, [isAdminOrSuper, isGuest, location.pathname, navigate]);
+
     const navItems = useMemo(() => {
         const items = [
             { path: '/dashboard', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
-            { path: '/visualizer', icon: <Box size={20} />, label: 'Visualizer' },
             { path: '/room-canvas', icon: <ImagePlus size={20} />, label: 'Room Canvas' },
         ];
-        if (user?.role === 'superAdmin') {
+        // Visualizer: only super admin sees this sidebar option; admin does not.
+        if (isSuperAdmin) {
+            items.splice(1, 0, { path: '/visualizer', icon: <Box size={20} />, label: 'Visualizer' });
+        }
+        if (isAdminOrSuper) {
             items.push({ path: '/admin', icon: <Database size={20} />, label: 'Control & Users' });
             items.push({ path: '/settings', icon: <Settings size={20} />, label: 'Settings' });
         }
         return items;
-    }, [user?.role]);
+    }, [isAdminOrSuper, isSuperAdmin]);
 
     return (
         <div className={`app-container ${isCollapsed ? 'collapsed' : ''}`}>
             <div className="app-bg" aria-hidden="true" />
-            <aside className="sidebar">
-                <div className="sidebar-header">
-                    {!isCollapsed && (
-                        <div className="logo">
-                            <h2>Tiles Verse</h2>
-                        </div>
-                    )}
-                    <button
-                        className="toggle-btn"
-                        onClick={() => setIsCollapsed(!isCollapsed)}
-                        title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-                    >
-                        {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-                    </button>
-                </div>
-
-                <nav>
-                    {navItems.map(item => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}
-                            title={isCollapsed ? item.label : ""}
+            {isAdminOrSuper && (
+                <aside className="sidebar">
+                    <div className="sidebar-header">
+                        {!isCollapsed && (
+                            <div className="logo">
+                                <h2>Tiles Verse</h2>
+                            </div>
+                        )}
+                        <button
+                            className="toggle-btn"
+                            onClick={() => setIsCollapsed(!isCollapsed)}
+                            title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
                         >
-                            {item.icon}
-                            {!isCollapsed && <span>{item.label}</span>}
-                        </NavLink>
-                    ))}
-                </nav>
-
-                <div className="sidebar-footer">
-                    {isGuest && guestTimeLeft != null && !isCollapsed && (
-                        <div style={{ padding: '6px 10px', marginBottom: '6px', background: guestTimeLeft <= 60000 ? '#fef2f2' : '#f0fdf4', borderRadius: '8px', fontSize: '11px', fontWeight: '600', color: guestTimeLeft <= 60000 ? '#991b1b' : '#166534', textAlign: 'center' }}>
-                            {guestTimeLeft > 0
-                                ? `${Math.floor(guestTimeLeft / 60000)}:${String(Math.floor((guestTimeLeft % 60000) / 1000)).padStart(2, '0')} left`
-                                : 'Session ended'}
-                        </div>
-                    )}
-                    <div className="user-info" title={isCollapsed ? (user?.name || 'User') : ""}>
-                        <User size={20} />
-                        {!isCollapsed && <span>{user?.name || 'User'}</span>}
+                            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+                        </button>
                     </div>
-                    <button onClick={handleLogout} className="logout-btn" title={isCollapsed ? "Logout" : ""}>
-                        <LogOut size={20} />
-                        {!isCollapsed && <span>Logout</span>}
-                    </button>
-                </div>
-            </aside>
+
+                    <nav>
+                        {navItems.map(item => (
+                            <NavLink
+                                key={item.path}
+                                to={item.path}
+                                className={({ isActive }) => isActive ? 'nav-item active' : 'nav-item'}
+                                title={isCollapsed ? item.label : ""}
+                            >
+                                {item.icon}
+                                {!isCollapsed && <span>{item.label}</span>}
+                            </NavLink>
+                        ))}
+                    </nav>
+
+                    <div className="sidebar-footer">
+                        {isGuest && guestTimeLeft != null && !isCollapsed && (
+                            <div style={{ padding: '6px 10px', marginBottom: '6px', background: guestTimeLeft <= 60000 ? '#fef2f2' : '#f0fdf4', borderRadius: '8px', fontSize: '11px', fontWeight: '600', color: guestTimeLeft <= 60000 ? '#991b1b' : '#166534', textAlign: 'center' }}>
+                                {guestTimeLeft > 0
+                                    ? `${Math.floor(guestTimeLeft / 60000)}:${String(Math.floor((guestTimeLeft % 60000) / 1000)).padStart(2, '0')} left`
+                                    : 'Session ended'}
+                            </div>
+                        )}
+                        <div className="user-info" title={isCollapsed ? (user?.name || 'User') : ""}>
+                            <User size={20} />
+                            {!isCollapsed && <span>{user?.name || 'User'}</span>}
+                        </div>
+                        <button onClick={handleLogout} className="logout-btn" title={isCollapsed ? "Logout" : ""}>
+                            <LogOut size={20} />
+                            {!isCollapsed && <span>Logout</span>}
+                        </button>
+                    </div>
+                </aside>
+            )}
             <main className="main-content">
                 <div className="main-content-inner">
                     <Outlet />

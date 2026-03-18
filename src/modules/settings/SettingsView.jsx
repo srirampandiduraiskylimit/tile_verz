@@ -63,29 +63,6 @@ const SettingsView = () => {
 
             <div style={{ maxWidth: '600px', background: '#ffffff', padding: '2rem', borderRadius: '1rem', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
                 <div style={{ marginBottom: '2rem' }}>
-                    <h3 style={{ marginBottom: '1rem', color: '#0f172a' }}>Measurement Units</h3>
-                    <div style={{ display: 'flex', gap: '1rem' }}>
-                        {['ft', 'inches', 'mm'].map(unit => (
-                            <button
-                                key={unit}
-                                onClick={() => setSettings({ ...settings, unit })}
-                                style={{
-                                    padding: '0.5rem 1.5rem',
-                                    borderRadius: '0.5rem',
-                                    border: '1px solid #e2e8f0',
-                                    background: settings.unit === unit ? '#dc2626' : '#f8fafc',
-                                    color: settings.unit === unit ? 'white' : '#64748b',
-                                    cursor: 'pointer',
-                                    fontWeight: 'bold'
-                                }}
-                            >
-                                {unit.toUpperCase()}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-
-                <div style={{ marginBottom: '2rem' }}>
                     <h3 style={{ marginBottom: '1rem', color: '#0f172a' }}>Theme Preferences</h3>
                     <button style={{
                         padding: '0.5rem 1.5rem',
@@ -98,27 +75,6 @@ const SettingsView = () => {
                     }}>
                         Light Mode (Active)
                     </button>
-                </div>
-
-                <div>
-                    <h3 style={{ marginBottom: '1rem', color: '#0f172a' }}>Language Support</h3>
-                    <select
-                        value={settings.language}
-                        onChange={(e) => setSettings({ ...settings, language: e.target.value })}
-                        style={{
-                            width: '100%',
-                            padding: '0.75rem',
-                            background: '#f8fafc',
-                            color: '#0f172a',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '0.5rem'
-                        }}
-                    >
-                        <option value="en">English</option>
-                        <option value="es">Spanish</option>
-                        <option value="fr">French</option>
-                        <option value="de">German</option>
-                    </select>
                 </div>
             </div>
         </div>

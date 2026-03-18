@@ -11,8 +11,6 @@ const LoginView = lazy(() => import("./modules/auth/LoginView"));
 const DashboardView = lazy(() => import("./modules/dashboard/DashboardView"));
 const VisualizerView = lazy(() => import("./modules/visualizer/VisualizerView"));
 const RoomCanvasView = lazy(() => import("./modules/visualizer/RoomCanvasViewCommercial"));
-const CatalogView = lazy(() => import("./modules/catalog/CatalogView"));
-const ProjectsView = lazy(() => import("./modules/projects/ProjectsView"));
 const AdminView = lazy(() => import("./modules/admin/AdminView"));
 const SettingsView = lazy(() => import("./modules/settings/SettingsView"));
 const HomeView = lazy(() => import("./modules/marketing/HomeView"));
@@ -53,7 +51,7 @@ function App() {
           <Route path="/dashboard" element={<PageAnimation><DashboardView /></PageAnimation>} />
           <Route path="/visualizer" element={<PageAnimation><VisualizerView /></PageAnimation>} />
           <Route path="/room-canvas" element={<PageAnimation><RoomCanvasView /></PageAnimation>} />
-          {user?.role === "superAdmin" && (
+          {(["superAdmin", "admin"].includes(user?.role)) && (
             <>
               <Route path="/admin" element={<PageAnimation><AdminView /></PageAnimation>} />
               <Route path="/settings" element={<PageAnimation><SettingsView /></PageAnimation>} />

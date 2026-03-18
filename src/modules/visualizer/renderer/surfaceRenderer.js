@@ -36,6 +36,7 @@ export default class SurfaceRenderer {
         tileSizeMm: options.tileSizeMm,
         rowCount: options.rowCount,
         columnCount: options.columnCount,
+        layout: options.layout || 'straight',
       });
       drawPatternIntoQuad(ctx, {
         patternCanvas,
