@@ -57,6 +57,7 @@ function getPlaceholderRoomDataUrl(width = 800, height = 600) {
  * @param {ArrayBuffer|null} [props.psdBuffer] — raw PSD data (Mode 1 surfaces)
  * @param {Object|string|null} [props.roomConfig] — room JSON config with surfaces masks/polygons
  * @param {Array|null} [props.polygonSurfaces] — polygon defs (Mode 2 surfaces)
+ * @param {boolean} [props.surfaceOverlayEnabled=true] — enable selected/hover dim overlay
  * @param {Function} [props.onSurfacesReady] — callback(surfaces[]) when surfaces detected
  * @param {Function} [props.onError] — callback(error) on any engine error
  */
@@ -66,6 +67,7 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
     psdBuffer = null,
     roomConfig = null,
     polygonSurfaces = null,
+    surfaceOverlayEnabled = true,
     onSurfacesReady,
     onError,
   },
@@ -120,7 +122,8 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       shadowBlender: sb,
       reflectionPass: rp,
     });
-  }, []);
+    rc.surfaceOverlayEnabled = !!surfaceOverlayEnabled;
+  }, [surfaceOverlayEnabled]);
 
   // ── Load room image + detect surfaces ─────────────────────────────────
   useEffect(() => {

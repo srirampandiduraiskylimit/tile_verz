@@ -163,10 +163,54 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
   const handleClick = useCallback((id) => { onClick?.(id); }, [onClick]);
 
   const items = useMemo(() => {
-    return surfaces.map((s) => ({
+    const baseItems = surfaces.map((s) => ({
       ...s,
       screenPos: imageToScreen(s.centroid, imageSize, canvasRect, canvasOffset),
     }));
+
+    // Prevent overlapping indicators (common on step/riser masks).
+    const minGap = 54; // px
+    const bounds = {
+      minX: 22,
+      minY: 34,
+      maxX: Math.max(22, canvasRect.width - 22),
+      maxY: Math.max(34, canvasRect.height - 22),
+    };
+
+    const separated = [];
+    for (const item of baseItems) {
+      let x = item.screenPos.x;
+      let y = item.screenPos.y;
+      let attempts = 0;
+
+      // If this item is too close to an existing indicator, nudge downward/upward.
+      while (attempts < 8) {
+        let overlapFound = false;
+        for (const placed of separated) {
+          const dx = x - placed.screenPos.x;
+          const dy = y - placed.screenPos.y;
+          const dist = Math.sqrt((dx * dx) + (dy * dy));
+          if (dist < minGap) {
+            overlapFound = true;
+            const dir = attempts % 2 === 0 ? 1 : -1;
+            const shift = 18 + (attempts * 8);
+            y = y + (dir * shift);
+            break;
+          }
+        }
+        if (!overlapFound) break;
+        attempts += 1;
+      }
+
+      x = Math.max(bounds.minX, Math.min(bounds.maxX, x));
+      y = Math.max(bounds.minY, Math.min(bounds.maxY, y));
+      separated.push({
+        ...item,
+        screenPos: { x, y },
+      });
+    }
+
+    return separated;
   }, [surfaces, imageSize, canvasRect, canvasOffset]);
 
   if (!surfaces.length) return null;
@@ -177,6 +221,8 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
         {items.map((s, idx) => {
           const isActive = selectedId === s.id;
           const isHovered = hoveredId === s.id;
+          const raw = `${s?.id || ''} ${s?.label || ''} ${s?.type || ''}`.toLowerCase();
+          const placeLabelBottom = raw.includes('step');
 
           return (
             <motion.div
@@ -190,6 +236,8 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
                 ...styles.wrapper,
                 left: `${s.screenPos.x}px`,
                 top: `${s.screenPos.y}px`,
+                flexDirection: placeLabelBottom ? 'column-reverse' : 'column',
+                marginTop: placeLabelBottom ? '25px' : 0,
               }}
               onHoverStart={() => handleHoverStart(s.id)}
               onHoverEnd={handleHoverEnd}

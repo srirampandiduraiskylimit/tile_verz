@@ -53,6 +53,8 @@ export default class RenderCompositor {
 
   /** Dim overlay opacity for non-selected surfaces. */
   dimOpacity = 0.45;
+  /** Enable/disable visual dim highlight overlay. */
+  surfaceOverlayEnabled = true;
 
   // Animation state
   _dirty = true;
@@ -161,6 +163,7 @@ export default class RenderCompositor {
       hoveredSurfaceId: this.hoveredSurfaceId,
       tileOpacity: this.tileLayerOpacity,
       dimOpacity: this.dimOpacity,
+      surfaceOverlayEnabled: this.surfaceOverlayEnabled,
     });
 
     // --- Blit to display canvas ---
@@ -252,6 +255,7 @@ export default class RenderCompositor {
       hoveredSurfaceId: null,
       tileOpacity: this.tileLayerOpacity,
       dimOpacity: this.dimOpacity,
+      surfaceOverlayEnabled: false,
     });
   }
 

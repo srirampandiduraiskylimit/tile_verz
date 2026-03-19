@@ -22,7 +22,8 @@ import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { useAppSelector } from '../../store/hooks';
 
 const INITIAL_SETTINGS = { layout: 'stack', groutSize: 2, groutColor: '#a3a3a3', rotationDeg: 0, solidColor: null, rowCount: 1, columnCount: 1, tileSpans: {} };
-const DEFAULT_CATEGORIES = ['living-room', 'kitchen', 'hall', 'bedroom', 'bathroom', 'portico', 'balcony', 'staircase', 'outdoor'];
+const DEFAULT_CATEGORIES = ['living-room', 'kitchen', 'bedroom', 'bathroom', 'commercial', 'elevation', 'portico', 'staircase', 'outdoor'];
+const HIDDEN_ROOM_CATEGORIES = new Set(['hall', 'balcony']);
 const LAYOUT_PRESETS = [
   { id: 'stack', label: 'Stack (50-50)', bg: 'linear-gradient(to top, #6b7280 50%, #4b5563 50%)' },
   { id: 'row', label: 'Column to Row', bg: 'repeating-linear-gradient(#6b7280 0 10px,#4b5563 10px 20px)' },
@@ -55,78 +56,502 @@ const FALLBACK_TILES = [
 ];
 
 const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ ('dropdown');
+const LOCAL_ROOM_CATEGORY_PATHS = {
+  'living-room': { folder: 'livingroom', rooms: ['living-1', 'living-2'] },
+  kitchen: { folder: 'kitchen', rooms: ['kitchen-1', 'kitchen-2'] },
+  bedroom: { folder: 'bedroom', rooms: ['bedroom-1', 'bedroom-2', 'bedroom-3', 'bedroom-4'] },
+  bathroom: { folder: 'bathoom', rooms: ['bathroom-1', 'bathroom-2', 'bathroom-3', 'bathroom-4', 'bathroom-5', 'bathroom-6', 'bathroom-7'] },
+  commercial: { folder: 'commercial', rooms: ['commercial-1', 'commercial-2'] },
+  elevation: { folder: 'elevation', rooms: ['elevation-1', 'elevation-2'] },
+  portico: { folder: 'portico', rooms: ['portico-1', 'portico-2'] },
+  staircase: { folder: 'staircase', rooms: ['staircase-1', 'staircase-2'] },
+  outdoor: { folder: 'outdoor', rooms: ['outdoor-1', 'outdoor-2'] },
+};
+const LOCAL_JSON_ROOMS_CACHE = new Map();
+// const LOCAL_ROOM_CONFIGS = {
+//   bedroom: [
+//     // Existing bedroom mask-based room: both floor and wall are editable
+//     {
+//       id: 'local-bedroom-mask-room',
+//       filename: 'Bedroom (Mask Room)',
+//       key: 'local-bedroom-mask-room',
+//       category: 'bedroom',
+//       url: '/rooms/bedroom/bedroom.png',
+//       roomConfig: {
+//         background: '/rooms/bedroom/bedroom.png',
+//         surfaces: {
+//           floor: { mask: '/rooms/bedroom/bedroom_floor_mask.png', label: 'Floor' },
+//           wall: { mask: '/rooms/bedroom/bedroom_wall_mask.png', label: 'Wall' },
+//         },
+//       },
+//       source: 'local',
+//     },
+//     // New Bedroom-1 room: single-surface config (update paths to your actual assets)
+//     {
+//       id: 'local-bedroom-1',
+//       filename: 'Bedroom-1',
+//       key: 'local-bedroom-1',
+//       category: 'bedroom',
+//       // NOTE: Files live in public/rooms/bedroom-1 as shown in your screenshot.
+//       // Make sure the extensions below (.png) match your actual files (.jpg/.jpeg if needed).
+//       url: '/rooms/bedroom-1/bed-room_wall-original.png',
+//       roomConfig: {
+//         background: '/rooms/bedroom-1/bed-room_wall-original.png',
+//         surfaces: {
+//           wall: { mask: '/rooms/bedroom-1/bed-room_wall_mask.png', label: 'Wall' },
+//           floor: { mask: '/rooms/bedroom-1/bed-room_floor-bg.png', label: 'Floor' },
+//         },
+//       },
+//       source: 'local',
+//     },
+//   ],
+//   'living-room': [
+//     // Living Room local room: assets live in public/rooms/livingroom
+//     {
+//       id: 'local-living-room',
+//       filename: 'Living Room',
+//       key: 'local-living-room',
+//       category: 'living-room',
+//       // Background = original photo without tiles
+//       url: '/rooms/livingroom/Living-Room-original.png',
+//       roomConfig: {
+//         background: '/rooms/livingroom/Living-Room-original.png',
+//         surfaces: {
+//           // Mask image = wall-only area (white wall, dark/black elsewhere)
+//           wall: { mask: '/rooms/livingroom/LivingRoom.png', label: 'Wall' },
+//           // New floor layer: Living Room-floor-bg asset (white floor, dark/black elsewhere)
+//           // Make sure the extension (.png) matches your actual file.
+//           floor: { mask: '/rooms/livingroom/Living Room-floor-bg.png', label: 'Floor' },
+//         },
+//       },
+//       source: 'local',
+//     },
+//   ],
+//   bathroom: [
+//     // Bathroom: assets in public/rooms/bathoom (bathroom-original, bathroom-floor_mask, bathroom-wall_mask)
+//     {
+//       id: 'local-bathroom-mask-room',
+//       filename: 'Bathroom',
+//       key: 'local-bathroom-mask-room',
+//       category: 'bathroom',
+//       url: '/rooms/bathoom/bathroom-original.png',
+//       roomConfig: {
+//         background: '/rooms/bathoom/bathroom-original.png',
+//         surfaces: {
+//           floor: { mask: '/rooms/bathoom/bathroom-floor_mask.png', label: 'Floor' },
+//           wall: { mask: '/rooms/bathoom/bathroom-wall_mask.png', label: 'Wall' },
+//         },
+//       },
+//       source: 'local',
+//     },
+//   ],
+// };
+
 const LOCAL_ROOM_CONFIGS = {
   bedroom: [
-    // Existing bedroom mask-based room: both floor and wall are editable
-    {
-      id: 'local-bedroom-mask-room',
-      filename: 'Bedroom (Mask Room)',
-      key: 'local-bedroom-mask-room',
-      category: 'bedroom',
-      url: '/rooms/bedroom/bedroom.png',
-      roomConfig: {
-        background: '/rooms/bedroom/bedroom.png',
-        surfaces: {
-          floor: { mask: '/rooms/bedroom/bedroom_floor_mask.png', label: 'Floor' },
-          wall: { mask: '/rooms/bedroom/bedroom_wall_mask.png', label: 'Wall' },
-        },
-      },
-      source: 'local',
-    },
-    // New Bedroom-1 room: single-surface config (update paths to your actual assets)
+    // {
+    //   id: 'local-bedroom-mask-room',
+    //   filename: 'Bedroom (Mask Room)',
+    //   key: 'local-bedroom-mask-room',
+    //   category: 'bedroom',
+    //   url: '/rooms/bedroom/bedroom-2/bedroom.png',
+    //   roomConfig: {
+    //     background: '/rooms/bedroom/bedroom-2/bedroom.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bedroom/bedroom-2/bedroom_floor_mask.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bedroom/bedroom-2/bedroom_wall_mask.png', label: 'Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
     {
       id: 'local-bedroom-1',
       filename: 'Bedroom-1',
       key: 'local-bedroom-1',
       category: 'bedroom',
-      // NOTE: Files live in public/rooms/bedroom-1 as shown in your screenshot.
-      // Make sure the extensions below (.png) match your actual files (.jpg/.jpeg if needed).
-      url: '/rooms/bedroom-1/bed-room_wall-original.png',
+      url: '/rooms/bedroom/bedroom-1/bed-room_wall-original.png',
       roomConfig: {
-        background: '/rooms/bedroom-1/bed-room_wall-original.png',
+        background: '/rooms/bedroom/bedroom-1/bed-room_wall-original.png',
         surfaces: {
-          wall: { mask: '/rooms/bedroom-1/bed-room_wall_mask.png', label: 'Wall' },
-          floor: { mask: '/rooms/bedroom-1/bed-room_floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bedroom/bedroom-1/bed-room_wall_mask.png', label: 'Wall' },
+          floor: { mask: '/rooms/bedroom/bedroom-1/bed-room_floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    // {
+    //   id: 'local-bedroom-2',
+    //   filename: 'Bedroom-2',
+    //   key: 'local-bedroom-2',
+    //   category: 'bedroom',
+    //   url: '/rooms/bedroom/bedroom-2/bedroom.png',
+    //   roomConfig: {
+    //     background: '/rooms/bedroom/bedroom-2/bedroom.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bedroom/bedroom-2/bedroom_floor_mask.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bedroom/bedroom-2/bedroom_wall_mask.png', label: 'Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
+    {
+      id: 'local-bedroom-2',
+      filename: 'Bedroom-2',
+      key: 'local-bedroom-2',
+      category: 'bedroom',
+      url: '/rooms/bedroom/bedroom-3/bedroom-3-original.png',
+      roomConfig: {
+        background: '/rooms/bedroom/bedroom-3/bedroom-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bedroom/bedroom-3/bedroom-3-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bedroom/bedroom-3/bedroom-3-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-bedroom-3',
+      filename: 'Bedroom-3',
+      key: 'local-bedroom-3',
+      category: 'bedroom',
+      url: '/rooms/bedroom/bedroom-4/bedroom-4-original.png',
+      roomConfig: {
+        background: '/rooms/bedroom/bedroom-4/bedroom-4-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bedroom/bedroom-4/bedroom-4-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bedroom/bedroom-4/bedroom-4-wall-bg.png', label: 'Wall' },
         },
       },
       source: 'local',
     },
   ],
   'living-room': [
-    // Living Room local room: assets live in public/rooms/livingroom
     {
       id: 'local-living-room',
-      filename: 'Living Room',
+      filename: 'Living Room (living-2)',
       key: 'local-living-room',
       category: 'living-room',
-      // Background = original photo without tiles
-      url: '/rooms/livingroom/Living-Room-original.png',
+      url: '/rooms/livingroom/living-2/Living-Room-original.png',
       roomConfig: {
-        background: '/rooms/livingroom/Living-Room-original.png',
+        background: '/rooms/livingroom/living-2/Living-Room-original.png',
         surfaces: {
-          // Mask image = wall-only area (white wall, dark/black elsewhere)
-          wall: { mask: '/rooms/livingroom/LivingRoom.png', label: 'Wall' },
-          // New floor layer: Living Room-floor-bg asset (white floor, dark/black elsewhere)
-          // Make sure the extension (.png) matches your actual file.
-          floor: { mask: '/rooms/livingroom/Living Room-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/livingroom/living-2/LivingRoom.png', label: 'Wall' },
+          floor: { mask: '/rooms/livingroom/living-2/Living Room-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-living-1',
+      filename: 'Living-1',
+      key: 'local-living-1',
+      category: 'living-room',
+      url: '/rooms/livingroom/living-1/living-room-1-original.png',
+      roomConfig: {
+        background: '/rooms/livingroom/living-1/living-room-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/livingroom/living-1/living-room-1-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/livingroom/living-1/living-room-1-wall-bg.png', label: 'Wall' },
         },
       },
       source: 'local',
     },
   ],
   bathroom: [
-    // Bathroom: assets in public/rooms/bathoom (bathroom-original, bathroom-floor_mask, bathroom-wall_mask)
+    // {
+    //   id: 'local-bathroom-1',
+    //   filename: 'Bathroom 1',
+    //   key: 'local-bathroom-1',
+    //   category: 'bathroom',
+    //   url: '/rooms/bathoom/bathroom-1/1-original.png',
+    //   roomConfig: {
+    //     background: '/rooms/bathoom/bathroom-1/1-original.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bathoom/bathroom-1/1-floor.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bathoom/bathroom-1/1-wall.png', label: 'Wall' },
+    //       wallLeft: { mask: '/rooms/bathoom/bathroom-1/bathroom-1-wall-left.png', label: 'Left Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
     {
-      id: 'local-bathroom-mask-room',
-      filename: 'Bathroom',
-      key: 'local-bathroom-mask-room',
+      id: 'local-bathroom-1',
+      filename: 'Bathroom 1',
+      key: 'local-bathroom-1',
       category: 'bathroom',
-      url: '/rooms/bathoom/bathroom-original.png',
+      url: '/rooms/bathoom/bathroom-2/bathroom-2-original.jpg',
       roomConfig: {
-        background: '/rooms/bathoom/bathroom-original.png',
+        background: '/rooms/bathoom/bathroom-2/bathroom-2-original.jpg',
         surfaces: {
-          floor: { mask: '/rooms/bathoom/bathroom-floor_mask.png', label: 'Floor' },
-          wall: { mask: '/rooms/bathoom/bathroom-wall_mask.png', label: 'Wall' },
+          floor: { mask: '/rooms/bathoom/bathroom-2/bathroom-2-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bathoom/bathroom-2/bathroom-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    // {
+    //   id: 'local-bathroom-3',
+    //   filename: 'Bathroom 3',
+    //   key: 'local-bathroom-3',
+    //   category: 'bathroom',
+    //   url: '/rooms/bathoom/bathroom-3/3-original.png',
+    //   roomConfig: {
+    //     background: '/rooms/bathoom/bathroom-3/3-original.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bathoom/bathroom-3/3-floor.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bathoom/bathroom-3/3-wall.png', label: 'Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
+    // {
+    //   id: 'local-bathroom-4',
+    //   filename: 'Bathroom 4',
+    //   key: 'local-bathroom-4',
+    //   category: 'bathroom',
+    //   url: '/rooms/bathoom/bathroom-4/4-original.png',
+    //   roomConfig: {
+    //     background: '/rooms/bathoom/bathroom-4/4-original.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bathoom/bathroom-4/4-floor.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bathoom/bathroom-4/4-wall.png', label: 'Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
+    // {
+    //   id: 'local-bathroom-5',
+    //   filename: 'Bathroom 5',
+    //   key: 'local-bathroom-5',
+    //   category: 'bathroom',
+    //   url: '/rooms/bathoom/bathroom-5/5-original.png',
+    //   roomConfig: {
+    //     background: '/rooms/bathoom/bathroom-5/5-original.png',
+    //     surfaces: {
+    //       floor: { mask: '/rooms/bathoom/bathroom-5/5-floor.png', label: 'Floor' },
+    //       wall: { mask: '/rooms/bathoom/bathroom-5/5-wall.png', label: 'Wall' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
+    {
+      id: 'local-bathroom-2',
+      filename: 'Bathroom 2',
+      key: 'local-bathroom-2',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-6/bathroom-original.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-6/bathroom-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-6/bathroom-floor_mask.png', label: 'Floor' },
+          wall: { mask: '/rooms/bathoom/bathroom-6/bathroom-wall_mask.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-bathroom-3',
+      filename: 'Bathroom 3',
+      key: 'local-bathroom-3',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-7/bathroom-7-original.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-7/bathroom-7-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-7/bathroom-7-floor-bg.png', label: 'Floor' },
+          wallCenter: { mask: '/rooms/bathoom/bathroom-7/bathroom-7-wall-center.png', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-7/bathroom-7-wall-left.png', label: 'Left Wall' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  commercial: [
+    {
+      id: 'local-commercial-1',
+      filename: 'Commercial-1',
+      key: 'local-commercial-1',
+      category: 'commercial',
+      url: '/rooms/commercial/commercial-1/commerical-1-original.png',
+      roomConfig: {
+        background: '/rooms/commercial/commercial-1/commerical-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/commercial/commercial-1/commerical-1-floor-bg.png', label: 'Floor' },
+          wallCenter: { mask: '/rooms/commercial/commercial-1/commerical-1-wall-center.png', label: 'Center Wall' },
+          wallRight: { mask: '/rooms/commercial/commercial-1/commerical-1-wall-right.png', label: 'Right Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-commercial-2',
+      filename: 'Commercial-2',
+      key: 'local-commercial-2',
+      category: 'commercial',
+      url: '/rooms/commercial/commercial-2/commerical-2-original.png',
+      roomConfig: {
+        background: '/rooms/commercial/commercial-2/commerical-2-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/commercial/commercial-2/commerical-2-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/commercial/commercial-2/commerical-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  elevation: [
+    {
+      id: 'local-elevation-1',
+      filename: 'Elevation-1',
+      key: 'local-elevation-1',
+      category: 'elevation',
+      url: '/rooms/elevation/elevation-1/elevation-1-original.png',
+      roomConfig: {
+        background: '/rooms/elevation/elevation-1/elevation-1-original.png',
+        surfaces: {
+          wall: { mask: '/rooms/elevation/elevation-1/elevation-1-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-elevation-2',
+      filename: 'Elevation-2',
+      key: 'local-elevation-2',
+      category: 'elevation',
+      url: '/rooms/elevation/elevation-2/elevation-2-original.png',
+      roomConfig: {
+        background: '/rooms/elevation/elevation-2/elevation-2-original.png',
+        surfaces: {
+          wall: { mask: '/rooms/elevation/elevation-2/elevation-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  kitchen: [
+    {
+      id: 'local-kitchen-1',
+      filename: 'Kitchen-1',
+      key: 'local-kitchen-1',
+      category: 'kitchen',
+      url: '/rooms/kitchen/kitchen-1/kitchen-1-original.png',
+      roomConfig: {
+        background: '/rooms/kitchen/kitchen-1/kitchen-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/kitchen/kitchen-1/kitchen-1-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/kitchen/kitchen-1/kitchen-1-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-kitchen-2',
+      filename: 'Kitchen-2',
+      key: 'local-kitchen-2',
+      category: 'kitchen',
+      url: '/rooms/kitchen/kitchen-2/kitchen-2-original.png',
+      roomConfig: {
+        background: '/rooms/kitchen/kitchen-2/kitchen-2-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/kitchen/kitchen-2/kitchen-2-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/kitchen/kitchen-2/kitchen-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  outdoor: [
+    {
+      id: 'local-outdoor-1',
+      filename: 'Outdoor-1',
+      key: 'local-outdoor-1',
+      category: 'outdoor',
+      url: '/rooms/outdoor/outdoor-1/outdoor-1-original.png',
+      roomConfig: {
+        background: '/rooms/outdoor/outdoor-1/outdoor-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/outdoor/outdoor-1/outdoor-1-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/outdoor/outdoor-1/outdoor-1-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-outdoor-2',
+      filename: 'Outdoor-2',
+      key: 'local-outdoor-2',
+      category: 'outdoor',
+      url: '/rooms/outdoor/outdoor-2/outdoor-2-original.png',
+      roomConfig: {
+        background: '/rooms/outdoor/outdoor-2/outdoor-2-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/outdoor/outdoor-2/outdoor-2-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/outdoor/outdoor-2/outdoor-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  portico: [
+    {
+      id: 'local-portico-1',
+      filename: 'Portico-1',
+      key: 'local-portico-1',
+      category: 'portico',
+      url: '/rooms/portico/portico-1/portico-1-original.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-1/portico-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-1/portico-1-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-2',
+      filename: 'Portico-2',
+      key: 'local-portico-2',
+      category: 'portico',
+      url: '/rooms/portico/portico-2/portico-2-original.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-2/portico-2-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-2/portico-2-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+  ],
+  staircase: [
+    {
+      id: 'local-staircase-1',
+      filename: 'Staircase-1',
+      key: 'local-staircase-1',
+      category: 'staircase',
+      url: '/rooms/staircase/staircase-1/step-riser-1-original.png',
+      roomConfig: {
+        background: '/rooms/staircase/staircase-1/step-riser-1-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/staircase/staircase-1/step-riser-1-floor-bg.png', label: 'Floor' },
+          steps: { mask: '/rooms/staircase/staircase-1/step-riser-1-steps.png', label: 'Steps' },
+          riser: { mask: '/rooms/staircase/staircase-1/step-riser-1-riser.png', label: 'Riser' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-staircase-2',
+      filename: 'Staircase-2',
+      key: 'local-staircase-2',
+      category: 'staircase',
+      url: '/rooms/staircase/staircase-2/step-riser-2-original.png',
+      roomConfig: {
+        background: '/rooms/staircase/staircase-2/step-riser-2-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/staircase/staircase-2/step-riser-2-floor-bg.png', label: 'Floor' },
+          steps: { mask: '/rooms/staircase/staircase-2/step-riser-2-steps.png', label: 'Steps' },
+          riser: { mask: '/rooms/staircase/staircase-2/step-riser-2-rise.png', label: 'Riser' },
         },
       },
       source: 'local',
@@ -160,6 +585,45 @@ const labelCategory = (category) =>
     .split('-')
     .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
     .join(' ');
+
+const toRoomListLabel = (slug) => slug.split('-').map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+
+const loadLocalRoomsFromJsonByCategory = async (category) => {
+  if (LOCAL_JSON_ROOMS_CACHE.has(category)) return LOCAL_JSON_ROOMS_CACHE.get(category);
+
+  const spec = LOCAL_ROOM_CATEGORY_PATHS[category];
+  if (!spec?.rooms?.length) {
+    LOCAL_JSON_ROOMS_CACHE.set(category, []);
+    return [];
+  }
+
+  const loadTasks = spec.rooms.map(async (roomSlug) => {
+    const roomConfigUrl = `/rooms/${spec.folder}/${roomSlug}/roomConfig.json`;
+    try {
+      const response = await fetch(roomConfigUrl, { cache: 'no-store' });
+      if (!response.ok) return null;
+      const parsed = await response.json();
+      const background = parsed?.background;
+      const surfaces = parsed?.surfaces;
+      if (!background || !surfaces || typeof surfaces !== 'object') return null;
+      return {
+        id: `local-${category}-${roomSlug}`,
+        filename: toRoomListLabel(roomSlug),
+        key: `local-${category}-${roomSlug}`,
+        category,
+        url: background,
+        roomConfig: { background, surfaces },
+        source: 'local',
+      };
+    } catch {
+      return null;
+    }
+  });
+
+  const loaded = (await Promise.all(loadTasks)).filter(Boolean);
+  LOCAL_JSON_ROOMS_CACHE.set(category, loaded);
+  return loaded;
+};
 
 const RoomCanvasViewCommercial = () => {
   const authUser = useAppSelector((s) => s.auth.user);
@@ -246,21 +710,28 @@ const RoomCanvasViewCommercial = () => {
   }, [selectedSurfaceType, sideTab]);
 
   const refreshCategories = useCallback(async () => {
+    const localCategories = Array.from(new Set([...Object.keys(LOCAL_ROOM_CONFIGS), ...Object.keys(LOCAL_ROOM_CATEGORY_PATHS)]));
+    const filterHiddenCategories = (list) => (Array.isArray(list) ? list.filter((cat) => !HIDDEN_ROOM_CATEGORIES.has(cat)) : []);
     try {
       const data = await getRoomCategories();
-      const next = Array.isArray(data) && data.length ? data : DEFAULT_CATEGORIES;
+      const apiCategories = filterHiddenCategories(data);
+      const defaultCategories = filterHiddenCategories(DEFAULT_CATEGORIES);
+      const visibleLocalCategories = filterHiddenCategories(localCategories);
+      const next = Array.from(new Set([...(apiCategories.length ? apiCategories : defaultCategories), ...visibleLocalCategories]));
       setCategories(next);
       if (!next.includes(activeCategory)) setActiveCategory(next[0]);
     } catch {
-      setCategories(DEFAULT_CATEGORIES);
+      const defaultCategories = filterHiddenCategories(DEFAULT_CATEGORIES);
+      const visibleLocalCategories = filterHiddenCategories(localCategories);
+      setCategories(Array.from(new Set([...defaultCategories, ...visibleLocalCategories])));
     }
   }, [activeCategory]);
 
   const refreshRoomsByCategory = useCallback(async (category) => {
-    const localRooms = LOCAL_ROOM_CONFIGS[category] || [];
+    const staticLocalRooms = LOCAL_ROOM_CONFIGS[category] || [];
     const requestId = ++roomFetchRequestIdRef.current;
     setLoading(true);
-    setRoomImages(localRooms);
+    setRoomImages(staticLocalRooms);
 
     const pickSelectedRoom = (rooms) => {
       const currentSelected = selectedRoomRef.current;
@@ -269,6 +740,8 @@ const RoomCanvasViewCommercial = () => {
     };
 
     try {
+      const jsonLocalRooms = await loadLocalRoomsFromJsonByCategory(category);
+      if (requestId !== roomFetchRequestIdRef.current) return;
       const list = await getRoomImageListByCategory(category);
       if (requestId !== roomFetchRequestIdRef.current) return;
       const apiRooms = (Array.isArray(list) ? list : []).map((item) => ({
@@ -280,7 +753,7 @@ const RoomCanvasViewCommercial = () => {
         canDelete: item.canDelete ?? false,
       }));
       const seen = new Set();
-      const normalized = [...localRooms, ...apiRooms].filter((room) => {
+      const normalized = [...jsonLocalRooms, ...staticLocalRooms, ...apiRooms].filter((room) => {
         const roomKey = room.id || room.key || room.filename;
         if (!roomKey || seen.has(roomKey)) return false;
         seen.add(roomKey);
@@ -303,16 +776,18 @@ const RoomCanvasViewCommercial = () => {
       }
     } catch {
       if (requestId !== roomFetchRequestIdRef.current) return;
-      setRoomImages(localRooms);
-      const foundSelected = pickSelectedRoom(localRooms);
+      const jsonLocalRooms = await loadLocalRoomsFromJsonByCategory(category);
+      const fallbackLocalRooms = [...jsonLocalRooms, ...staticLocalRooms];
+      setRoomImages(fallbackLocalRooms);
+      const foundSelected = pickSelectedRoom(fallbackLocalRooms);
       if (foundSelected) {
         setSelectedRoom(foundSelected);
         setRoomConfig(foundSelected.roomConfig || null);
         if (!roomImageUrlRef.current) setRoomImageUrl(foundSelected.url);
-      } else if (localRooms[0]) {
-        setSelectedRoom(localRooms[0]);
-        setRoomConfig(localRooms[0].roomConfig || null);
-        setRoomImageUrl(localRooms[0].url);
+      } else if (fallbackLocalRooms[0]) {
+        setSelectedRoom(fallbackLocalRooms[0]);
+        setRoomConfig(fallbackLocalRooms[0].roomConfig || null);
+        setRoomImageUrl(fallbackLocalRooms[0].url);
       } else {
         setSelectedRoom(null);
         setRoomConfig(null);
@@ -483,9 +958,11 @@ const RoomCanvasViewCommercial = () => {
     setSurfaces([]);
     setSelectedSurfaceIds([]);
     setActiveSurfaceId(null);
+    setHoveredSurfaceId(null);
     setSelectedTile(null);
     setSelectedDesigns([]);
     setControlPanelOpen(false);
+    engineRef.current?.hoverSurface(null);
   }, []);
 
   const handleUploadRoom = async (e) => {
@@ -612,10 +1089,12 @@ const RoomCanvasViewCommercial = () => {
       const exists = prev.includes(surfaceId);
       if (exists) {
         setActiveSurfaceId(null);
+        setHoveredSurfaceId(null);
         setSelectedDesigns([]);
         setSelectedTile(null);
         setTileSettings(INITIAL_SETTINGS);
         engineRef.current?.selectSurface(null);
+        engineRef.current?.hoverSurface(null);
         setControlPanelOpen(false);
         return [];
       }
@@ -1032,6 +1511,7 @@ const RoomCanvasViewCommercial = () => {
                     roomImageUrl={roomImageUrl}
                     roomConfig={roomConfig}
                     psdBuffer={psdBuffer}
+                    surfaceOverlayEnabled={false}
                     onSurfacesReady={handleSurfacesReady}
                     onError={(err) => console.warn('Engine error:', err)}
                   />

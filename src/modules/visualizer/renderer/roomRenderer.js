@@ -10,6 +10,7 @@ export function renderRoomLayers(ctx, {
   hoveredSurfaceId,
   tileOpacity = 0.97,
   dimOpacity = 0.45,
+  surfaceOverlayEnabled = true,
 }) {
   if (!ctx || !roomImage || !width || !height) return;
   ctx.clearRect(0, 0, width, height);
@@ -42,6 +43,8 @@ export function renderRoomLayers(ctx, {
       ctx.globalAlpha = 1;
     }
   }
+
+  if (!surfaceOverlayEnabled) return;
 
   if (selectedSurfaceId) {
     const selected = surfaces?.find((s) => s.id === selectedSurfaceId);
