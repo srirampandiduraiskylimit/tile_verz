@@ -2,9 +2,9 @@ import { useEffect } from 'react';
 
 const SEO = ({ title, description, keywords }) => {
     useEffect(() => {
-        const defaultTitle = 'Tilesverz | Premium tile & room visualizer';
+        const defaultTitle = 'Tileverz | Premium tile & room visualizer';
         document.title = title
-            ? (/tilesverz/i.test(title) ? title : `${title} | Tilesverz`)
+            ? (/tileverz/i.test(title) ? title : `${title} | Tileverz`)
             : defaultTitle;
 
         let metaDescription = document.querySelector('meta[name="description"]');

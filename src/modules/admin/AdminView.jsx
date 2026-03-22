@@ -350,7 +350,7 @@ export default function AdminView() {
 
     const openReplyMail = (row) => {
         const to = encodeURIComponent(row.email || '');
-        const subject = encodeURIComponent(`Re: Your inquiry - Tilesverz`);
+        const subject = encodeURIComponent(`Re: Your inquiry - Tileverz`);
         const body = encodeURIComponent(
             `Hi ${[row.firstName, row.lastName].filter(Boolean).join(' ') || 'there'},\n\nThank you for reaching out.\n\n`
         );

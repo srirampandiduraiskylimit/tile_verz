@@ -38,7 +38,7 @@ const TESTIMONIALS = [
 
 /** Team credits for visualization product – JSON-friendly for developer & marketing use */
 export const LOGIN_PAGE_CREDITS = {
-    product: 'Tilesverz',
+    product: 'Tileverz',
     description: 'Visualization product for flooring, wall, and tile previews',
     team: {
     developers: ['Mansoor', 'Vishnu', 'Anand Ram'],
@@ -169,7 +169,7 @@ const LoginView = () => {
                         style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', border: 'none', background: 'transparent', padding: 0, cursor: 'pointer' }}
                     >
                         <Box size={32} color="#dc2626" />
-                        <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em' }}>Tiles<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                        <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
                     </button>
                     <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', marginBottom: '8px' }}>Welcome back</h1>
                     <p style={{ color: '#64748b', marginBottom: '28px', fontSize: '0.95rem' }}>Login to your account</p>

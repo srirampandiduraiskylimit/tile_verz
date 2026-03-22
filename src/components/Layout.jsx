@@ -81,7 +81,7 @@ const Layout = () => {
                     <div className="sidebar-header">
                         {!isCollapsed && (
                             <div className="logo">
-                                <h2><span className="logo-tiles">Tiles</span><span className="logo-verz">verz</span></h2>
+                                <h2><span className="logo-tile">Tile</span><span className="logo-verz">verz</span></h2>
                             </div>
                         )}
                         <button
@@ -176,7 +176,7 @@ const Layout = () => {
                     white-space: nowrap;
                     overflow: hidden;
                 }
-                .logo h2 .logo-tiles {
+                .logo h2 .logo-tile {
                     color: #0f172a;
                     font-weight: 900;
                 }

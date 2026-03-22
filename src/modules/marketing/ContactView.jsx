@@ -42,7 +42,7 @@ const ContactView = () => {
             minHeight: '100vh',
             fontFamily: '"DM Sans", Inter, system-ui, sans-serif',
         }}>
-            <SEO title="Contact" description="Get in touch with our team for professional tile visualization services." />
+            <SEO title="Contact | Tileverz" description="Get in touch with the Tileverz team for professional tile and room visualization." />
 
             <nav style={{
                 padding: '16px 6%',
@@ -58,7 +58,7 @@ const ContactView = () => {
             }}>
                 <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#0f172a' }}>
                     <Box size={28} color="#dc2626" />
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em', color: '#0f172a' }}>Tiles<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 900, fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em', color: '#0f172a' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
                 </Link>
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <Link to="/features" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Features</Link>

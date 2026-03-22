@@ -40,7 +40,7 @@ const BLOG_PREVIEWS = [
 const TRUSTED_BRANDS = ['Retail Partners', 'Tile Brands', 'Flooring Co', 'Design Studios', 'Showrooms', 'Contractors'];
 
 const TESTIMONIALS = [
-    { quote: 'Tilesverz cut our sample returns by half. Customers see exactly what they get before buying.', name: 'Sarah M.', role: 'Retail Manager' },
+    { quote: 'Tileverz cut our sample returns by half. Customers see exactly what they get before buying.', name: 'Sarah M.', role: 'Retail Manager' },
     { quote: 'We use it in every client presentation. The 3D view closes deals faster than mood boards ever did.', name: 'James L.', role: 'Interior Designer' },
     { quote: 'Simple to use, professional output. Our team adopted it in a week.', name: 'Priya K.', role: 'Showroom Lead' },
 ];
@@ -52,7 +52,7 @@ const USE_CASES = [
 ];
 
 const FAQ_ITEMS = [
-    { q: 'Do I need to install anything?', a: 'No. Tilesverz runs in your browser. Sign up and start visualizing from any device.' },
+    { q: 'Do I need to install anything?', a: 'No. Tileverz runs in your browser. Sign up and start visualizing from any device.' },
     { q: 'Can I use my own product images?', a: 'Yes. Upload your tile, flooring, or wall covering images and apply them to rooms in 2D or 3D.' },
     { q: 'Is there a free trial?', a: 'Yes. Start a 14-day free trial with no credit card required. Cancel anytime.' },
     { q: 'Does it work on mobile?', a: 'No. Our visualizer works only on desktop and tablet.' },
@@ -66,9 +66,9 @@ const HomeView = () => {
     return (
         <div style={{ background: '#fafafa', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", "Inter", system-ui, sans-serif', overflowX: 'hidden' }}>
             <SEO
-                title="Tilesverz | Best Room Visualizer for Flooring & Wall"
-                description="Tilesverz — AI-powered room visualization for wall, flooring, rug, paint, tiles, wallpaper, carpet, and more. Try free."
-                keywords="Tilesverz, tile visualizer, room visualizer, flooring, wall coverings, paint, rug, marble, hardwood"
+                title="Tileverz | Best Room Visualizer for Flooring & Wall"
+                description="Tileverz — AI-powered room visualization for wall, flooring, rug, paint, tiles, wallpaper, carpet, and more. Try free."
+                keywords="Tileverz, tile visualizer, room visualizer, flooring, wall coverings, paint, rug, marble, hardwood"
             />
 
             {/* Top Nav — same links on all viewports (desktop, tablet, mobile) */}
@@ -89,7 +89,7 @@ const HomeView = () => {
             }}>
                 <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', color: '#0f172a', flexShrink: 0 }}>
                     <Box size={30} color="#b91c1c" strokeWidth={2.2} />
-                    <span style={{ fontSize: '1.4rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>Tiles<span style={{ color: '#b91c1c', fontWeight: 900 }}>verz</span></span>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>Tile<span style={{ color: '#b91c1c', fontWeight: 900 }}>verz</span></span>
                 </Link>
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <Link to="/features" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Features</Link>
@@ -190,7 +190,7 @@ const HomeView = () => {
             <section style={{ padding: '56px 7%', textAlign: 'center', background: 'linear-gradient(180deg, #fafafa 0%, #f1f5f9 100%)', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <p style={{ fontSize: '0.75rem', fontWeight: 900, color: '#94a3b8', marginBottom: '8px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Trusted by</p>
                 <h3 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a', marginBottom: '12px', letterSpacing: '-0.02em' }}>100+ Global Brands</h3>
-                <p style={{ fontSize: '0.95rem', color: '#64748b', maxWidth: '480px', margin: '0 auto 28px', lineHeight: 1.6 }}>Retailers, designers, and showrooms rely on Tilesverz for flooring and wall visualization.</p>
+                <p style={{ fontSize: '0.95rem', color: '#64748b', maxWidth: '480px', margin: '0 auto 28px', lineHeight: 1.6 }}>Retailers, designers, and showrooms rely on Tileverz for flooring and wall visualization.</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', alignItems: 'center', maxWidth: '820px', margin: '0 auto' }}>
                     {TRUSTED_BRANDS.map((brand) => (
                         <span
@@ -214,7 +214,7 @@ const HomeView = () => {
 
             {/* Features - Premium */}
             <section id="features" style={{ padding: '80px 7%', background: '#ffffff' }}>
-                <p style={{ textAlign: 'center', fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '12px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Why Tilesverz</p>
+                <p style={{ textAlign: 'center', fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '12px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Why Tileverz</p>
                 <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.85rem, 4vw, 2.25rem)', fontWeight: 900, marginBottom: '16px', color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>A Smarter Way to Visualize Your Space</h2>
                 <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '40px', maxWidth: '600px', margin: '0 auto 40px', lineHeight: 1.7, fontSize: '1.05rem' }}>
                     Save time and increase conversions. Showcase tiles, flooring, and wall coverings in realistic 2D and 3D — so customers see exactly what they get.
@@ -257,7 +257,7 @@ const HomeView = () => {
             {/* Benefits + Use cases - Premium */}
             <section style={{ padding: '80px 7%', background: '#ffffff', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <p style={{ textAlign: 'center', fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '10px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Business Impact</p>
-                <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginBottom: '14px', color: '#0f172a', letterSpacing: '-0.02em' }}>What Tilesverz Does For You</h2>
+                <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginBottom: '14px', color: '#0f172a', letterSpacing: '-0.02em' }}>What Tileverz Does For You</h2>
                 <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '44px', maxWidth: '580px', margin: '0 auto 44px', lineHeight: 1.65 }}>Elevate product visualization and customer engagement with one platform.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '24px', maxWidth: '980px', margin: '0 auto' }}>
                     {BENEFITS.map((b, i) => (
@@ -381,7 +381,7 @@ const HomeView = () => {
             <section style={{ padding: '80px 7%', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <p style={{ textAlign: 'center', fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '10px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Testimonials</p>
                 <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginBottom: '12px', color: '#0f172a', letterSpacing: '-0.02em' }}>What Our Users Say</h2>
-                <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '48px', lineHeight: 1.6 }}>Retailers, designers, and showrooms trust Tilesverz.</p>
+                <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '48px', lineHeight: 1.6 }}>Retailers, designers, and showrooms trust Tileverz.</p>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '28px', maxWidth: '980px', margin: '0 auto' }}>
                     {TESTIMONIALS.map((t, i) => (
                         <motion.div
@@ -423,7 +423,7 @@ const HomeView = () => {
             <section style={{ padding: '80px 7%', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <p style={{ textAlign: 'center', fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '10px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Support</p>
                 <h2 style={{ textAlign: 'center', fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginBottom: '12px', color: '#0f172a', letterSpacing: '-0.02em' }}>Frequently Asked Questions</h2>
-                <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '48px', lineHeight: 1.6 }}>Quick answers about Tilesverz.</p>
+                <p style={{ textAlign: 'center', color: '#64748b', marginBottom: '48px', lineHeight: 1.6 }}>Quick answers about Tileverz.</p>
                 <div style={{ maxWidth: '680px', margin: '0 auto' }}>
                     {FAQ_ITEMS.map((faq, i) => (
                         <div
@@ -464,7 +464,7 @@ const HomeView = () => {
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '18px' }}>
                             <Box size={26} color="#dc2626" strokeWidth={2} />
-                            <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>Tiles<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                            <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.15rem', letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
                         </div>
                         <p style={{ fontSize: '0.9rem', lineHeight: 1.6, color: 'rgba(248,250,252,0.7)' }}>Room visualizer for flooring, wall, tiles, and more.</p>
                     </div>
@@ -485,7 +485,7 @@ const HomeView = () => {
                     </div>
                 </div>
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '28px', textAlign: 'center', fontSize: '0.85rem', color: 'rgba(248,250,252,0.6)', fontWeight: 700 }}>
-                    © {new Date().getFullYear()} <strong style={{ fontWeight: 900, color: 'rgba(248,250,252,0.85)' }}>Tilesverz</strong>. All rights reserved.
+                    © {new Date().getFullYear()} <strong style={{ fontWeight: 900, color: 'rgba(248,250,252,0.85)' }}>Tileverz</strong>. All rights reserved.
                 </div>
             </footer>
         </div>
