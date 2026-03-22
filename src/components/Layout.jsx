@@ -81,7 +81,7 @@ const Layout = () => {
                     <div className="sidebar-header">
                         {!isCollapsed && (
                             <div className="logo">
-                                <h2>Tiles Verse</h2>
+                                <h2><span className="logo-tiles">Tiles</span><span className="logo-verz">verz</span></h2>
                             </div>
                         )}
                         <button
@@ -169,11 +169,20 @@ const Layout = () => {
                 }
                 .logo h2 {
                     margin: 0;
-                    color: var(--primary, #dc2626);
                     letter-spacing: -0.025em;
                     font-size: 1.25rem;
+                    font-weight: 900;
+                    font-family: 'DM Sans', system-ui, sans-serif;
                     white-space: nowrap;
                     overflow: hidden;
+                }
+                .logo h2 .logo-tiles {
+                    color: #0f172a;
+                    font-weight: 900;
+                }
+                .logo h2 .logo-verz {
+                    color: var(--primary, #dc2626);
+                    font-weight: 900;
                 }
                 .toggle-btn {
                     background: #f1f5f9;

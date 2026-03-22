@@ -7,7 +7,7 @@ import SEO from '../../components/SEO';
 const DemoView = () => {
     return (
         <div style={{ width: '100vw', height: '100vh', background: 'linear-gradient(180deg, #fef2f2 0%, #fff7ed 40%, #f8fafc 100%)', display: 'flex', flexDirection: 'column' }}>
-            <SEO title="Demo" description="Try our 3D room visualizer demo. Explore tile patterns in real-time." />
+            <SEO title="Demo" description="Try the Tilesverz 3D room visualizer demo. Explore tile patterns in real time." />
 
             {/* Demo Header */}
             <div style={{ height: '70px', background: 'white', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 30px', zIndex: 10 }}>
@@ -16,8 +16,8 @@ const DemoView = () => {
                     <span style={{ fontWeight: '600', color: '#1e293b' }}>Demo Mode: Simple Corner Visualization</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <a href="/signup" style={{ padding: '8px 16px', background: '#dc2626', color: 'white', borderRadius: '8px', textDecoration: 'none', fontWeight: '600', fontSize: '0.9rem' }}>Try for Free</a>
-                    <a href="/contact" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#dc2626', textDecoration: 'none', fontWeight: '600' }}>
+                    <a href="/signup" style={{ padding: '8px 16px', background: '#dc2626', color: 'white', borderRadius: '8px', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem' }}>Try for Free</a>
+                    <a href="/contact" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#dc2626', textDecoration: 'none', fontWeight: 800 }}>
                         Contact Us <MessageSquare size={18} />
                     </a>
                 </div>

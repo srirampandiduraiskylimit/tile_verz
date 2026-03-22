@@ -61,6 +61,46 @@ export function toTileDimensionMm(value) {
     return n;
 }
 
+/** Rectangular tiles on wall or floor: long catalog side along pattern X, short side along Y. */
+function wallExtentsForHorizontalLayout(design) {
+    const rawW = toTileDimensionMm(design?.dimensions?.width);
+    const rawH = toTileDimensionMm(design?.dimensions?.height);
+    const w = rawW != null && rawW > 0 ? rawW : 300;
+    const h = rawH != null && rawH > 0 ? rawH : 450;
+    return {
+        widthMm: Math.max(w, h),
+        heightMm: Math.min(w, h),
+        needsImageRotate90: w < h,
+        rawWidthMm: w,
+        rawHeightMm: h,
+    };
+}
+
+/** Rotate portrait catalog bitmap 90° CW so the long side lies along pattern X (walls and floors). */
+function applyWallHorizontalTileTexture(texObj, design) {
+    if (!texObj?.image || !design) return texObj;
+    const { needsImageRotate90 } = wallExtentsForHorizontalLayout(design);
+    const img = texObj.image;
+    const iw = img.naturalWidth || img.width;
+    const ih = img.naturalHeight || img.height;
+    const rotateForDraw = needsImageRotate90 && iw < ih;
+    if (!rotateForDraw) return texObj;
+    const rc = document.createElement('canvas');
+    rc.width = ih;
+    rc.height = iw;
+    const rtx = rc.getContext('2d');
+    rtx.translate(ih, 0);
+    rtx.rotate(Math.PI / 2);
+    rtx.drawImage(img, 0, 0);
+    return { image: rc };
+}
+
+function designWithWallHorizontalCatalogMm(design) {
+    if (!design) return design;
+    const { widthMm, heightMm } = wallExtentsForHorizontalLayout(design);
+    return { ...design, dimensions: { ...(design.dimensions || {}), width: widthMm, height: heightMm } };
+}
+
 const GROUT_MAX_FRACTION = 0.12;
 
 /** Grout thickness in pattern pixels: X / Y from tile width & height in mm (or legacy ft presets). */
@@ -326,6 +366,14 @@ export const generateTilePattern = async (designs, settings) => {
             }
         }
 
+        // Walls and floors: long catalog side along pattern X, short side along Y (e.g. 300×450 → wide tile).
+        for (let ti = 0; ti < textures.length; ti++) {
+            const d = validDesigns[ti];
+            if (textures[ti]?.image && d) {
+                textures[ti] = applyWallHorizontalTileTexture(textures[ti], d);
+            }
+        }
+
         const forCanvas = textures.filter((t) => t?.image && !t.isDDS);
         const forCanvasDesigns = validDesigns.filter((_, i) => {
             const t = textures[i];
@@ -333,13 +381,15 @@ export const generateTilePattern = async (designs, settings) => {
         });
         if (forCanvas.length === 0) return null;
 
+        const forCanvasDesignsMm = forCanvasDesigns.map(designWithWallHorizontalCatalogMm);
+
         const baseWidth = forCanvas[0].image.naturalWidth || forCanvas[0].image.width || 512;
         const baseHeight = forCanvas[0].image.naturalHeight || forCanvas[0].image.height || 512;
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
 
         const groutMm = Number(groutSize) || 0;
-        const effectiveGroutXY = computeGroutPixelsXY(groutMm, baseWidth, baseHeight, forCanvasDesigns[0]);
+        const effectiveGroutXY = computeGroutPixelsXY(groutMm, baseWidth, baseHeight, forCanvasDesignsMm[0] || forCanvasDesigns[0]);
 
         const rowWeight = (i) => Math.max(1, Math.round(Number(tileSpans?.[forCanvasDesigns[i]?.layerId]?.weight ?? tileSpans?.[forCanvasDesigns[i]?.name]?.weight ?? 1)));
         const selectedRowCount = (layout === 'row' || layout === 'stack')
@@ -369,7 +419,7 @@ export const generateTilePattern = async (designs, settings) => {
             configuredRowCounts.forEach((count, texIdx) => {
                 for (let r = 0; r < count; r++) rowTextureIndex.push(texIdx);
             });
-            jointGysForRow = buildRowJointGys(groutMm, unitH, selectedRowCount, rowTextureIndex, forCanvasDesigns, baseWidth, baseHeight);
+            jointGysForRow = buildRowJointGys(groutMm, unitH, selectedRowCount, rowTextureIndex, forCanvasDesignsMm, baseWidth, baseHeight);
             canvasHeight = baseHeight * unitH + jointGysForRow.reduce((a, b) => a + b, 0);
         }
 
@@ -384,7 +434,7 @@ export const generateTilePattern = async (designs, settings) => {
             groutMm,
             ...(jointGysForRow ? { jointGys: jointGysForRow } : {}),
         };
-        drawFn(ctx, forCanvas, baseWidth, baseHeight, effectiveGroutXY, tileSpans, forCanvasDesigns, drawOptions);
+        drawFn(ctx, forCanvas, baseWidth, baseHeight, effectiveGroutXY, tileSpans, forCanvasDesignsMm, drawOptions);
 
         let patternPhysicalHeightMm = 0;
         let patternBandCount = 0;
@@ -392,7 +442,8 @@ export const generateTilePattern = async (designs, settings) => {
             patternBandCount = selectedRowCount;
             for (let i = 0; i < selectedRowCount; i++) {
                 const tIdx = rowTextureIndex[i];
-                patternPhysicalHeightMm += toTileDimensionMm(forCanvasDesigns[tIdx]?.dimensions?.height) || 600;
+                const d = forCanvasDesigns[tIdx];
+                patternPhysicalHeightMm += wallExtentsForHorizontalLayout(d).heightMm;
             }
             patternPhysicalHeightMm += groutMm * Math.max(0, selectedRowCount - 1);
         }
@@ -444,12 +495,24 @@ export const ROOM_WALL_MM = {
 };
 
 /**
+ * Wall placement: longer catalog side runs horizontally (X), shorter vertically (row height).
+ * e.g. 300×450 mm → widthMm 450, heightMm 300. needsImageRotate90 when catalog width < height
+ * (portrait label); rotate texture only if the bitmap is still portrait (iw < ih).
+ */
+export function normalizeWallTileExtentsMm(design) {
+    return wallExtentsForHorizontalLayout(design);
+}
+
+/**
  * How many vertical tile rows and horizontal tiles fit on the calibrated wall (mm).
+ * Arguments may be raw catalog width/height; layout uses max along wall width, min as course height.
  */
 export function computeWallTileGrid(tileWmm, tileHmm, groutMm) {
     const g = Math.max(0, Number(groutMm) || 0);
-    const tw = Math.max(1, Number(tileWmm) || 300);
-    const th = Math.max(1, Number(tileHmm) || 450);
+    const a = Math.max(1, Number(tileWmm) || 300);
+    const b = Math.max(1, Number(tileHmm) || 450);
+    const tw = Math.max(a, b);
+    const th = Math.min(a, b);
     const wallWmm = ROOM_WALL_MM.width;
     const wallHmm = ROOM_WALL_MM.height;
     const pitchX = tw + g;
@@ -479,16 +542,16 @@ export function canPlaceNextBathroomWallRow(existingDesigns, candidateTile, sett
     const wallHmm = ROOM_WALL_MM.height;
     const list = Array.isArray(existingDesigns) ? existingDesigns : [];
     const refH = list.length
-        ? (toTileDimensionMm(list[0]?.dimensions?.height) || 450)
-        : (toTileDimensionMm(candidateTile?.dimensions?.height) || 450);
+        ? normalizeWallTileExtentsMm(list[0]).heightMm
+        : normalizeWallTileExtentsMm(candidateTile).heightMm;
     const skipGapMm = skipCourses * (refH + groutMm);
     let topOfLastRowMm = skipGapMm;
     for (let ri = 0; ri < list.length; ri++) {
-        const th = toTileDimensionMm(list[ri]?.dimensions?.height) || 450;
+        const th = normalizeWallTileExtentsMm(list[ri]).heightMm;
         topOfLastRowMm += th;
         if (ri < list.length - 1) topOfLastRowMm += groutMm;
     }
-    const nextTh = toTileDimensionMm(candidateTile?.dimensions?.height) || 450;
+    const nextTh = normalizeWallTileExtentsMm(candidateTile).heightMm;
     const groutBeforeNext = list.length ? groutMm : 0;
     const topOfNewRowMm = topOfLastRowMm + groutBeforeNext + nextTh;
     return topOfNewRowMm <= wallHmm + 0.5;
@@ -561,7 +624,7 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
     });
     if (rows.length === 0) return null;
 
-    const refH = toTileDimensionMm(rows[0].design?.dimensions?.height) || 450;
+    const refH = normalizeWallTileExtentsMm(rows[0].design).heightMm;
     const skipGapMm = skipCourses * (refH + groutMm);
 
     const canvas = document.createElement('canvas');
@@ -574,8 +637,7 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
     let rowBottomEdgeMm = skipGapMm;
     for (let ri = 0; ri < rows.length; ri++) {
         const { design, image } = rows[ri];
-        const twMm = toTileDimensionMm(design?.dimensions?.width) || 300;
-        const thMm = toTileDimensionMm(design?.dimensions?.height) || 450;
+        const { widthMm: twMm, heightMm: thMm, needsImageRotate90 } = normalizeWallTileExtentsMm(design);
         const tilesPerRow = Math.ceil(wallWmm / (twMm + groutMm));
         const wPx = twMm * pxPerMm;
         const hPx = thMm * pxPerMm;
@@ -585,14 +647,30 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
         const yH = hPx;
         const iw = image.naturalWidth || image.width;
         const ih = image.naturalHeight || image.height;
+        const rotateForDraw = needsImageRotate90 && iw < ih;
+        let drawSource = image;
+        let srcFullW = iw;
+        let srcFullH = ih;
+        if (rotateForDraw) {
+            const rc = document.createElement('canvas');
+            rc.width = ih;
+            rc.height = iw;
+            const rtx = rc.getContext('2d');
+            rtx.translate(ih, 0);
+            rtx.rotate(Math.PI / 2);
+            rtx.drawImage(image, 0, 0);
+            drawSource = rc;
+            srcFullW = rc.width;
+            srcFullH = rc.height;
+        }
 
         for (let c = 0; c < tilesPerRow; c++) {
             const xPx = c * (wPx + gPx);
             if (xPx >= canvasW) break;
             const drawW = Math.min(wPx, canvasW - xPx);
             if (drawW <= 0) break;
-            const srcW = (drawW / wPx) * iw;
-            ctx.drawImage(image, 0, 0, srcW, ih, xPx, yTopPx, drawW, yH);
+            const srcW = (drawW / wPx) * srcFullW;
+            ctx.drawImage(drawSource, 0, 0, srcW, srcFullH, xPx, yTopPx, drawW, yH);
             if (gPx > 0 && c < tilesPerRow - 1) {
                 const gx = xPx + drawW;
                 const gw = Math.min(gPx, canvasW - gx);
@@ -614,7 +692,7 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
 
     let placedHmm = skipGapMm;
     for (let i = 0; i < rows.length; i++) {
-        const thMm = toTileDimensionMm(rows[i].design?.dimensions?.height) || 450;
+        const thMm = normalizeWallTileExtentsMm(rows[i].design).heightMm;
         placedHmm += thMm + (i < rows.length - 1 ? groutMm : 0);
     }
 

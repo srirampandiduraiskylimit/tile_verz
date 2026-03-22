@@ -2,7 +2,10 @@ import { useEffect } from 'react';
 
 const SEO = ({ title, description, keywords }) => {
     useEffect(() => {
-        document.title = title ? `${title} | Premium Tiles Visualizer` : 'Premium Tiles Visualizer | 3D & 2D Studio';
+        const defaultTitle = 'Tilesverz | Premium tile & room visualizer';
+        document.title = title
+            ? (/tilesverz/i.test(title) ? title : `${title} | Tilesverz`)
+            : defaultTitle;
 
         let metaDescription = document.querySelector('meta[name="description"]');
         if (!metaDescription) {

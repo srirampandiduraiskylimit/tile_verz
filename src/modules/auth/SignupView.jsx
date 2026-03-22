@@ -65,10 +65,10 @@ const SignupView = () => {
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                     <Box size={32} color="#dc2626" />
-                    <span style={{ fontSize: '1.5rem', fontWeight: '700', color: '#0f172a' }}>Tiles<span style={{ color: '#dc2626' }}>Vis</span></span>
+                    <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em' }}>Tiles<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
                 </div>
-                <p style={{ fontSize: '0.95rem', color: '#dc2626', fontWeight: '600', marginBottom: '8px' }}>Start Your 14-Day Free Trial</p>
-                <h1 style={{ fontSize: '1.35rem', fontWeight: '700', color: '#0f172a', marginBottom: '24px' }}>Create your account</h1>
+                <p style={{ fontSize: '0.95rem', color: '#dc2626', fontWeight: 800, marginBottom: '8px' }}>Start Your 14-Day Free Trial</p>
+                <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', marginBottom: '24px' }}>Create your account</h1>
 
                 <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                     <input

@@ -18,7 +18,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { getRoomImageList, getRoomImageUrl, uploadRoomImage, deleteRoomImage, exportRoomDesign } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Sparkles, Trash2, ChevronDown, Download, Layers } from 'lucide-react';
-import { generateTilePattern } from '../../utils/tileUtils';
+import { generateTilePattern, normalizeWallTileExtentsMm } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
 import RoomCanvasEngine from './RoomCanvasEngine';
 import SurfaceIndicator from './components/SurfaceIndicator';
@@ -230,10 +230,19 @@ const RoomCanvasView = () => {
     const res = await generateTilePattern(designs, settings);
     if (requestId !== patternRequestIdRef.current) return;
     if (res?.canvas && engineRef.current) {
-      const cacheKey = `${designs.map(d => d.name).join('-')}-${settings.layout}-${settings.groutSize}`;
-      engineRef.current.applyTile(res.canvas, surfaceId, cacheKey);
+      const primary = designs?.[0];
+      const wallExtentsPrimary = primary ? normalizeWallTileExtentsMm(primary) : null;
+      const tileSizeMm = wallExtentsPrimary
+        ? { width: wallExtentsPrimary.widthMm, height: wallExtentsPrimary.heightMm }
+        : { width: 600, height: 600 };
+      const cacheKey = `${designs.map((d) => d.name).join('-')}-${settings.layout}-${settings.groutSize}-${surfaceId}-horiz`;
+      engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
+        tileSizeMm,
+        layout: settings.layout || 'straight',
+        rotationDeg: settings.rotationDeg || 0,
+      });
     }
-  }, []);
+  }, [surfaces]);
 
   // ── Handlers: surface selection (via indicators) ──────────────────────
 

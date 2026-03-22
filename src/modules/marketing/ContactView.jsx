@@ -40,7 +40,7 @@ const ContactView = () => {
         <div style={{
             background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 20%, #f1f5f9 100%)',
             minHeight: '100vh',
-            fontFamily: 'Inter, system-ui, sans-serif',
+            fontFamily: '"DM Sans", Inter, system-ui, sans-serif',
         }}>
             <SEO title="Contact" description="Get in touch with our team for professional tile visualization services." />
 
@@ -58,14 +58,14 @@ const ContactView = () => {
             }}>
                 <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#0f172a' }}>
                     <Box size={28} color="#dc2626" />
-                    <span style={{ fontSize: '1.35rem', fontWeight: '700', color: '#0f172a' }}>Tiles<span style={{ color: '#dc2626' }}>Vis</span></span>
+                    <span style={{ fontSize: '1.35rem', fontWeight: 900, fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em', color: '#0f172a' }}>Tiles<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
                 </Link>
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Link to="/features" style={{ color: '#64748b', textDecoration: 'none', fontWeight: '500', fontSize: '0.95rem' }}>Features</Link>
-                    <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: '500', fontSize: '0.95rem' }}>Visualizer</Link>
-                    <Link to="/contact" style={{ color: '#dc2626', textDecoration: 'none', fontWeight: '600', fontSize: '0.95rem' }}>Contact</Link>
-                    <Link to="/login" style={{ color: '#64748b', textDecoration: 'none', fontWeight: '600', fontSize: '0.95rem' }}>Login</Link>
-                    <Link to="/demo" style={{ background: '#dc2626', padding: '10px 22px', borderRadius: '8px', color: 'white', textDecoration: 'none', fontWeight: '600', fontSize: '0.95rem' }}>
+                    <Link to="/features" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Features</Link>
+                    <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Visualizer</Link>
+                    <Link to="/contact" style={{ color: '#dc2626', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Contact</Link>
+                    <Link to="/login" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Login</Link>
+                    <Link to="/demo" style={{ background: '#dc2626', padding: '10px 22px', borderRadius: '8px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>
                         Get Started
                     </Link>
                 </div>

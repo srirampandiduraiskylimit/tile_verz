@@ -14,7 +14,7 @@ import {
 } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Download, Layers, X, Filter, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
-import { generateTilePattern, generateBathroomPlacedRowsPattern, canPlaceNextBathroomWallRow } from '../../utils/tileUtils';
+import { generateTilePattern, generateBathroomPlacedRowsPattern, canPlaceNextBathroomWallRow, normalizeWallTileExtentsMm } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
 import RoomCanvasEngine from './RoomCanvasEngine';
 import SurfaceIndicator from './components/SurfaceIndicator';
@@ -1097,12 +1097,13 @@ const RoomCanvasViewCommercial = () => {
         .join('-');
       const cacheKey = bathroomWallPlacedRows
         ? `bath-rows-${designKey}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.wallSkipBottomCourses ?? 'd'}-${surfaceId}`
-        : `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${settings.progressiveRows ? 'prog' : 'full'}-${Number(settings.totalRows) || 0}-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0}-${JSON.stringify(settings.tileSpans || {})}-${surfaceId}`;
+        : `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${settings.progressiveRows ? 'prog' : 'full'}-${Number(settings.totalRows) || 0}-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0}-${JSON.stringify(settings.tileSpans || {})}-horiz-${surfaceId}`;
+      const wallExtentsPrimary = primary ? normalizeWallTileExtentsMm(primary) : null;
+      const tileSizeMm = wallExtentsPrimary
+        ? { width: wallExtentsPrimary.widthMm, height: wallExtentsPrimary.heightMm }
+        : { width: 600, height: 600 };
       engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
-        tileSizeMm: {
-          width: Number(primary?.dimensions?.width) || 600,
-          height: Number(primary?.dimensions?.height) || 600,
-        },
+        tileSizeMm,
         layout: bathroomWallPlacedRows ? 'straight' : settings.layout,
         rotationDeg: settings.rotationDeg || 0,
         rowCount: bathroomWallPlacedRows ? 1 : rowC,
