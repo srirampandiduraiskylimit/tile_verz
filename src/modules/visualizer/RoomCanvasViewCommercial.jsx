@@ -14,14 +14,31 @@ import {
 } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Download, Layers, X, Filter, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
-import { generateTilePattern } from '../../utils/tileUtils';
+import { generateTilePattern, generateBathroomPlacedRowsPattern, canPlaceNextBathroomWallRow } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
 import RoomCanvasEngine from './RoomCanvasEngine';
 import SurfaceIndicator from './components/SurfaceIndicator';
+import { ROOM_CALIBRATION_FT } from './renderer/textureMapper';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { useAppSelector } from '../../store/hooks';
 
-const INITIAL_SETTINGS = { layout: 'stack', groutSize: 2, groutColor: '#a3a3a3', rotationDeg: 0, solidColor: null, rowCount: 1, columnCount: 1, tileSpans: {} };
+// Straight + auto repeats: full grid with vertical/horizontal grout (reference bathroom style).
+// Tile counts derive from ROOM_CALIBRATION_FT (18′×10′) and each tile’s real size (mm or ft).
+const INITIAL_SETTINGS = {
+  layout: 'straight',
+  groutSize: 3,
+  groutColor: '#6b6b6b',
+  rotationDeg: 0,
+  solidColor: null,
+  rowCount: 0,
+  columnCount: 0,
+  tileSpans: {},
+  /** Bathroom/kitchen row walls: 0 = one stack on the wall; >0 repeats that stack upward (capped). */
+  wallMaxTileCourses: 0,
+  /** Bathroom wall: skip N “courses” from floor before first row (each course = first row tile height + grout). */
+  wallSkipBottomCourses: 1,
+};
+const MAX_SELECTED_DESIGNS = 15;
 const DEFAULT_CATEGORIES = ['living-room', 'kitchen', 'bedroom', 'bathroom', 'commercial', 'elevation', 'portico', 'staircase', 'outdoor'];
 const HIDDEN_ROOM_CATEGORIES = new Set(['hall', 'balcony']);
 const LAYOUT_PRESETS = [
@@ -45,7 +62,6 @@ const PAINT_PRESET_COLORS = [
   '#e5d5c3', '#d6c3a5', '#a8a29e', '#9ca38f',
   '#e7e5e4', '#f5f5f4', '#fef3c7', '#f5deb3',
 ];
-const MAX_SELECTED_DESIGNS = 15;
 // Placeholder when room image fails to load (e.g. missing bathroom.png)
 const PLACEHOLDER_ROOM_THUMB = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect fill="#e5e7eb" width="400" height="300"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">Room</text></svg>');
 const FALLBACK_TILES = [
@@ -1050,8 +1066,28 @@ const RoomCanvasViewCommercial = () => {
 
   const applyTileToEngine = useCallback(async (designs, settings, surfaceId) => {
     const requestId = ++patternRequestIdRef.current;
-    const res = await generateTilePattern(designs, settings);
+    const surface = surfaces.find((s) => s.id === surfaceId);
+    const isWall = surface && surface.type !== 'floor';
+    const rowLayout = settings.layout === 'row' || settings.layout === 'stack';
+    const bathroomWallPlacedRows = activeCategory === 'bathroom' && isWall;
+    let wallMaxTileCourses = 0;
+    if (isWall && (activeCategory === 'bathroom' || activeCategory === 'kitchen') && rowLayout && !bathroomWallPlacedRows) {
+      const w = settings.wallMaxTileCourses;
+      if (w == null || w === '' || Number(w) === 0) wallMaxTileCourses = 0;
+      else wallMaxTileCourses = Math.max(1, Math.min(80, Math.round(Number(w))));
+    }
+    const patternSettings = { ...settings, wallMaxTileCourses };
+    let res;
+    if (bathroomWallPlacedRows) {
+      res = await generateBathroomPlacedRowsPattern(designs || [], settings);
+    } else {
+      res = await generateTilePattern(designs || [], patternSettings);
+    }
     if (requestId !== patternRequestIdRef.current) return;
+    if (bathroomWallPlacedRows && !res?.canvas && engineRef.current) {
+      engineRef.current.clearSurfaceTiles(surfaceId);
+      return;
+    }
     if (res?.canvas && engineRef.current) {
       const primary = designs?.[0];
       const rowC = settings.rowCount != null && settings.rowCount >= 1 ? settings.rowCount : undefined;
@@ -1059,19 +1095,24 @@ const RoomCanvasViewCommercial = () => {
       const designKey = (designs || [])
         .map((d) => d?._id || d?.id || d?.key || d?.image || d?.name)
         .join('-');
-      const cacheKey = `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${JSON.stringify(settings.tileSpans || {})}-${surfaceId}`;
+      const cacheKey = bathroomWallPlacedRows
+        ? `bath-rows-${designKey}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.wallSkipBottomCourses ?? 'd'}-${surfaceId}`
+        : `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${settings.progressiveRows ? 'prog' : 'full'}-${Number(settings.totalRows) || 0}-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0}-${JSON.stringify(settings.tileSpans || {})}-${surfaceId}`;
       engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
         tileSizeMm: {
           width: Number(primary?.dimensions?.width) || 600,
           height: Number(primary?.dimensions?.height) || 600,
         },
-        layout: settings.layout,
+        layout: bathroomWallPlacedRows ? 'straight' : settings.layout,
         rotationDeg: settings.rotationDeg || 0,
-        rowCount: rowC,
-        columnCount: colC,
+        rowCount: bathroomWallPlacedRows ? 1 : rowC,
+        columnCount: bathroomWallPlacedRows ? 1 : colC,
+        patternPhysicalHeightMm: res.patternPhysicalHeightMm || 0,
+        patternBandCount: bathroomWallPlacedRows ? 0 : (res.patternBandCount || 0),
+        wallMaxTileCourses: bathroomWallPlacedRows ? 0 : wallMaxTileCourses,
       });
     }
-  }, []);
+  }, [surfaces, activeCategory]);
 
   const handleSurfacesReady = useCallback((detectedSurfaces) => {
     const normalized = (detectedSurfaces || []).map(normalizeSurface);
@@ -1117,40 +1158,77 @@ const RoomCanvasViewCommercial = () => {
 
   const handleSelectTile = useCallback((tile) => {
     if (!tile) return;
-    // Choosing a tile should clear any solid paint color on this surface.
-    setTileSettings((prev) => ({ ...prev, solidColor: null }));
-
-    // Bathroom and kitchen support multi-tile combinations (bands) on a surface.
     const isBathroom = activeCategory === 'bathroom';
     const isKitchen = activeCategory === 'kitchen';
-    const allowMulti = isBathroom || isKitchen;
+    const isBandRoom = isBathroom || isKitchen;
+    const isFloorSurface = selectedSurfaceType === 'floor';
+    const allowMultiBathroomWall = isBathroom && !isFloorSurface;
+    const allowMultiKitchenWall = isKitchen && !isFloorSurface;
+
+    setTileSettings((prev) => {
+      const patch = allowMultiBathroomWall
+        ? {
+            layout: 'straight',
+            progressiveRows: false,
+            totalRows: 0,
+            rowCount: 1,
+            columnCount: 1,
+            wallMaxTileCourses: 0,
+            wallSkipBottomCourses: prev.wallSkipBottomCourses ?? 1,
+            solidColor: null,
+          }
+        : allowMultiKitchenWall
+          ? {
+              layout: 'row',
+              progressiveRows: true,
+              totalRows: Math.max(6, Number(prev.totalRows) || 6),
+              wallMaxTileCourses: prev.wallMaxTileCourses ?? 0,
+              solidColor: null,
+            }
+          : isBandRoom && isFloorSurface
+            ? {
+                layout: 'straight',
+                progressiveRows: false,
+                totalRows: 0,
+                rowCount: 0,
+                columnCount: 0,
+                singlePatternMode: true,
+                solidColor: null,
+              }
+            : { solidColor: null };
+      return { ...prev, ...patch };
+    });
 
     setSelectedDesigns((prev) => {
       const baseDesign = { ...tile, layerId: `${Date.now()}-${Math.random()}` };
-      const tileKey = tile._id || tile.id || tile.key || tile.image || tile.name;
-
       let next;
-      if (allowMulti) {
-        // In bathroom/kitchen: build up a list of distinct tiles (no duplicates),
-        // up to MAX_SELECTED_DESIGNS, so we can show multi split bands.
-        const alreadySelected = prev.some((d) => {
-          const dKey = d._id || d.id || d.key || d.image || d.name;
-          return dKey && tileKey && dKey === tileKey;
-        });
-        if (alreadySelected || prev.length >= MAX_SELECTED_DESIGNS) {
+      if (allowMultiBathroomWall) {
+        const placementSettings = {
+          ...tileSettings,
+          wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
+        };
+        if (!canPlaceNextBathroomWallRow(prev, tile, placementSettings)) {
+          toastError(null, 'Maximum rows reached');
+          return prev;
+        }
+        if (prev.length >= MAX_SELECTED_DESIGNS) {
+          next = prev;
+        } else {
+          next = [...prev, baseDesign];
+        }
+      } else if (allowMultiKitchenWall) {
+        if (prev.length >= MAX_SELECTED_DESIGNS) {
           next = prev;
         } else {
           next = [...prev, baseDesign];
         }
       } else {
-        // Other room types: single-select (latest tile replaces previous selection).
         next = [baseDesign];
       }
 
       const primary = next[0] || null;
       setSelectedTile(primary);
 
-      // Ensure there is an active surface.
       let targetSurfaceId = activeSurfaceId;
       if (!targetSurfaceId && surfaces.length && next.length) {
         targetSurfaceId = surfaces[0].id;
@@ -1162,28 +1240,91 @@ const RoomCanvasViewCommercial = () => {
       }
 
       if (targetSurfaceId && next.length) {
-        applyTileToEngine(next, tileSettings, targetSurfaceId);
+        const appliedSettings = allowMultiBathroomWall
+          ? {
+              ...tileSettings,
+              layout: 'straight',
+              progressiveRows: false,
+              totalRows: 0,
+              rowCount: 1,
+              columnCount: 1,
+              wallMaxTileCourses: 0,
+              wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
+              solidColor: null,
+            }
+          : allowMultiKitchenWall
+            ? {
+                ...tileSettings,
+                layout: 'row',
+                progressiveRows: true,
+                totalRows: Math.max(6, Number(tileSettings?.totalRows) || 6),
+                wallMaxTileCourses: tileSettings.wallMaxTileCourses ?? 0,
+                solidColor: null,
+              }
+            : isBandRoom && isFloorSurface
+              ? {
+                  ...tileSettings,
+                  layout: 'straight',
+                  progressiveRows: false,
+                  totalRows: 0,
+                  rowCount: 0,
+                  columnCount: 0,
+                  singlePatternMode: true,
+                  solidColor: null,
+                }
+              : { ...tileSettings, solidColor: null };
+        applyTileToEngine(next, appliedSettings, targetSurfaceId);
         setSurfaceDesignState((prevState) => ({
           ...prevState,
-          [targetSurfaceId]: { designs: next, settings: tileSettings },
+          [targetSurfaceId]: { designs: next, settings: appliedSettings },
         }));
       }
 
       return next;
     });
-  }, [activeSurfaceId, surfaces, activeCategory, applyTileToEngine, tileSettings]);
+  }, [activeSurfaceId, surfaces, activeCategory, selectedSurfaceType, applyTileToEngine, tileSettings]);
 
   const handleApplyDesign = useCallback((designs, settings) => {
-    setTileSettings(settings);
-    setSelectedDesigns(designs || []);
-    setSelectedTile(designs?.[0] || null);
-    if (!activeSurfaceId || !designs.length) return;
-    applyTileToEngine(designs, settings, activeSurfaceId);
+    const isBathroom = activeCategory === 'bathroom';
+    const isBandRoom = isBathroom || activeCategory === 'kitchen';
+    const isFloorSurface = selectedSurfaceType === 'floor';
+    let nextDesigns = designs || [];
+    let nextSettings = settings;
+    if (isBandRoom && isFloorSurface) {
+      nextDesigns = nextDesigns.length ? [nextDesigns[0]] : [];
+      nextSettings = {
+        ...settings,
+        layout: 'straight',
+        progressiveRows: false,
+        totalRows: 0,
+        rowCount: 0,
+        columnCount: 0,
+        singlePatternMode: true,
+        solidColor: settings?.solidColor ?? null,
+      };
+    } else if (isBathroom && !isFloorSurface && nextDesigns.length) {
+      nextSettings = {
+        ...settings,
+        layout: 'straight',
+        progressiveRows: false,
+        totalRows: 0,
+        rowCount: 1,
+        columnCount: 1,
+        wallMaxTileCourses: 0,
+        wallSkipBottomCourses: settings?.wallSkipBottomCourses ?? 1,
+        solidColor: settings?.solidColor ?? null,
+      };
+    }
+    setTileSettings(nextSettings);
+    setSelectedDesigns(nextDesigns);
+    setSelectedTile(nextDesigns[0] || null);
+    if (!activeSurfaceId || !nextDesigns.length) return;
+    applyTileToEngine(nextDesigns, nextSettings, activeSurfaceId);
     setSurfaceDesignState((prevState) => ({
       ...prevState,
-      [activeSurfaceId]: { designs, settings },
+      [activeSurfaceId]: { designs: nextDesigns, settings: nextSettings },
     }));
-  }, [activeSurfaceId, applyTileToEngine]);
+  }, [activeSurfaceId, activeCategory, selectedSurfaceType, applyTileToEngine]);
 
   const handleSwapDesign = useCallback((index, direction) => {
     setSelectedDesigns((prev) => {
@@ -1324,14 +1465,30 @@ const RoomCanvasViewCommercial = () => {
 
   useEffect(() => {
     if (!activeSurfaceId) return;
-    // If neither tiles nor solid color are selected, nothing to render.
-    if (!selectedDesigns.length && !tileSettings.solidColor) return;
+    if (!selectedDesigns.length && !tileSettings.solidColor) {
+      engineRef.current?.clearSurfaceTiles?.(activeSurfaceId);
+      setSurfaceDesignState((prevState) => ({
+        ...prevState,
+        [activeSurfaceId]: { designs: [], settings: tileSettings },
+      }));
+      return;
+    }
     applyTileToEngine(selectedDesigns, tileSettings, activeSurfaceId);
     setSurfaceDesignState((prevState) => ({
       ...prevState,
       [activeSurfaceId]: { designs: selectedDesigns, settings: tileSettings },
     }));
   }, [tileSettings, selectedDesigns, activeSurfaceId, applyTileToEngine]);
+
+  const handleUndoLastBathroomRow = useCallback(() => {
+    if (activeCategory !== 'bathroom' || selectedSurfaceType === 'floor') return;
+    setSelectedDesigns((prev) => {
+      if (!prev.length) return prev;
+      const next = prev.slice(0, -1);
+      setSelectedTile(next[0] || null);
+      return next;
+    });
+  }, [activeCategory, selectedSurfaceType]);
 
   const activeSurfaceLabel = useMemo(() => {
     const active = surfaces.find((s) => s.id === activeSurfaceId);
@@ -1838,12 +1995,28 @@ const RoomCanvasViewCommercial = () => {
                   {!!selectedDesigns.length && (
                     <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '8px', background: '#f8fafc', display: 'grid', gap: '6px' }}>
                       <div style={{ fontSize: '11px', fontWeight: 700, color: '#475569' }}>Selected order (swappable)</div>
-                      <div style={{ fontSize: '10px', color: '#64748b' }}>1 = bottom band, last = top. Use ↑↓ to reorder. Rows = share of height (2 + 1 = 66% / 33%).</div>
+                      {activeCategory === 'bathroom' && selectedSurfaceType !== 'floor' ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+                          <div style={{ fontSize: '10px', color: '#64748b', flex: '1 1 180px' }}>
+                            1 = bottom row, last = top. Each entry is one full row of that tile (grout aligned). Same tile can repeat.
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleUndoLastBathroomRow}
+                            style={{ border: '1px solid #e2e8f0', background: '#fff', borderRadius: '8px', fontSize: '11px', padding: '6px 10px', cursor: 'pointer', fontWeight: 600, color: '#374151' }}
+                          >
+                            Undo last row
+                          </button>
+                        </div>
+                      ) : (
+                        <div style={{ fontSize: '10px', color: '#64748b' }}>1 = bottom band, last = top. Use ↑↓ to reorder. Rows = share of height (2 + 1 = 66% / 33%).</div>
+                      )}
                       {selectedDesigns.map((design, index) => {
                         const designKey = design.layerId || design.name;
                         const rows = tileSettings.tileSpans?.[designKey]?.weight ?? 1;
                         const totalRows = selectedDesigns.reduce((s, d) => s + (tileSettings.tileSpans?.[d.layerId || d.name]?.weight ?? 1), 0);
                         const pct = totalRows > 0 ? Math.round((rows / totalRows) * 100) : 0;
+                        const bathroomWallRows = activeCategory === 'bathroom' && selectedSurfaceType !== 'floor';
                         return (
                           <div key={design.layerId || `${design.name}-${index}`} style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '6px 8px', background: '#fff', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: '6px' }}>
@@ -1856,22 +2029,24 @@ const RoomCanvasViewCommercial = () => {
                                 <button type="button" onClick={() => handleRemoveDesign(index)} style={{ border: '1px solid #fecaca', background: '#fff1f2', color: '#e11d48', borderRadius: '6px', fontSize: '10px', padding: '2px 6px', cursor: 'pointer' }}>×</button>
                               </div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px' }}>
-                              <span style={{ color: '#64748b', minWidth: '42px' }}>Rows:</span>
-                              <input
-                                type="number"
-                                min={1}
-                                max={10}
-                                value={rows}
-                                onChange={(e) => {
-                                  const v = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
-                                  handleUpdateTileSpan(designKey, 'weight', v);
-                                }}
-                                style={{ width: '48px', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '4px 6px', fontSize: '11px' }}
-                                title="Row units: higher = more height"
-                              />
-                              <span style={{ color: '#94a3b8' }}>→ {pct}%</span>
-                            </div>
+                            {!bathroomWallRows && (
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px' }}>
+                                <span style={{ color: '#64748b', minWidth: '42px' }}>Rows:</span>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={10}
+                                  value={rows}
+                                  onChange={(e) => {
+                                    const v = Math.max(1, Math.min(10, parseInt(e.target.value, 10) || 1));
+                                    handleUpdateTileSpan(designKey, 'weight', v);
+                                  }}
+                                  style={{ width: '48px', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '4px 6px', fontSize: '11px' }}
+                                  title="Row units: higher = more height"
+                                />
+                                <span style={{ color: '#94a3b8' }}>→ {pct}%</span>
+                              </div>
+                            )}
                           </div>
                         );
                       })}
@@ -1950,8 +2125,19 @@ const RoomCanvasViewCommercial = () => {
               {sideTab === 'layout' && (
                 <>
                   <div style={{ fontSize: '12px', fontWeight: 800, color: '#374151' }}>Layout Mode</div>
+                  {(activeCategory === 'bathroom' || activeCategory === 'kitchen') && (
+                    <div style={{ fontSize: '10px', color: '#0f766e', marginBottom: '6px', lineHeight: 1.35 }}>
+                      {selectedSurfaceType === 'floor'
+                        ? 'Floor: one tile at a time, full surface (straight). Grout scales with that tile’s real size (e.g. 200×200 mm).'
+                        : activeCategory === 'bathroom'
+                          ? 'Bathroom wall: each tile click adds one horizontal row (bottom → top) on the calibrated 18′×10′ wall; the wall is not auto-filled.'
+                          : 'Kitchen wall: one stack of rows (bottom → top), wainscot style — not tiled over the full wall unless you raise “Max tile courses”.'}
+                    </div>
+                  )}
                   <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '6px' }}>
-                    List order: 1 = bottom band, last = top. Set &quot;Rows&quot; per tile in Design (1–10) for band share.
+                    {activeCategory === 'bathroom' && selectedSurfaceType !== 'floor'
+                      ? 'List order: 1 = bottom row, last = top. Reorder with ↑↓ or use Undo last row.'
+                      : 'List order: 1 = bottom band, last = top. Set "Rows" per tile in Design (1–10) for band share.'}
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: '8px' }}>
                     {LAYOUT_PRESETS.map((layout) => {
@@ -1978,7 +2164,33 @@ const RoomCanvasViewCommercial = () => {
                       );
                     })}
                   </div>
-                  <div style={{ marginTop: '12px', fontSize: '12px', fontWeight: 800, color: '#374151' }}>Repeat on wall</div>
+                  {activeCategory === 'kitchen' && selectedSurfaceType !== 'floor'
+                    && (tileSettings.layout === 'row' || tileSettings.layout === 'stack') && (
+                    <div style={{ marginTop: '12px' }}>
+                      <div style={{ fontSize: '12px', fontWeight: 800, color: '#374151' }}>Max tile courses (10′ wall)</div>
+                      <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '4px', lineHeight: 1.35 }}>
+                        Default 0: one row-stack on the wall (Design: pick several tiles row-by-row; click the same tile again to duplicate a row). Raise the slider to repeat the whole stack upward and cap courses.
+                      </div>
+                      <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>
+                        {tileSettings.wallMaxTileCourses === 0 ? 'One stack only' : `${tileSettings.wallMaxTileCourses} courses max (repeat stack)`}
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={32}
+                        step={1}
+                        value={tileSettings.wallMaxTileCourses == null ? 0 : tileSettings.wallMaxTileCourses}
+                        onChange={(e) => setTileSettings((prev) => ({ ...prev, wallMaxTileCourses: Number(e.target.value) }))}
+                        style={{ width: '100%' }}
+                      />
+                    </div>
+                  )}
+                  <div style={{ marginTop: '12px', fontSize: '12px', fontWeight: 800, color: '#374151' }}>
+                    Repeat on surface
+                  </div>
+                  <div style={{ fontSize: '10px', color: '#94a3b8', marginBottom: '6px' }}>
+                    Auto (0) uses {ROOM_CALIBRATION_FT.horizontalSpan}′ × {ROOM_CALIBRATION_FT.verticalSpan}′ wall/floor calibration and tile size.
+                  </div>
                   <div style={{ fontSize: '11px', color: '#64748b', marginBottom: '4px' }}>
                     Rows: {tileSettings.rowCount == null || tileSettings.rowCount === 0 ? 'Auto (fill)' : tileSettings.rowCount}
                   </div>
@@ -1987,7 +2199,7 @@ const RoomCanvasViewCommercial = () => {
                     min={0}
                     max={20}
                     step={1}
-                    value={tileSettings.rowCount ?? 1}
+                    value={tileSettings.rowCount == null ? 0 : tileSettings.rowCount}
                     onChange={(e) => setTileSettings((prev) => ({ ...prev, rowCount: Number(e.target.value) }))}
                     style={{ width: '100%', marginBottom: '8px' }}
                   />
@@ -1999,18 +2211,22 @@ const RoomCanvasViewCommercial = () => {
                     min={0}
                     max={20}
                     step={1}
-                    value={tileSettings.columnCount ?? 1}
+                    value={tileSettings.columnCount == null ? 0 : tileSettings.columnCount}
                     onChange={(e) => setTileSettings((prev) => ({ ...prev, columnCount: Number(e.target.value) }))}
                     style={{ width: '100%' }}
                   />
-                  <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '4px' }}>1 = one 50-50 band (no repeat). 0 or 2+ = pattern repeats.</div>
+                  <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '4px' }}>
+                    Straight / brick / grid: 0 = auto repeats from calibration; 2+ fixes row or column count. Stack / row: 1 = single stacked band (see tile row weights).
+                  </div>
                 </>
               )}
 
               {sideTab === 'grout' && (
                 <>
                   <div style={{ fontSize: '12px', fontWeight: 800, color: '#374151' }}>Choose Grout Size</div>
-                  <div style={{ fontSize: '11px', color: '#64748b' }}>Grout size: {tileSettings.groutSize} MM</div>
+                  <div style={{ fontSize: '11px', color: '#64748b' }}>
+                    Grout: {tileSettings.groutSize} mm — scaled using each tile&apos;s real size (e.g. 200×200 mm). Small formats often look best at 2–4 mm.
+                  </div>
                   <input
                     type="range"
                     min={0}

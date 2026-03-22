@@ -37,6 +37,10 @@ export default class SurfaceRenderer {
         rowCount: options.rowCount,
         columnCount: options.columnCount,
         layout: options.layout || 'straight',
+        surfaceType: surface.type || surface.id || 'wall',
+        patternPhysicalHeightMm: options.patternPhysicalHeightMm,
+        patternBandCount: options.patternBandCount,
+        wallMaxTileCourses: options.wallMaxTileCourses,
       });
       drawPatternIntoQuad(ctx, {
         patternCanvas,
@@ -50,9 +54,38 @@ export default class SurfaceRenderer {
         rotationDeg: options.rotationDeg || 0,
       });
     } else {
+      const repeats = computeSurfaceRepeats({
+        quad: [
+          { x: 0, y: 0 },
+          { x: roomWidth, y: 0 },
+          { x: roomWidth, y: roomHeight },
+          { x: 0, y: roomHeight },
+        ],
+        roomWidth,
+        roomHeight,
+        patternWidth: patternCanvas.width,
+        patternHeight: patternCanvas.height,
+        tileSizeMm: options.tileSizeMm,
+        rowCount: options.rowCount,
+        columnCount: options.columnCount,
+        layout: options.layout || 'straight',
+        surfaceType: surface.type || surface.id || 'wall',
+        patternPhysicalHeightMm: options.patternPhysicalHeightMm,
+        patternBandCount: options.patternBandCount,
+        wallMaxTileCourses: options.wallMaxTileCourses,
+      });
+      const desiredTilePxW = roomWidth / Math.max(1, repeats.x);
+      const desiredTilePxH = roomHeight / Math.max(1, repeats.y);
+      const scaleX = desiredTilePxW / Math.max(1, patternCanvas.width);
+      const scaleY = desiredTilePxH / Math.max(1, patternCanvas.height);
       const pattern = ctx.createPattern(patternCanvas, 'repeat');
-      if (pattern) ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, roomWidth, roomHeight);
+      if (pattern) {
+        if (typeof pattern.setTransform === 'function') {
+          pattern.setTransform(new DOMMatrix([scaleX, 0, 0, scaleY, 0, 0]));
+        }
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, roomWidth, roomHeight);
+      }
     }
 
     ctx.globalCompositeOperation = 'source-over';

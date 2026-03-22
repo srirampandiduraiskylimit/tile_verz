@@ -1,3 +1,5 @@
+import { toTileDimensionMm } from '../../../utils/tileUtils';
+
 function quadToPixels(quad, width, height) {
   if (!Array.isArray(quad) || quad.length < 4) return null;
   return quad.slice(0, 4).map((p) => ({
@@ -29,6 +31,39 @@ function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
 }
 
+const FT_TO_MM = 304.8;
+
+/**
+ * Fixed room calibration for tile repeat math (feet -> mm).
+ * Walls: 18 ft horizontal run x 10 ft vertical. Floors: same nominal 18 ft x 10 ft footprint.
+ */
+export const ROOM_CALIBRATION_FT = {
+  horizontalSpan: 18,
+  verticalSpan: 10,
+};
+
+const DEFAULT_SURFACE_SIZE_MM = {
+  wall: {
+    width: ROOM_CALIBRATION_FT.horizontalSpan * FT_TO_MM,
+    height: ROOM_CALIBRATION_FT.verticalSpan * FT_TO_MM,
+  },
+  floor: {
+    width: ROOM_CALIBRATION_FT.horizontalSpan * FT_TO_MM,
+    height: ROOM_CALIBRATION_FT.verticalSpan * FT_TO_MM,
+  },
+};
+
+function normalizeTileDimensionToMm(value) {
+  const mm = toTileDimensionMm(value);
+  return mm != null && mm > 0 ? mm : 600;
+}
+
+function resolveSurfaceType(surfaceType = 'wall') {
+  const raw = `${surfaceType}`.toLowerCase();
+  if (raw.includes('floor')) return 'floor';
+  return 'wall';
+}
+
 export function computeSurfaceRepeats({
   quad,
   roomWidth,
@@ -39,27 +74,50 @@ export function computeSurfaceRepeats({
   rowCount,
   columnCount,
   layout = 'straight',
+  surfaceType = 'wall',
+  patternPhysicalHeightMm = 0,
+  patternBandCount = 0,
+  wallMaxTileCourses = 0,
 }) {
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   const bounds = polygonBounds(pxQuad);
-  const sizeW = Math.max(1, Number(tileSizeMm?.width) || 600);
-  const sizeH = Math.max(1, Number(tileSizeMm?.height) || 600);
-  const sizeScaleX = 600 / sizeW;
-  const sizeScaleY = 600 / sizeH;
-  const baseX = bounds.width / Math.max(1, patternWidth);
-  const baseY = bounds.height / Math.max(1, patternHeight);
-  let x = clamp(baseX * sizeScaleX, 1, 80);
-  let y = clamp(baseY * sizeScaleY, 1, 80);
+  const sizeW = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.width ?? 600));
+  const sizeH = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.height ?? 600));
+  const kind = resolveSurfaceType(surfaceType);
+  const physical = DEFAULT_SURFACE_SIZE_MM[kind] || DEFAULT_SURFACE_SIZE_MM.wall;
 
-  // For row/stack layouts we treat the pattern canvas as a single full-height band stack
-  // (e.g. 50/50 for two tiles, or 8/1/1 with grout inside), so we do NOT repeat it vertically.
-  // We stretch that one stack over the surface height.
+  // Primary rule: fixed physical room size controls tile count.
+  let x = clamp(physical.width / sizeW, 1, 80);
+  let y = clamp(physical.height / sizeH, 1, 80);
+
+  // Fallback to bounds-based when physical calibration is unavailable.
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    const sizeScaleX = 600 / sizeW;
+    const sizeScaleY = 600 / sizeH;
+    const baseX = bounds.width / Math.max(1, patternWidth);
+    const baseY = bounds.height / Math.max(1, patternHeight);
+    x = clamp(baseX * sizeScaleX, 1, 80);
+    y = clamp(baseY * sizeScaleY, 1, 80);
+  }
+
+  // Row/stack: repeat metadata only when wallMaxTileCourses > 0 (cropped pattern). Default wainscot uses repeatsY = 1.
   if (layout === 'row' || layout === 'stack') {
-    y = 1;
-  } else {
-    // When rowCount/columnCount are set (>= 1), use them as the actual repeat count.
-    // 0 or undefined = "auto" (fill from size).
-    if (rowCount != null && rowCount >= 1) y = Math.max(1, Math.round(rowCount));
+    const pHmm = Number(patternPhysicalHeightMm) || 0;
+    const bands = Math.max(0, Math.round(Number(patternBandCount) || 0));
+    if (pHmm > 0 && bands > 0) {
+      const wallHmm = physical.height;
+      let yRep = Math.max(1, Math.round(wallHmm / pHmm));
+      const cap = Number(wallMaxTileCourses) || 0;
+      if (cap > 0) {
+        const maxRepeatsByCap = Math.max(1, Math.floor(cap / bands));
+        yRep = Math.min(yRep, maxRepeatsByCap);
+      }
+      y = clamp(yRep, 1, 80);
+    } else {
+      y = 1;
+    }
+  } else if (rowCount != null && rowCount >= 1) {
+    y = Math.max(1, Math.round(rowCount));
   }
   if (columnCount != null && columnCount >= 1) x = Math.max(1, Math.round(columnCount));
   return { x, y };

@@ -343,11 +343,30 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
           subdivisions: options?.subdivisions,
           rowCount: options?.rowCount,
           columnCount: options?.columnCount,
+          patternPhysicalHeightMm: options?.patternPhysicalHeightMm,
+          patternBandCount: options?.patternBandCount,
+          wallMaxTileCourses: options?.wallMaxTileCourses,
         });
         if (tileLayer) {
           sm.setTileCanvas(targetId, tileLayer);
           rc.markDirty(true); // crossfade animation
         }
+      },
+
+      /**
+       * Remove projected tiles from a surface (e.g. last row undone, or all designs cleared).
+       * @param {string} [surfaceId]
+       */
+      clearSurfaceTiles(surfaceId) {
+        const sm = surfaceMgrRef.current;
+        const tp = tileProjectorRef.current;
+        const rc = compositorRef.current;
+        if (!sm || !rc) return;
+        const targetId = surfaceId || selectedIdRef.current;
+        if (!targetId) return;
+        sm.clearTile(targetId);
+        tp?.invalidate?.(targetId);
+        rc.markDirty(true);
       },
 
       /**

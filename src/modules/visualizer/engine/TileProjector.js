@@ -78,6 +78,9 @@ export default class TileProjector {
       subdivisions: options.subdivisions || this.subdivisions,
       rowCount: options.rowCount,
       columnCount: options.columnCount,
+      patternPhysicalHeightMm: options.patternPhysicalHeightMm,
+      patternBandCount: options.patternBandCount,
+      wallMaxTileCourses: options.wallMaxTileCourses,
     });
 
     this.cache.set(surface.id, { tileLayer, patternKey: fullKey });
