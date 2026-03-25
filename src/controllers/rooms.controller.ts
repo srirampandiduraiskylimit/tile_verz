@@ -1,10 +1,12 @@
 import { Request, Response } from "express";
+import { Types } from "mongoose";
 import { DeleteObjectCommand, ListObjectsV2Command, PutObjectCommand } from "@aws-sdk/client-s3";
 import { s3 } from "../utils/s3";
 import { cloudinary, isCloudinaryConfigured } from "../utils/cloudinary";
 import { getImageCloudStorage } from "./appSettings.controller";
 import RoomAsset from "../models/RoomAsset";
 import VisualizerTileAsset from "../models/VisualizerTileAsset";
+import User from "../models/User";
 import { AuthRequest } from "../types/express";
 
 const BUCKET = process.env.AWS_S3_BUCKET_NAME;
@@ -27,6 +29,54 @@ const DEFAULT_ROOM_CATEGORIES = [
 function normalizeCategory(value?: string): string {
   const raw = (value || "living-room").trim().toLowerCase();
   return raw.replace(/\s+/g, "-");
+}
+
+/** Super-admin upload: default = global library for everyone; particular = only the chosen admin/user. */
+function parseSuperAdminTileUploadScope(body: Record<string, unknown>): "default" | "particular" {
+  const raw = String(body.uploadScope ?? body.tileScope ?? "")
+    .trim()
+    .toLowerCase();
+  if (raw === "particular") return "particular";
+  return "default";
+}
+
+function parseVisibilityMode(body: Record<string, unknown>): "default" | "particular" {
+  const raw = String(body.visibilityMode ?? body.uploadScope ?? body.tileScope ?? "")
+    .trim()
+    .toLowerCase();
+  return raw === "particular" ? "particular" : "default";
+}
+
+function parseAssignedUserIds(body: Record<string, unknown>): string[] {
+  const raw = body.assignedUserIds ?? body.assigneeUserIds ?? body.assigneeUserId ?? body.ownerUserId ?? body.targetUserId;
+  if (Array.isArray(raw)) return raw.map((v) => String(v).trim()).filter(Boolean);
+  if (raw === undefined || raw === null) return [];
+  const single = String(raw).trim();
+  if (!single) return [];
+
+  // Handle multipart form-data where arrays are often sent as JSON strings or comma-separated
+  // Examples:
+  // - assignedUserIds: '["id1","id2"]'
+  // - assignedUserIds: 'id1,id2'
+  // - assignedUserIds: 'id1'
+  if ((single.startsWith("[") && single.endsWith("]")) || (single.startsWith("\"") && single.endsWith("\""))) {
+    try {
+      const parsed = JSON.parse(single);
+      if (Array.isArray(parsed)) return parsed.map((v) => String(v).trim()).filter(Boolean);
+      if (typeof parsed === "string") return [parsed.trim()].filter(Boolean);
+    } catch {
+      // fall through
+    }
+  }
+
+  if (single.includes(",")) {
+    return single
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+
+  return [single];
 }
 
 function sanitizeName(value?: string): string {
@@ -354,11 +404,26 @@ export const listVisualizerTiles = async (req: AuthRequest, res: Response) => {
 
     if (userId) {
       if (req.user?.role === "superAdmin") {
-        // Super Admin should only see global tiles (default library), not user-uploaded ones.
-        filter.ownerUserId = null;
+        const assignee = req.query?.ownerUserId ? String(req.query.ownerUserId).trim() : "";
+        if (assignee && Types.ObjectId.isValid(assignee)) {
+          // audit: tiles assigned to this user (new) OR legacy owner-based tiles
+          filter.$or = [
+            { visibilityMode: "particular", assignedUserIds: assignee },
+            { ownerUserId: assignee },
+          ];
+        }
       } else {
-        // Admin / User: see global tiles + their own uploads.
-        filter.$or = [{ ownerUserId: null }, { ownerUserId: userId }];
+        // Non-superAdmin should never see inactive tiles
+        filter.isActive = true;
+        // Admin / User: global tiles + (particular assigned to them) + their own legacy uploads.
+        filter.$or = [
+          // global (new + legacy)
+          { visibilityMode: "default" },
+          { visibilityMode: { $exists: false }, ownerUserId: null },
+          { ownerUserId: null },
+          { visibilityMode: "particular", assignedUserIds: userId },
+          { ownerUserId: userId }, // legacy
+        ];
       }
     }
 
@@ -366,6 +431,14 @@ export const listVisualizerTiles = async (req: AuthRequest, res: Response) => {
     return res.json(
       items.map((item) => ({
         ...item,
+        // Backward-compatible response for older records created before schema fields existed
+        visibilityMode: (item as any).visibilityMode ?? (item.ownerUserId ? "particular" : "default"),
+        assignedUserIds:
+          Array.isArray((item as any).assignedUserIds)
+            ? (item as any).assignedUserIds
+            : item.ownerUserId
+              ? [item.ownerUserId]
+              : [],
         id: String(item._id),
         canDelete:
           req.user?.role === "superAdmin" ||
@@ -387,11 +460,30 @@ export const getVisualizerTileById = async (req: AuthRequest, res: Response) => 
     if (!tile) return res.status(404).json({ error: "Visualizer tile not found" });
 
     const userId = req.user ? String(req.user.id) : undefined;
+    if (req.user?.role !== "superAdmin") {
+      const mode = (tile as any).visibilityMode || ((tile as any).ownerUserId ? "particular" : "default");
+      const assigned = Array.isArray((tile as any).assignedUserIds) ? (tile as any).assignedUserIds : [];
+      const isAllowed =
+        mode === "default" ||
+        (userId && (assigned.includes(userId) || ((tile as any).ownerUserId && (tile as any).ownerUserId === userId)));
+      if (!isAllowed) return res.status(404).json({ error: "Visualizer tile not found" });
+    }
+
     const canDelete =
       req.user?.role === "superAdmin" ||
       (!!tile.ownerUserId && userId && tile.ownerUserId === userId);
 
-    return res.json({ ...tile, id: String(tile._id), canDelete });
+    return res.json({
+      ...tile,
+      visibilityMode: (tile as any).visibilityMode ?? (tile.ownerUserId ? "particular" : "default"),
+      assignedUserIds: Array.isArray((tile as any).assignedUserIds)
+        ? (tile as any).assignedUserIds
+        : tile.ownerUserId
+          ? [tile.ownerUserId]
+          : [],
+      id: String(tile._id),
+      canDelete,
+    });
   } catch (err) {
     console.error("Get visualizer tile error:", err);
     return res.status(500).json({ error: "Failed to get visualizer tile" });
@@ -417,8 +509,49 @@ export const uploadVisualizerTile = async (req: AuthRequest, res: Response) => {
     const label = body.label ? String(body.label) : `${width} x ${height} ${unit.toUpperCase()}`;
 
     const upload = await uploadImageToConfiguredCloud(file, DEFAULT_TILE_PREFIX);
-    const ownerUserId =
-      req.user?.role === "superAdmin" ? null : (req.user ? String(req.user.id) : null);
+
+    let ownerUserId: string | null = null;
+    let visibilityMode: "default" | "particular" = "default";
+    let assignedUserIds: string[] = [];
+    if (req.user?.role === "superAdmin") {
+      // Accept frontend naming: visibilityMode + assignedUserIds
+      visibilityMode = parseVisibilityMode(body as Record<string, unknown>);
+      // Keep backward compatibility: uploadScope=particular also means particular
+      if (parseSuperAdminTileUploadScope(body as Record<string, unknown>) === "particular") {
+        visibilityMode = "particular";
+      }
+
+      if (visibilityMode === "particular") {
+        assignedUserIds = parseAssignedUserIds(body as Record<string, unknown>);
+        const valid = assignedUserIds.filter((id) => Types.ObjectId.isValid(id));
+        if (valid.length === 0) {
+          return res.status(400).json({
+            error: "For particular visibilityMode, assignedUserIds must contain at least one valid user id (admin or user).",
+          });
+        }
+        const assignees = await User.find({
+          _id: { $in: valid },
+          role: { $in: ["admin", "user"] },
+        })
+          .select("_id")
+          .lean();
+        if (assignees.length !== valid.length) {
+          return res.status(400).json({ error: "All assignedUserIds must be existing admin/user accounts." });
+        }
+        assignedUserIds = valid;
+        // legacy compatibility: set ownerUserId when exactly one assignee
+        ownerUserId = assignedUserIds.length === 1 ? assignedUserIds[0] : null;
+      } else {
+        visibilityMode = "default";
+        assignedUserIds = [];
+        ownerUserId = null;
+      }
+    } else if (req.user) {
+      ownerUserId = String(req.user.id);
+      visibilityMode = "particular";
+      assignedUserIds = [ownerUserId];
+    }
+
     const tile = await VisualizerTileAsset.create({
       name,
       key: upload.key,
@@ -428,6 +561,8 @@ export const uploadVisualizerTile = async (req: AuthRequest, res: Response) => {
       finish: body.finish ? String(body.finish) : undefined,
       color: body.color ? String(body.color) : undefined,
       size: { width, height, unit, label },
+      visibilityMode,
+      assignedUserIds,
       ownerUserId,
       isActive: body.isActive === undefined ? true : Boolean(body.isActive),
     });

@@ -8,6 +8,8 @@ import {
   getAllUsers,
   getUserById,
   createUser,
+  createUserAsAdmin,
+  getCreatableRoles,
   listUsers,
   updateUserStatus,
   deleteUser,
@@ -33,8 +35,13 @@ router.delete("/profile", authenticate, deleteProfile);
 
 // List users: admin and superAdmin can list (admin + user only; superAdmins excluded from list)
 router.get("/users", authenticate, requireAdmin, listUsers);
-// Create, update status, delete: superAdmin only
-router.post("/users", authenticate, requireSuperAdmin, createUser);
+// UI helper: what roles can I create?
+router.get("/creatable-roles", authenticate, requireAdmin, getCreatableRoles);
+// Create user: admin allowed but only role=user
+router.post("/users/by-admin", authenticate, requireAdmin, createUserAsAdmin);
+// Create: admin + superAdmin (admin is forced to create role=user in controller)
+router.post("/users", authenticate, requireAdmin, createUser);
+// Update status, delete: superAdmin only
 router.patch("/users/:id/status", authenticate, requireSuperAdmin, updateUserStatus);
 router.delete("/users/:id", authenticate, requireSuperAdmin, deleteUser);
 

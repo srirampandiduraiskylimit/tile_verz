@@ -52,7 +52,9 @@ export const createUser = async (req: AuthRequest, res: Response) => {
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Name, email, and password are required" });
     }
-    const allowedRole = role === "admin" || role === "user" ? role : "user";
+    const requestedRole = role === "admin" || role === "user" ? role : "user";
+    // Admins can only create normal users; superAdmin can create admin or user.
+    const allowedRole = req.user?.role === "superAdmin" ? requestedRole : "user";
     const existingUser = await User.findOne({ email });
     if (existingUser) {
       return res.status(400).json({ error: "User with this email already exists" });
@@ -81,6 +83,44 @@ export const createUser = async (req: AuthRequest, res: Response) => {
     console.error("Create user error:", error);
     if (error.code === 11000) return res.status(400).json({ error: "User with this email already exists" });
     res.status(500).json({ error: "Failed to create user" });
+  }
+};
+
+/** Create user (admin allowed) but ONLY role=user. */
+export const createUserAsAdmin = async (req: AuthRequest, res: Response) => {
+  try {
+    const { name, email, password } = req.body;
+    if (!name || !email || !password) {
+      return res.status(400).json({ error: "Name, email, and password are required" });
+    }
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      return res.status(400).json({ error: "User with this email already exists" });
+    }
+
+    const createdBy = req.user?.email || req.user?.name || "admin";
+    const notificationSent = await notifyUserCreated({
+      name,
+      email,
+      role: "user",
+      createdBy,
+    });
+    if (!notificationSent) {
+      return res.status(503).json({
+        error: "Cannot create user: email notification failed. Configure SMTP (SMTP_USER, SMTP_PASS, NOTIFICATION_EMAIL) in .env",
+      });
+    }
+
+    const hash = await bcrypt.hash(password, 10);
+    const user = await User.create({ name, email, password: hash, role: "user" });
+    return res.status(201).json({
+      message: "User created",
+      user: { id: user._id, name: user.name, email: user.email, role: user.role, isActive: user.isActive },
+    });
+  } catch (error: any) {
+    console.error("Create user (admin) error:", error);
+    if (error.code === 11000) return res.status(400).json({ error: "User with this email already exists" });
+    return res.status(500).json({ error: "Failed to create user" });
   }
 };
 
@@ -151,6 +191,14 @@ export const deleteUser = async (req: AuthRequest, res: Response) => {
   }
 };
 
+/** UI helper: which roles can the current account create? */
+export const getCreatableRoles = async (req: AuthRequest, res: Response) => {
+  const role = req.user?.role;
+  if (role === "superAdmin") return res.json(["admin", "user"]);
+  if (role === "admin") return res.json(["user"]);
+  return res.status(403).json({ error: "Admin access required" });
+};
+
 export const login = async (req: AuthRequest, res: Response) => {
   try {
     const { email, password } = req.body;
@@ -166,10 +214,14 @@ export const login = async (req: AuthRequest, res: Response) => {
     const valid = await bcrypt.compare(password, user.password);
     if (!valid) return res.status(401).json({ error: "Invalid credentials" });
 
+    // Single active session: invalidate any previous JWTs for this user.
+    user.sessionVersion = (user.sessionVersion || 0) + 1;
+    await user.save();
+
     const jwtSecret = process.env.JWT_SECRET || "your-super-secret-jwt-key-change-this-in-production";
     const jwtExpire = process.env.JWT_EXPIRE || "7d"; // e.g. "7d", "24h" - do not allow tokens to exceed this
     const token = jwt.sign(
-      { id: user._id.toString(), role: user.role, email: user.email, name: user.name },
+      { id: user._id.toString(), role: user.role, email: user.email, name: user.name, sv: user.sessionVersion },
       jwtSecret,
       { expiresIn: jwtExpire } as jwt.SignOptions
     );

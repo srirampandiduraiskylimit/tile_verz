@@ -8,6 +8,10 @@ export interface IVisualizerTileAsset extends Document {
   surfaceType: "floor" | "wall" | "both";
   finish?: string;
   color?: string;
+  /** default = global library visible to all; particular = restricted to assignedUserIds */
+  visibilityMode: "default" | "particular";
+  /** Which users (admin/user) can see this tile when visibilityMode=particular */
+  assignedUserIds: string[];
   size: {
     width: number;
     height: number;
@@ -30,6 +34,8 @@ const VisualizerTileAssetSchema = new Schema<IVisualizerTileAsset>(
     surfaceType: { type: String, enum: ["floor", "wall", "both"], default: "floor" },
     finish: { type: String, trim: true },
     color: { type: String, trim: true },
+    visibilityMode: { type: String, enum: ["default", "particular"], default: "default", index: true },
+    assignedUserIds: { type: [String], default: [], index: true },
     size: {
       width: { type: Number, required: true, default: 600 },
       height: { type: Number, required: true, default: 600 },
@@ -43,5 +49,6 @@ const VisualizerTileAssetSchema = new Schema<IVisualizerTileAsset>(
 );
 
 VisualizerTileAssetSchema.index({ category: 1, surfaceType: 1, "size.width": 1, "size.height": 1 });
+VisualizerTileAssetSchema.index({ visibilityMode: 1, assignedUserIds: 1 });
 
 export default model<IVisualizerTileAsset>("VisualizerTileAsset", VisualizerTileAssetSchema);

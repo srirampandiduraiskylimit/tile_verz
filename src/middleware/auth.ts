@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { AuthRequest } from "../types/express";
+import User from "../models/User";
 
-export const authenticate = (
+export const authenticate = async (
   req: AuthRequest,
   res: Response,
   next: NextFunction
@@ -19,13 +20,28 @@ export const authenticate = (
       role: string;
       email?: string;
       name?: string;
+      sv?: number;
     };
 
+    // Enforce "single active login": token session version must match the user's current sessionVersion.
+    const user = await User.findById(decoded.id).select("_id role email name isActive sessionVersion").lean();
+    if (!user) {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+    if (user.isActive === false) {
+      return res.status(403).json({ error: "Account is deactivated. Contact administrator." });
+    }
+    const tokenSv = typeof decoded.sv === "number" ? decoded.sv : 0;
+    const userSv = typeof (user as any).sessionVersion === "number" ? (user as any).sessionVersion : 0;
+    if (tokenSv !== userSv) {
+      return res.status(401).json({ error: "Session expired due to another login" });
+    }
+
     req.user = {
-      id: decoded.id,
-      role: decoded.role,
-      email: decoded.email,
-      name: decoded.name,
+      id: String(user._id),
+      role: user.role,
+      email: user.email,
+      name: user.name,
     };
 
     next();

@@ -8,7 +8,12 @@ const router = Router();
 // Public: rate limit - do not allow exceeding 5 submissions per 15 min per IP
 router.post("/", contactRateLimiter, submitContact);
 
+// Public: allow GET for basic availability (avoid "Admin access required" on public site)
+router.get("/", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
 // Admin only: list contact form submissions
-router.get("/", authenticate, requireAdmin, listContacts);
+router.get("/submissions", authenticate, requireAdmin, listContacts);
 
 export default router;
