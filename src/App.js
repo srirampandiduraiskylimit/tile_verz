@@ -1,11 +1,17 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
+import { toast } from "sonner";
 import Layout from "./components/Layout";
 import PageAnimation from "./components/PageAnimation";
 import { PageLoader } from "./components/LoadingFallback";
 import { useAppDispatch, useAppSelector } from "./store/hooks";
 import { useApp } from "./context/AppContext";
-import { getProfile } from "./store/slices/authSlice";
+import { getProfile, logout, supersededByRemoteLogin } from "./store/slices/authSlice";
+import {
+  syncTabAuthSessionWithStorage,
+  isAuthSuperseded,
+  subscribeRemoteAuthStorage,
+} from "./utils/authSession";
 
 const LoginView = lazy(() => import("./modules/auth/LoginView"));
 const DashboardView = lazy(() => import("./modules/dashboard/DashboardView"));
@@ -31,12 +37,30 @@ function App() {
   const isGuest = contextUser?.role === "guest" && isGuestSessionValid?.();
   const isAuthenticated = reduxAuth || isGuest;
 
-  // Rehydrate: when token exists, load profile so user is set
+  // Rehydrate: when token exists, load profile so user is set (skip if this tab was signed out by a newer login elsewhere)
   useEffect(() => {
-    if (token && !user) {
+    if (token && !user && !isAuthSuperseded()) {
       dispatch(getProfile());
     }
   }, [token, user, dispatch]);
+
+  // Other tab signed in → new authSessionId; or shared logout cleared token
+  useEffect(() => {
+    const onRemoteAuthChange = () => {
+      const lsToken = localStorage.getItem("token");
+      if (!lsToken) {
+        dispatch(logout());
+        window.location.href = "/login";
+        return;
+      }
+      if (syncTabAuthSessionWithStorage()) {
+        dispatch(supersededByRemoteLogin());
+        toast.info("You were signed out because this account signed in on another tab or device.");
+        window.location.href = "/login";
+      }
+    };
+    return subscribeRemoteAuthStorage(onRemoteAuthChange);
+  }, [dispatch]);
 
   return (
     <Suspense fallback={<PageLoader />}>

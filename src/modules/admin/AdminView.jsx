@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAppSelector } from '../../store/hooks';
 import {
     getAppSettings,
@@ -17,6 +17,18 @@ import {
 import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
+function summarizeTileVisibility(tile) {
+    const modeRaw = tile?.visibilityMode ?? tile?.visibility_mode ?? null;
+    const key = String(tile?.key || '');
+    const inferred = key.startsWith('tiles-default/') ? 'default' : null;
+    const mode = modeRaw || inferred || 'default';
+    const raw = tile?.assignedUserIds ?? tile?.assigned_user_ids;
+    const ids = Array.isArray(raw) ? raw : [];
+    if (mode === 'particular' || mode === 'restricted') {
+        return ids.length ? `Particular (assigned)` : 'Particular (not returned by API)';
+    }
+    return 'Default';
+}
 
 export default function AdminView() {
     const user = useAppSelector((state) => state.auth.user);
@@ -61,6 +73,9 @@ export default function AdminView() {
     const [tileForm, setTileForm] = useState({
         name: '', category: 'general', surfaceType: 'floor', sizeKey: (TILE_SIZE_OPTIONS[0] && TILE_SIZE_OPTIONS[0].label) || '600 × 600 mm', unit: 'mm', customWidth: 600, customHeight: 600,
     });
+    /** Super-admin upload: everyone vs selected admin/user accounts only */
+    const [tileVisibilityMode, setTileVisibilityMode] = useState('default');
+    const [tileAssignedAdminId, setTileAssignedAdminId] = useState('');
     const [selectedTileFile, setSelectedTileFile] = useState(null);
     const [selectedTilePreviewUrl, setSelectedTilePreviewUrl] = useState(null);
     const [lastUploadedTileUrl, setLastUploadedTileUrl] = useState(null);
@@ -139,6 +154,15 @@ export default function AdminView() {
 
     useEffect(() => { if (activeModule === 'control') loadSettings(); }, [activeModule, loadSettings]);
     useEffect(() => { if (activeModule === 'users') loadUsers(); }, [activeModule, loadUsers]);
+    useEffect(() => {
+        if (activeModule === 'assets' && isSuperAdmin) loadUsers();
+    }, [activeModule, isSuperAdmin, loadUsers]);
+
+    const assignableTileAccounts = useMemo(
+        () => (users || []).filter((u) => u.role === 'user'),
+        [users]
+    );
+
     useEffect(() => { if (activeModule === 'contact') loadContacts(); }, [activeModule, loadContacts]);
     useEffect(() => { if (activeModule === 'assets') loadAssetConfig(assetCategory); }, [activeModule, assetCategory, loadAssetConfig]);
 
@@ -303,22 +327,40 @@ export default function AdminView() {
         setSelectedTilePreviewUrl(null);
     };
     const handleTileAssetUpload = async () => {
-        if (!selectedTileFile) return;
+        if (!selectedTileFile) {
+            toastError(null, 'Tile image is required.');
+            return;
+        }
+        if (!String(tileForm.name || '').trim()) {
+            toastError(null, 'Tile name is required.');
+            return;
+        }
+        if (tileVisibilityMode === 'particular' && !tileAssignedAdminId) {
+            toastError(null, 'Select a user for particular visibility.');
+            return;
+        }
         setAssetUploading(true);
         const { width, height } = getSizeByLabel(tileForm.sizeKey, tileForm.customWidth, tileForm.customHeight);
         const formData = new FormData();
         formData.append('tile', selectedTileFile);
-        formData.append('name', tileForm.name);
-        formData.append('category', tileForm.category);
+        formData.append('name', String(tileForm.name || '').trim());
+        formData.append('category', String(tileForm.category || '').trim());
         formData.append('surfaceType', tileForm.surfaceType);
         formData.append('width', String(width));
         formData.append('height', String(height));
         formData.append('unit', tileForm.unit);
+        formData.append('visibilityMode', tileVisibilityMode === 'particular' ? 'particular' : 'default');
+        formData.append(
+            'assignedUserIds',
+            JSON.stringify(tileVisibilityMode === 'particular' && tileAssignedAdminId ? [tileAssignedAdminId] : [])
+        );
         try {
             const result = await uploadVisualizerTile(formData);
             setLastUploadedTileUrl(result?.url || null);
             handleClearTilePreview();
             setTileForm((p) => ({ ...p, name: '' }));
+            setTileVisibilityMode('default');
+            setTileAssignedAdminId('');
             await loadAssetConfig(assetCategory);
             toastSuccess('Tile uploaded');
         } catch (err) {
@@ -642,7 +684,10 @@ export default function AdminView() {
                         ))}
                         {!categoryRooms.length && !assetLoading && <div className="admin-empty-inline">No rooms in selected category.</div>}
                     </div>
-                    <h3 className="admin-card-h3">Default tile library (size-based):</h3>
+                    <h3 className="admin-card-h3">Tile library (size-based):</h3>
+                    <p className="admin-card__hint" style={{ marginTop: '-0.25rem', marginBottom: '0.75rem' }}>
+                        Choose who can see uploaded tiles in the room canvas: <strong>Default</strong> (all admins and users) or <strong>Particular</strong> (only selected users).
+                    </p>
                     {selectedTilePreviewUrl ? (
                         <div className="admin-tile-preview">
                             <span className="admin-tile-preview-label">Preview — confirm then click Upload</span>
@@ -668,6 +713,58 @@ export default function AdminView() {
                             <option value="wall">Wall</option>
                             <option value="both">Floor &amp; Wall</option>
                         </select>
+                        <div className="admin-tile-visibility" style={{ gridColumn: '1 / -1', border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#f8fafc' }}>
+                            <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>Who can use this tile</div>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                <input
+                                    type="radio"
+                                    name="tileVis"
+                                    checked={tileVisibilityMode === 'default'}
+                                    onChange={() => { setTileVisibilityMode('default'); setTileAssignedAdminId(''); }}
+                                />
+                                Default — show to all admins and users
+                            </label>
+                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                <input
+                                    type="radio"
+                                    name="tileVis"
+                                    checked={tileVisibilityMode === 'particular'}
+                                    onChange={() => { setTileVisibilityMode('particular'); }}
+                                />
+                                Particular — choose user in the list below
+                            </label>
+                            {tileVisibilityMode === 'particular' && (
+                                <>
+                                    {usersLoading ? (
+                                        <p className="admin-loading-text" style={{ margin: 0 }}>Loading users…</p>
+                                    ) : assignableTileAccounts.length === 0 ? (
+                                        <p className="admin-card__hint" style={{ margin: 0 }}>No user accounts yet. Create a user under User Module.</p>
+                                    ) : (
+                                        <div style={{ marginTop: 4 }}>
+                                            <select
+                                                value={tileAssignedAdminId}
+                                                onChange={(e) => setTileAssignedAdminId(e.target.value)}
+                                                className="admin-select"
+                                                style={{ width: '100%' }}
+                                            >
+                                                <option value="">Select user…</option>
+                                                {assignableTileAccounts.map((u) => {
+                                                    const uid = String(u._id || u.id);
+                                                    return (
+                                                        <option key={uid} value={uid}>
+                                                            {u.name || u.email} — {u.email}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                            <p className="admin-card__hint" style={{ margin: '6px 0 0', fontSize: '0.75rem' }}>
+                                                This is single-select (like Floor/Wall and Size dropdowns). Tile will be visible only to this user (and super admin).
+                                            </p>
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
                         <select value={tileForm.sizeKey} onChange={(e) => setTileForm((p) => ({ ...p, sizeKey: e.target.value }))} className="admin-select">
                             {TILE_SIZE_OPTIONS.map((opt) => (
                                 <option key={opt.label} value={opt.label}>{opt.label}</option>
@@ -680,7 +777,15 @@ export default function AdminView() {
                                 <input type="number" min={1} placeholder="Height" value={tileForm.customHeight} onChange={(e) => setTileForm((p) => ({ ...p, customHeight: e.target.value }))} className="admin-input num" />
                             </>
                         )}
-                        <button type="button" onClick={handleTileAssetUpload} disabled={!selectedTileFile || assetUploading} className="admin-btn-upload primary">
+                        <button
+                            type="button"
+                            onClick={handleTileAssetUpload}
+                            disabled={
+                                assetUploading
+                                || (tileVisibilityMode === 'particular' && usersLoading)
+                            }
+                            className="admin-btn-upload primary"
+                        >
                             {assetUploading ? 'Uploading…' : 'Upload tile'}
                         </button>
                     </div>
@@ -691,6 +796,7 @@ export default function AdminView() {
                                     <th>Tile</th>
                                     <th>Category</th>
                                     <th>Surface</th>
+                                    <th>Visibility</th>
                                     <th>Image</th>
                                     <th>Size</th>
                                     <th>Actions</th>
@@ -702,6 +808,7 @@ export default function AdminView() {
                                         <td>{tile.name}</td>
                                         <td>{tile.category}</td>
                                         <td>{tile.surfaceType}</td>
+                                        <td style={{ fontSize: '0.8125rem', color: '#475569', maxWidth: 200 }}>{summarizeTileVisibility(tile)}</td>
                                         <td>
                                             <button type="button" onClick={() => setTilePreviewTile(tile)} className="admin-tile-thumb-btn" title="Click to preview">
                                                 <img src={tile.url} alt={tile._id || tile.name} className="admin-tile-thumb-img" />
@@ -716,7 +823,7 @@ export default function AdminView() {
                                         </td>
                                     </tr>
                                 ))}
-                                {!tileAssets.length && <tr><td colSpan="6" className="admin-td-empty">No tile assets yet.</td></tr>}
+                                {!tileAssets.length && <tr><td colSpan="7" className="admin-td-empty">No tile assets yet.</td></tr>}
                             </tbody>
                         </table>
                     </div>
@@ -816,7 +923,7 @@ export default function AdminView() {
                                     onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value }))}
                                 >
                                     <option value="user">User</option>
-                                    <option value="admin">Admin</option>
+                                    {isSuperAdmin && <option value="admin">Admin</option>}
                                 </select>
                             </div>
                             {createError && <p className="admin-error">{createError}</p>}

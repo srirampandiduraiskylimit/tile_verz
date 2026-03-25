@@ -1,5 +1,8 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { authApi } from '../../services/api';
+import { beginNewAuthSession, clearAllAuthStorage, readInitialAuthTokenForStore } from '../../utils/authSession';
+
+const initialAuthToken = readInitialAuthTokenForStore();
 
 // Async thunks
 export const login = createAsyncThunk(
@@ -9,6 +12,7 @@ export const login = createAsyncThunk(
       const response = await authApi.login(credentials);
       if (response.token) {
         localStorage.setItem('token', response.token);
+        beginNewAuthSession();
       }
       return response;
     } catch (error) {
@@ -57,17 +61,23 @@ const authSlice = createSlice({
   name: 'auth',
   initialState: {
     user: null,
-    token: localStorage.getItem('token') || null,
+    token: initialAuthToken,
     loading: false,
     error: null,
-    isAuthenticated: !!localStorage.getItem('token'),
+    isAuthenticated: !!initialAuthToken,
   },
   reducers: {
     logout: (state) => {
       state.user = null;
       state.token = null;
       state.isAuthenticated = false;
-      localStorage.removeItem('token');
+      clearAllAuthStorage();
+    },
+    /** Other tab (or device with shared storage) signed in; clear Redux only — shared token stays for the new session. */
+    supersededByRemoteLogin: (state) => {
+      state.user = null;
+      state.token = null;
+      state.isAuthenticated = false;
     },
     clearError: (state) => {
       state.error = null;
@@ -135,5 +145,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { logout, clearError } = authSlice.actions;
+export const { logout, clearError, supersededByRemoteLogin } = authSlice.actions;
 export default authSlice.reducer;

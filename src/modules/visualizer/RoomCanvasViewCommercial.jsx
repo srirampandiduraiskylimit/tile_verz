@@ -22,6 +22,7 @@ import SurfaceIndicator from './components/SurfaceIndicator';
 import { ROOM_CALIBRATION_FT } from './renderer/textureMapper';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { useAppSelector } from '../../store/hooks';
+import { filterVisualizerTilesForUser } from '../../utils/tileVisibility';
 
 // Straight + auto repeats: full grid with vertical/horizontal grout (reference bathroom style).
 // Tile counts derive from ROOM_CALIBRATION_FT (18′×10′) and each tile’s real size (mm or ft).
@@ -706,6 +707,7 @@ const RoomCanvasViewCommercial = () => {
   const canvasContainerRef = useRef(null);
   const patternRequestIdRef = useRef(0);
   const roomFetchRequestIdRef = useRef(0);
+  const pendingFirstApplyRef = useRef(null);
   const selectedRoomRef = useRef(selectedRoom);
   const roomImageUrlRef = useRef(roomImageUrl);
 
@@ -823,7 +825,8 @@ const RoomCanvasViewCommercial = () => {
     setTileLoading(true);
     try {
       const items = await getVisualizerTiles();
-      const normalized = (Array.isArray(items) ? items : []).map((tile) => {
+      const visible = filterVisualizerTilesForUser(Array.isArray(items) ? items : [], authUser);
+      const normalized = visible.map((tile) => {
         const rawId = tile._id || tile.id || tile.url || tile.name;
         return {
           _id: rawId,
@@ -840,6 +843,11 @@ const RoomCanvasViewCommercial = () => {
           color: tile.color || 'all',
           surfaceType: tile.surfaceType || 'floor',
           canDelete: tile.canDelete ?? false,
+          // Keep backend fields so we can debug/inspect + future filtering.
+          key: tile.key || null,
+          ownerUserId: tile.ownerUserId ?? null,
+          visibilityMode: tile.visibilityMode ?? tile.visibility_mode ?? null,
+          assignedUserIds: tile.assignedUserIds ?? tile.assigned_user_ids ?? null,
         };
       });
       setTileLibrary(normalized.length ? normalized : FALLBACK_TILES);
@@ -848,7 +856,7 @@ const RoomCanvasViewCommercial = () => {
     } finally {
       setTileLoading(false);
     }
-  }, []);
+  }, [authUser]);
 
   const canUploadTiles = isSuperAdmin
     || (authUser?.role === 'admin' && roleFeatures.admin.canUploadTiles)
@@ -1093,22 +1101,22 @@ const RoomCanvasViewCommercial = () => {
     const surface = surfaces.find((s) => s.id === surfaceId);
     const isWall = surface && surface.type !== 'floor';
     const rowLayout = settings.layout === 'row' || settings.layout === 'stack';
-    const bathroomWallPlacedRows = activeCategory === 'bathroom' && isWall;
+    const wallPlacedRows = (activeCategory === 'bathroom' || activeCategory === 'kitchen') && isWall;
     let wallMaxTileCourses = 0;
-    if (isWall && (activeCategory === 'bathroom' || activeCategory === 'kitchen') && rowLayout && !bathroomWallPlacedRows) {
+    if (isWall && (activeCategory === 'bathroom' || activeCategory === 'kitchen') && rowLayout && !wallPlacedRows) {
       const w = settings.wallMaxTileCourses;
       if (w == null || w === '' || Number(w) === 0) wallMaxTileCourses = 0;
       else wallMaxTileCourses = Math.max(1, Math.min(80, Math.round(Number(w))));
     }
     const patternSettings = { ...settings, wallMaxTileCourses };
     let res;
-    if (bathroomWallPlacedRows) {
+    if (wallPlacedRows) {
       res = await generateBathroomPlacedRowsPattern(designs || [], settings);
     } else {
       res = await generateTilePattern(designs || [], patternSettings);
     }
     if (requestId !== patternRequestIdRef.current) return;
-    if (bathroomWallPlacedRows && !res?.canvas && engineRef.current) {
+    if (wallPlacedRows && !res?.canvas && engineRef.current) {
       engineRef.current.clearSurfaceTiles(surfaceId);
       return;
     }
@@ -1119,8 +1127,8 @@ const RoomCanvasViewCommercial = () => {
       const designKey = (designs || [])
         .map((d) => d?._id || d?.id || d?.key || d?.image || d?.name)
         .join('-');
-      const cacheKey = bathroomWallPlacedRows
-        ? `bath-rows-${designKey}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.wallSkipBottomCourses ?? 'd'}-${surfaceId}`
+      const cacheKey = wallPlacedRows
+        ? `placed-rows-${activeCategory}-${designKey}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.wallSkipBottomCourses ?? 'd'}-${surfaceId}`
         : `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor}-${settings.rotationDeg || 0}-${settings.solidColor || 'none'}-${rowC ?? 'auto'}-${colC ?? 'auto'}-${settings.progressiveRows ? 'prog' : 'full'}-${Number(settings.totalRows) || 0}-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0}-${JSON.stringify(settings.tileSpans || {})}-horiz-${surfaceId}`;
       const wallExtentsPrimary = primary ? normalizeWallTileExtentsMm(primary) : null;
       const tileSizeMm = wallExtentsPrimary
@@ -1128,13 +1136,15 @@ const RoomCanvasViewCommercial = () => {
         : { width: 600, height: 600 };
       engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
         tileSizeMm,
-        layout: bathroomWallPlacedRows ? 'straight' : settings.layout,
+        // Important: placed-row generator already outputs a full wall-height stack with
+        // cleared top region; using 'row' prevents vertical repeating in texture mapping.
+        layout: wallPlacedRows ? 'row' : settings.layout,
         rotationDeg: settings.rotationDeg || 0,
-        rowCount: bathroomWallPlacedRows ? 1 : rowC,
-        columnCount: bathroomWallPlacedRows ? 1 : colC,
+        rowCount: wallPlacedRows ? 1 : rowC,
+        columnCount: wallPlacedRows ? 1 : colC,
         patternPhysicalHeightMm: res.patternPhysicalHeightMm || 0,
-        patternBandCount: bathroomWallPlacedRows ? 0 : (res.patternBandCount || 0),
-        wallMaxTileCourses: bathroomWallPlacedRows ? 0 : wallMaxTileCourses,
+        patternBandCount: wallPlacedRows ? 0 : (res.patternBandCount || 0),
+        wallMaxTileCourses: wallPlacedRows ? 0 : wallMaxTileCourses,
       });
     }
   }, [surfaces, activeCategory]);
@@ -1147,6 +1157,33 @@ const RoomCanvasViewCommercial = () => {
     setActiveSurfaceId(null);
     engineRef.current?.selectSurface(null);
   }, []);
+
+  // If user clicks a tile before surfaces are detected, apply it once surfaces arrive.
+  useEffect(() => {
+    if (!surfaces.length) return;
+    const pending = pendingFirstApplyRef.current;
+    if (!pending?.designs?.length) return;
+    // Engine might not be ready yet on first paint; wait until ref is attached.
+    if (!engineRef.current) return;
+
+    const targetSurfaceId = pending.surfaceId || activeSurfaceId || surfaces[0].id;
+    if (!targetSurfaceId) return;
+    if (!activeSurfaceId) {
+      setSelectedSurfaceIds([targetSurfaceId]);
+      setActiveSurfaceId(targetSurfaceId);
+      engineRef.current?.selectSurface(targetSurfaceId);
+      setControlPanelOpen(true);
+      setRoomSelectorCollapsed(true);
+    }
+    setControlPanelOpen(true);
+    setRoomSelectorCollapsed(true);
+    applyTileToEngine(pending.designs, pending.settings, targetSurfaceId);
+    setSurfaceDesignState((prevState) => ({
+      ...prevState,
+      [targetSurfaceId]: { designs: pending.designs, settings: pending.settings },
+    }));
+    pendingFirstApplyRef.current = null;
+  }, [surfaces, activeSurfaceId, applyTileToEngine]);
 
   const handleIndicatorClick = useCallback((surfaceId) => {
     setRoomSelectorCollapsed(true);
@@ -1190,58 +1227,45 @@ const RoomCanvasViewCommercial = () => {
     const allowMultiBathroomWall = isBathroom && !isFloorSurface;
     const allowMultiKitchenWall = isKitchen && !isFloorSurface;
 
-    setTileSettings((prev) => {
-      const patch = allowMultiBathroomWall
+    // Compute next settings synchronously so first click applies (avoid stale state reads).
+    const patch = (allowMultiBathroomWall || allowMultiKitchenWall)
+      ? {
+          // Wall (bathroom/kitchen): placed-rows pipeline (one click = one row).
+          layout: 'straight',
+          progressiveRows: false,
+          totalRows: 0,
+          rowCount: 1,
+          columnCount: 1,
+          wallMaxTileCourses: 0,
+          wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
+          solidColor: null,
+        }
+      : isBandRoom && isFloorSurface
         ? {
             layout: 'straight',
             progressiveRows: false,
             totalRows: 0,
-            rowCount: 1,
-            columnCount: 1,
-            wallMaxTileCourses: 0,
-            wallSkipBottomCourses: prev.wallSkipBottomCourses ?? 1,
+            rowCount: 0,
+            columnCount: 0,
+            singlePatternMode: true,
             solidColor: null,
           }
-        : allowMultiKitchenWall
-          ? {
-              layout: 'row',
-              progressiveRows: true,
-              totalRows: Math.max(6, Number(prev.totalRows) || 6),
-              wallMaxTileCourses: prev.wallMaxTileCourses ?? 0,
-              solidColor: null,
-            }
-          : isBandRoom && isFloorSurface
-            ? {
-                layout: 'straight',
-                progressiveRows: false,
-                totalRows: 0,
-                rowCount: 0,
-                columnCount: 0,
-                singlePatternMode: true,
-                solidColor: null,
-              }
-            : { solidColor: null };
-      return { ...prev, ...patch };
-    });
+        : { solidColor: null };
+    const nextTileSettings = { ...tileSettings, ...patch };
+    setTileSettings(nextTileSettings);
 
     setSelectedDesigns((prev) => {
       const baseDesign = { ...tile, layerId: `${Date.now()}-${Math.random()}` };
       let next;
-      if (allowMultiBathroomWall) {
+      if (allowMultiBathroomWall || allowMultiKitchenWall) {
         const placementSettings = {
-          ...tileSettings,
-          wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
+          ...nextTileSettings,
+          wallSkipBottomCourses: nextTileSettings.wallSkipBottomCourses ?? 1,
         };
         if (!canPlaceNextBathroomWallRow(prev, tile, placementSettings)) {
           toastError(null, 'Maximum rows reached');
           return prev;
         }
-        if (prev.length >= MAX_SELECTED_DESIGNS) {
-          next = prev;
-        } else {
-          next = [...prev, baseDesign];
-        }
-      } else if (allowMultiKitchenWall) {
         if (prev.length >= MAX_SELECTED_DESIGNS) {
           next = prev;
         } else {
@@ -1264,40 +1288,20 @@ const RoomCanvasViewCommercial = () => {
         setRoomSelectorCollapsed(true);
       }
 
+      const appliedSettings = { ...nextTileSettings };
+
+      if (!targetSurfaceId && next.length) {
+        // Surfaces not ready yet — queue apply so the first click still works.
+        pendingFirstApplyRef.current = { designs: next, settings: appliedSettings };
+        return next;
+      }
+
       if (targetSurfaceId && next.length) {
-        const appliedSettings = allowMultiBathroomWall
-          ? {
-              ...tileSettings,
-              layout: 'straight',
-              progressiveRows: false,
-              totalRows: 0,
-              rowCount: 1,
-              columnCount: 1,
-              wallMaxTileCourses: 0,
-              wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
-              solidColor: null,
-            }
-          : allowMultiKitchenWall
-            ? {
-                ...tileSettings,
-                layout: 'row',
-                progressiveRows: true,
-                totalRows: Math.max(6, Number(tileSettings?.totalRows) || 6),
-                wallMaxTileCourses: tileSettings.wallMaxTileCourses ?? 0,
-                solidColor: null,
-              }
-            : isBandRoom && isFloorSurface
-              ? {
-                  ...tileSettings,
-                  layout: 'straight',
-                  progressiveRows: false,
-                  totalRows: 0,
-                  rowCount: 0,
-                  columnCount: 0,
-                  singlePatternMode: true,
-                  solidColor: null,
-                }
-              : { ...tileSettings, solidColor: null };
+        // Engine ref may attach a moment later on first load; queue so first click still applies.
+        if (!engineRef.current) {
+          pendingFirstApplyRef.current = { designs: next, settings: appliedSettings, surfaceId: targetSurfaceId };
+          return next;
+        }
         applyTileToEngine(next, appliedSettings, targetSurfaceId);
         setSurfaceDesignState((prevState) => ({
           ...prevState,

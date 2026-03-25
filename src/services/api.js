@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { toastError } from '../utils/toast';
+import { clearAllAuthStorage, isAuthSuperseded } from '../utils/authSession';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
 
@@ -14,6 +15,9 @@ const api = axios.create({
 // Add token to requests if available
 api.interceptors.request.use(
   (config) => {
+    if (isAuthSuperseded()) {
+      return config;
+    }
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -31,7 +35,7 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     if (status === 401) {
-      localStorage.removeItem('token');
+      clearAllAuthStorage();
       window.location.href = '/login';
     }
     // 429: rate limit – backend does not allow exceeding timing; pass through for UI to show message
@@ -68,7 +72,7 @@ export const authApi = {
   getProfile: () => api.get('/auth/profile').then(res => res.data),
   updateProfile: (data) => api.put('/auth/profile', data).then(res => res.data),
   logout: () => {
-    localStorage.removeItem('token');
+    clearAllAuthStorage();
     return Promise.resolve();
   },
   // Super Admin only
@@ -106,7 +110,10 @@ export const deleteRoomImageById = (id) =>
 /** Save design (canvas) image to cloud. Body: { image: "data:image/png;base64,..." }. Returns { url, key }. */
 export const exportRoomDesign = (body) => api.post('/api/rooms/export', body).then(res => res.data);
 
-// Visualizer tiles: backend should return default (super admin) tiles + current user's tiles when using token; include canDelete/uploadedBy for delete visibility.
+// Visualizer tiles: backend may return default + user-scoped tiles. Super-admin upload (multipart):
+//   visibilityMode: 'default' | 'particular'
+//   assignedUserIds: JSON string array of admin user ids, e.g. '["id1","id2"]' — required when particular.
+// Persist on tile doc as visibilityMode + assignedUserIds[]; filter GET /api/rooms/tiles by JWT user.
 export const getVisualizerTiles = (params = {}) =>
   api.get('/api/rooms/tiles', { params }).then((res) => res.data);
 export const getVisualizerTile = (id) =>
