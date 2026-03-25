@@ -73,15 +73,27 @@ export default class SurfaceRenderer {
         patternPhysicalHeightMm: options.patternPhysicalHeightMm,
         patternBandCount: options.patternBandCount,
         wallMaxTileCourses: options.wallMaxTileCourses,
+        aspectRatioCalibrate: true,
       });
+      const pw = Math.max(1, patternCanvas.width);
+      const ph = Math.max(1, patternCanvas.height);
       const desiredTilePxW = roomWidth / Math.max(1, repeats.x);
       const desiredTilePxH = roomHeight / Math.max(1, repeats.y);
-      const scaleX = desiredTilePxW / Math.max(1, patternCanvas.width);
-      const scaleY = desiredTilePxH / Math.max(1, patternCanvas.height);
+      const scaleX = desiredTilePxW / pw;
+      const scaleY = desiredTilePxH / ph;
       const pattern = ctx.createPattern(patternCanvas, 'repeat');
       if (pattern) {
         if (typeof pattern.setTransform === 'function') {
-          pattern.setTransform(new DOMMatrix([scaleX, 0, 0, scaleY, 0, 0]));
+          // Bathroom wall pattern = one canvas for the full calibrated wall (18′×10′). Independent
+          // X/Y stretch to the photo aspect ratio breaks real tile proportions (e.g. 300×450 mm).
+          if (repeats.x === 1 && repeats.y === 1) {
+            const scale = Math.max(scaleX, scaleY);
+            const ox = (roomWidth - pw * scale) / 2;
+            const oy = (roomHeight - ph * scale) / 2;
+            pattern.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
+          } else {
+            pattern.setTransform(new DOMMatrix([scaleX, 0, 0, scaleY, 0, 0]));
+          }
         }
         ctx.fillStyle = pattern;
         ctx.fillRect(0, 0, roomWidth, roomHeight);

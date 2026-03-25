@@ -78,6 +78,7 @@ export function computeSurfaceRepeats({
   patternPhysicalHeightMm = 0,
   patternBandCount = 0,
   wallMaxTileCourses = 0,
+  aspectRatioCalibrate = false,
 }) {
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   const bounds = polygonBounds(pxQuad);
@@ -85,6 +86,16 @@ export function computeSurfaceRepeats({
   const sizeH = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.height ?? 600));
   const kind = resolveSurfaceType(surfaceType);
   const physical = DEFAULT_SURFACE_SIZE_MM[kind] || DEFAULT_SURFACE_SIZE_MM.wall;
+
+  // When we don't have a precise quad/polygon calibration, the app previously assumed
+  // roomWidth:roomHeight matches our fixed physical aspect (18ft:10ft => 1.8).
+  // Some uploaded rooms (e.g. bathroom-3) differ in aspect ratio, which breaks
+  // the mm-to-pixel mapping for tile size.
+  // If enabled, adjust physical.width so mm-per-pixel is consistent with the image.
+  if (aspectRatioCalibrate && Number.isFinite(roomWidth) && Number.isFinite(roomHeight) && roomHeight > 0) {
+    const mmPerPx = physical.height / roomHeight;
+    physical.width = mmPerPx * roomWidth;
+  }
 
   // Primary rule: fixed physical room size controls tile count.
   let x = clamp(physical.width / sizeW, 1, 80);

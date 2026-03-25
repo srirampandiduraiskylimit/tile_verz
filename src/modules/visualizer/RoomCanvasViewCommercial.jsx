@@ -16,6 +16,7 @@ import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Download, Layers, X, Filter, Sparkles, ChevronLeft, ChevronRight } from 'lucide-react';
 import { generateTilePattern, generateBathroomPlacedRowsPattern, canPlaceNextBathroomWallRow, normalizeWallTileExtentsMm } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
+import { TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
 import RoomCanvasEngine from './RoomCanvasEngine';
 import SurfaceIndicator from './components/SurfaceIndicator';
 import { ROOM_CALIBRATION_FT } from './renderer/textureMapper';
@@ -305,21 +306,21 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
-    // {
-    //   id: 'local-bathroom-3',
-    //   filename: 'Bathroom 3',
-    //   key: 'local-bathroom-3',
-    //   category: 'bathroom',
-    //   url: '/rooms/bathoom/bathroom-3/3-original.png',
-    //   roomConfig: {
-    //     background: '/rooms/bathoom/bathroom-3/3-original.png',
-    //     surfaces: {
-    //       floor: { mask: '/rooms/bathoom/bathroom-3/3-floor.png', label: 'Floor' },
-    //       wall: { mask: '/rooms/bathoom/bathroom-3/3-wall.png', label: 'Wall' },
-    //     },
-    //   },
-    //   source: 'local',
-    // },
+    {
+      id: 'local-bathroom-3',
+      filename: 'Bathroom 3',
+      key: 'local-bathroom-3',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-3/bathroom-3-original.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-3/bathroom-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-3/bathroom-3-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bathoom/bathroom-3/bathroom-3-wall-bg1.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
     // {
     //   id: 'local-bathroom-4',
     //   filename: 'Bathroom 4',
@@ -366,9 +367,9 @@ const LOCAL_ROOM_CONFIGS = {
       source: 'local',
     },
     {
-      id: 'local-bathroom-3',
-      filename: 'Bathroom 3',
-      key: 'local-bathroom-3',
+      id: 'local-bathroom-7',
+      filename: 'Bathroom 7',
+      key: 'local-bathroom-7',
       category: 'bathroom',
       url: '/rooms/bathoom/bathroom-7/bathroom-7-original.png',
       roomConfig: {
@@ -679,9 +680,13 @@ const RoomCanvasViewCommercial = () => {
   const [roleFeatures, setRoleFeatures] = useState({ admin: { canUploadTiles: true, canDeleteOwnTiles: true }, user: { canUploadTiles: true, canDeleteOwnTiles: true } });
 
   // User tile upload (per-login)
+  const uploadTileFileInputRef = useRef(null);
   const [uploadTileName, setUploadTileName] = useState('');
   const [uploadTileSurfaceType, setUploadTileSurfaceType] = useState('wall');
   const [uploadTileFile, setUploadTileFile] = useState(null);
+  const [uploadTileSizeKey, setUploadTileSizeKey] = useState((TILE_SIZE_OPTIONS.find((s) => s.width === 300 && s.height === 450)?.label) || '');
+  const [uploadTileCustomWidth, setUploadTileCustomWidth] = useState(300);
+  const [uploadTileCustomHeight, setUploadTileCustomHeight] = useState(450);
   const [uploadingTile, setUploadingTile] = useState(false);
 
   const [savingExport, setSavingExport] = useState(false);
@@ -865,18 +870,37 @@ const RoomCanvasViewCommercial = () => {
       toastError(null, 'Select a tile image');
       return;
     }
+    if (isCustomSize(uploadTileSizeKey)) {
+      const w = Number(uploadTileCustomWidth);
+      const h = Number(uploadTileCustomHeight);
+      if (!(Number.isFinite(w) && w > 0) || !(Number.isFinite(h) && h > 0)) {
+        toastError(null, 'Enter a valid custom tile size in mm (width and height)');
+        return;
+      }
+    }
     setUploadingTile(true);
     try {
+      // If user does not select size, default to 300×450 mm.
+      const sizeKey = (uploadTileSizeKey && String(uploadTileSizeKey).trim()) ? uploadTileSizeKey : CUSTOM_SIZE_VALUE;
+      const cw = uploadTileCustomWidth == null || uploadTileCustomWidth === '' ? 300 : uploadTileCustomWidth;
+      const ch = uploadTileCustomHeight == null || uploadTileCustomHeight === '' ? 450 : uploadTileCustomHeight;
+      const { width, height } = getSizeByLabel(sizeKey, cw, ch);
       const formData = new FormData();
       formData.append('tile', uploadTileFile);
       formData.append('name', uploadTileName || uploadTileFile.name.replace(/\.[^.]+$/, ''));
       formData.append('surfaceType', uploadTileSurfaceType);
       formData.append('category', 'user');
-      // Let backend use default size (600x600mm) and auto-generate label
+      formData.append('width', String(width));
+      formData.append('height', String(height));
+      formData.append('unit', 'mm');
       await uploadVisualizerTile(formData);
       toastSuccess('Tile uploaded');
       setUploadTileFile(null);
       setUploadTileName('');
+      setUploadTileSizeKey((TILE_SIZE_OPTIONS.find((s) => s.width === 300 && s.height === 450)?.label) || '');
+      setUploadTileCustomWidth(300);
+      setUploadTileCustomHeight(450);
+      if (uploadTileFileInputRef.current) uploadTileFileInputRef.current.value = '';
       await refreshTiles();
     } catch (err) {
       const status = err?.response?.status;
@@ -889,7 +913,7 @@ const RoomCanvasViewCommercial = () => {
     } finally {
       setUploadingTile(false);
     }
-  }, [canUploadTiles, isGuest, refreshTiles, uploadTileFile, uploadTileName, uploadTileSurfaceType]);
+  }, [canUploadTiles, isGuest, refreshTiles, uploadTileCustomHeight, uploadTileCustomWidth, uploadTileFile, uploadTileName, uploadTileSizeKey, uploadTileSurfaceType]);
 
   const handleDeleteTile = useCallback(async (tile) => {
     if (isGuest) return;
@@ -1874,7 +1898,13 @@ const RoomCanvasViewCommercial = () => {
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={(e) => setUploadTileFile(e.target.files?.[0] || null)}
+                        ref={uploadTileFileInputRef}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] || null;
+                          setUploadTileFile(file);
+                          // Allow re-selecting same file (common on tablets/mobile).
+                          e.target.value = '';
+                        }}
                         style={{ fontSize: '12px' }}
                         disabled={uploadingTile}
                       />
@@ -1885,6 +1915,43 @@ const RoomCanvasViewCommercial = () => {
                         style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
                         disabled={uploadingTile}
                       />
+                      {/*
+                      <select
+                        value={uploadTileSizeKey}
+                        onChange={(e) => setUploadTileSizeKey(e.target.value)}
+                        style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
+                        disabled={uploadingTile}
+                      >
+                        {TILE_SIZE_OPTIONS.map((s) => (
+                          <option key={s.label} value={s.label}>{s.label}</option>
+                        ))}
+                        <option value={CUSTOM_SIZE_VALUE}>Custom size</option>
+                      </select>
+                      {isCustomSize(uploadTileSizeKey) && (
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                          <input
+                            type="number"
+                            min={1}
+                            inputMode="numeric"
+                            value={uploadTileCustomWidth}
+                            onChange={(e) => setUploadTileCustomWidth(e.target.value)}
+                            placeholder="Width (mm)"
+                            style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
+                            disabled={uploadingTile}
+                          />
+                          <input
+                            type="number"
+                            min={1}
+                            inputMode="numeric"
+                            value={uploadTileCustomHeight}
+                            onChange={(e) => setUploadTileCustomHeight(e.target.value)}
+                            placeholder="Height (mm)"
+                            style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
+                            disabled={uploadingTile}
+                          />
+                        </div>
+                      )}
+                      */}
                       <select
                         value={uploadTileSurfaceType}
                         onChange={(e) => setUploadTileSurfaceType(e.target.value)}
