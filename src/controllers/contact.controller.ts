@@ -1,7 +1,10 @@
-import { Request, Response } from "express";
+import { Response } from "express";
 import Contact from "../models/Contact";
+import { AuthRequest } from "../types/express";
+import User from "../models/User";
+import mongoose from "mongoose";
 
-export const submitContact = async (req: Request, res: Response) => {
+export const submitContact = async (req: AuthRequest, res: Response) => {
   try {
     const { firstName, lastName, email, message } = req.body;
 
@@ -10,6 +13,9 @@ export const submitContact = async (req: Request, res: Response) => {
     }
 
     await Contact.create({
+      // Store logged-in user id when available (optional auth).
+      // Use string so Mongoose can cast to ObjectId.
+      userId: req.user?.id || undefined,
       firstName: firstName || undefined,
       lastName: lastName || undefined,
       email,
@@ -26,8 +32,13 @@ export const submitContact = async (req: Request, res: Response) => {
 };
 
 /** List contact submissions (admin only). Newest first. */
-export const listContacts = async (req: Request, res: Response) => {
+export const listContacts = async (req: AuthRequest, res: Response) => {
   try {
+    const role = req.user?.role;
+    if (role !== "admin" && role !== "superAdmin") {
+      return res.status(403).json({ error: "Admin access required" });
+    }
+    // Both admin and superAdmin can view the full list.
     const list = await Contact.find()
       .sort({ createdAt: -1 })
       .lean();

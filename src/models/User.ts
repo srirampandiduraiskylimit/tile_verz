@@ -8,6 +8,8 @@ export interface IUser extends Document {
   isActive: boolean;
   /** Incremented on login to invalidate older JWTs (single active session). */
   sessionVersion: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const UserSchema = new Schema<IUser>(

@@ -12,6 +12,8 @@ import {
   getCreatableRoles,
   listUsers,
   updateUserStatus,
+  updateUser,
+  resetUserPassword,
   deleteUser,
   renewSubscription
 } from "../controllers/auth.controller";
@@ -41,9 +43,14 @@ router.get("/creatable-roles", authenticate, requireAdmin, getCreatableRoles);
 router.post("/users/by-admin", authenticate, requireAdmin, createUserAsAdmin);
 // Create: admin + superAdmin (admin is forced to create role=user in controller)
 router.post("/users", authenticate, requireAdmin, createUser);
-// Update status, delete: superAdmin only
-router.patch("/users/:id/status", authenticate, requireSuperAdmin, updateUserStatus);
-router.delete("/users/:id", authenticate, requireSuperAdmin, deleteUser);
+// Update status: admin can activate/deactivate users; superAdmin can activate/deactivate admin+users
+router.patch("/users/:id/status", authenticate, requireAdmin, updateUserStatus);
+// Edit user (superAdmin only): name/email/password (and optional role)
+router.patch("/users/:id", authenticate, requireSuperAdmin, updateUser);
+// Delete user: admin can delete role=user; superAdmin can delete admin+user
+router.delete("/users/:id", authenticate, requireAdmin, deleteUser);
+// Reset password: superAdmin only
+router.post("/users/:id/reset-password", authenticate, requireSuperAdmin, resetUserPassword);
 
 // Legacy
 router.get("/getprofile", authenticate, getProfile);

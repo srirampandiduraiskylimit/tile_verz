@@ -1,6 +1,7 @@
-import { Schema, model, Document } from "mongoose";
+import mongoose, { Schema, model, Document } from "mongoose";
 
 export interface IContact extends Document {
+  userId?: mongoose.Types.ObjectId | string;
   firstName?: string;
   lastName?: string;
   email: string;
@@ -9,6 +10,7 @@ export interface IContact extends Document {
 
 const ContactSchema = new Schema<IContact>(
   {
+    userId: { type: Schema.Types.ObjectId, ref: "User", index: true },
     firstName: { type: String },
     lastName: { type: String },
     email: { type: String, required: true },
