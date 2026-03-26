@@ -313,8 +313,8 @@ const LOCAL_ROOM_CONFIGS = {
       roomConfig: {
         background: '/rooms/livingroom/living-3/living-room-3-original.png',
         surfaces: {
-          floor: { mask: '/rooms/livingroom/living-3/living-room-3-floor-bg.png', label: 'Floor' },
-          wall: { mask: '/rooms/livingroom/living-3/living-room-3-wall-bg.png', label: 'Wall' },
+          floor: { mask: '/rooms/livingroom/living-3/living-room-3-wall.png', label: 'Floor' },
+          wall: { mask: '/rooms/livingroom/living-3/living-room-3-wall.png', label: 'Wall' },
         },
       },
       source: 'local',
@@ -328,8 +328,8 @@ const LOCAL_ROOM_CONFIGS = {
       roomConfig: {
         background: '/rooms/livingroom/living-4/living-room-4-original.png',
         surfaces: {
-          floor: { mask: '/rooms/livingroom/living-4/living-room-4-floor-bg.png', label: 'Floor' },
-          wall: { mask: '/rooms/livingroom/living-4/living-room-4-wall-bg.png', label: 'Wall' },
+          floor: { mask: '/rooms/livingroom/living-4/living-room-4-floor.png', label: 'Floor' },
+          wall: { mask: '/rooms/livingroom/living-4/living-room-4-wall.png', label: 'Wall' },
         },
       },
       source: 'local',
@@ -344,7 +344,8 @@ const LOCAL_ROOM_CONFIGS = {
           background: '/rooms/livingroom/living-5/living-room-5-original.png',
           surfaces: {
             floor: { mask: '/rooms/livingroom/living-5/living-room-5-floor-bg.png', label: 'Floor' },
-            wall: { mask: '/rooms/livingroom/living-5/living-room-5-wall-bg.png', label: 'Wall' },
+            wall: { mask: '/rooms/livingroom/living-5/living-room-5-wall-right.png', label: 'Wall' },
+            rightwall: { mask: '/rooms/livingroom/living-5/living-room-5-wall-left-bg.png', label: 'Wall' },
           },
         },
         source: 'local',
