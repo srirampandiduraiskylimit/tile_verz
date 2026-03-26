@@ -368,9 +368,9 @@ const LOCAL_ROOM_CONFIGS = {
       source: 'local',
     },
     {
-      id: 'local-bathroom-1',
-      filename: 'Bathroom 1',
-      key: 'local-bathroom-1',
+      id: 'local-bathroom-2',
+      filename: 'Bathroom 2',
+      key: 'local-bathroom-2',
       category: 'bathroom',
       url: '/rooms/bathoom/bathroom-2/bathroom-2-original.jpg',
       roomConfig: {
@@ -428,9 +428,9 @@ const LOCAL_ROOM_CONFIGS = {
       source: 'local',
     },
     {
-      id: 'local-bathroom-2',
-      filename: 'Bathroom 2',
-      key: 'local-bathroom-2',
+      id: 'local-bathroom-6',
+      filename: 'Bathroom 6',
+      key: 'local-bathroom-6',
       category: 'bathroom',
       url: '/rooms/bathoom/bathroom-6/bathroom-original.png',
       roomConfig: {
@@ -491,6 +491,51 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-commercial-3',
+      filename: 'Commercial-3',
+      key: 'local-commercial-3',
+      category: 'commercial',
+      url: '/rooms/commercial/commercial-3/commercial-3-original.png',
+      roomConfig: {
+        background: '/rooms/commercial/commercial-3/commercial-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/commercial/commercial-3/commercial-3-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/commercial/commercial-3/commercial-3-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-commercial-4',
+      filename: 'Commercial-4',
+      key: 'local-commercial-4',
+      category: 'commercial',
+      url: '/rooms/commercial/commercial-4/commercial-4-original.png',
+      roomConfig: {
+        background: '/rooms/commercial/commercial-4/commercial-4-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/commercial/commercial-4/commercial-4-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/commercial/commercial-4/commercial-4-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-commercial-5',
+      filename: 'Commercial-5',
+      key: 'local-commercial-5',
+      category: 'commercial',
+      url: '/rooms/commercial/commercial-5/commercial-5-original.png',
+      roomConfig: {
+        background: '/rooms/commercial/commercial-5/commercial-5-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/commercial/commercial-5/commercial-5-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/commercial/commercial-5/commercial-5-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
   ],
   elevation: [
     {
@@ -517,6 +562,48 @@ const LOCAL_ROOM_CONFIGS = {
         background: '/rooms/elevation/elevation-2/elevation-2-original.png',
         surfaces: {
           wall: { mask: '/rooms/elevation/elevation-2/elevation-2-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-elevation-3',
+      filename: 'Elevation-3',
+      key: 'local-elevation-3',
+      category: 'elevation',
+      url: '/rooms/elevation/elevation-3/elevation-3-original.png',
+      roomConfig: {
+        background: '/rooms/elevation/elevation-3/elevation-3-original.png',
+        surfaces: {
+          wall: { mask: '/rooms/elevation/elevation-3/elevation-3-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-elevation-4',
+      filename: 'Elevation-4',
+      key: 'local-elevation-4',
+      category: 'elevation',
+      url: '/rooms/elevation/elevation-4/elevation-4-original.png',
+      roomConfig: {
+        background: '/rooms/elevation/elevation-4/elevation-4-original.png',
+        surfaces: {
+          wall: { mask: '/rooms/elevation/elevation-4/elevation-4-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-elevation-5',
+      filename: 'Elevation-5',
+      key: 'local-elevation-5',
+      category: 'elevation',
+      url: '/rooms/elevation/elevation-5/elevation-5-original.png',
+      roomConfig: {
+        background: '/rooms/elevation/elevation-5/elevation-5-original.png',
+        surfaces: {
+          wall: { mask: '/rooms/elevation/elevation-5/elevation-5-wall-bg.png', label: 'Wall' },
         },
       },
       source: 'local',
@@ -630,6 +717,51 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-outdoor-3',
+      filename: 'Outdoor-3',
+      key: 'local-outdoor-3',
+      category: 'outdoor',
+      url: '/rooms/outdoor/outdoor-3/outdoor-3-original.png',
+      roomConfig: {
+        background: '/rooms/outdoor/outdoor-3/outdoor-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/outdoor/outdoor-3/outdoor-3-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/outdoor/outdoor-3/outdoor-3-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-outdoor-4',
+      filename: 'Outdoor-4',
+      key: 'local-outdoor-4',
+      category: 'outdoor',
+      url: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+      roomConfig: {
+        background: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-outdoor-5',
+      filename: 'Outdoor-5',
+      key: 'local-outdoor-5',
+      category: 'outdoor',
+      url: '/rooms/outdoor/outdoor-5/outdoor-5-original.png',
+      roomConfig: {
+        background: '/rooms/outdoor/outdoor-5/outdoor-5-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/outdoor/outdoor-5/outdoor-5-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/outdoor/outdoor-5/outdoor-5-wall-bg.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
   ],
   portico: [
     {
@@ -656,6 +788,48 @@ const LOCAL_ROOM_CONFIGS = {
         background: '/rooms/portico/portico-2/portico-2-original.png',
         surfaces: {
           floor: { mask: '/rooms/portico/portico-2/portico-2-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-3',
+      filename: 'Portico-3',
+      key: 'local-portico-3',
+      category: 'portico',
+      url: '/rooms/portico/portico-3/portico-3-original.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-3/portico-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-3/portico-3-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-4',
+      filename: 'Portico-4',
+      key: 'local-portico-4',
+      category: 'portico',
+      url: '/rooms/portico/portico-4/portico-4-original.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-4/portico-4-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-4/portico-4-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-5',
+      filename: 'Portico-5',
+      key: 'local-portico-5',
+      category: 'portico',
+      url: '/rooms/portico/portico-5/portico-5-original.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-5/portico-5-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-5/portico-5-floor-bg.png', label: 'Floor' },
         },
       },
       source: 'local',
