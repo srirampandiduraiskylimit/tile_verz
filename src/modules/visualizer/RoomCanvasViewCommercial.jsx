@@ -868,6 +868,54 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-staircase-3',
+      filename: 'Staircase-3',
+      key: 'local-staircase-3',
+      category: 'staircase',
+      url: '/rooms/staircase/staircase-3/steps-3-original.png',
+      roomConfig: {
+        background: '/rooms/staircase/staircase-3/steps-3-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/staircase/staircase-3/steps-3-floor-bg.png', label: 'Floor' },
+          steps: { mask: '/rooms/staircase/staircase-3/steps-3-step-bg.png', label: 'Steps' },
+          riser: { mask: '/rooms/staircase/staircase-3/steps-3-riser-bg.png', label: 'Riser' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-staircase-4',
+      filename: 'Staircase-4',
+      key: 'local-staircase-4',
+      category: 'staircase',
+      url: '/rooms/staircase/staircase-4/steps-4-original.png',
+      roomConfig: {
+        background: '/rooms/staircase/staircase-4/steps-4-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/staircase/staircase-4/steps-4-floor-bg.png', label: 'Floor' },
+          steps: { mask: '/rooms/staircase/staircase-4/steps-4-step-bg.png', label: 'Steps' },
+          riser: { mask: '/rooms/staircase/staircase-4/steps-4-rise-bg.png', label: 'Riser' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-staircase-5',
+      filename: 'Staircase-5',
+      key: 'local-staircase-5',
+      category: 'staircase',
+      url: '/rooms/staircase/staircase-5/steps-5-original.png',
+      roomConfig: {
+        background: '/rooms/staircase/staircase-5/steps-5-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/staircase/staircase-5/steps-5-floor-bg.png', label: 'Floor' },
+          steps: { mask: '/rooms/staircase/staircase-5/steps-5-step-bg.png', label: 'Steps' },
+          riser: { mask: '/rooms/staircase/staircase-5/steps-5-rise-bg.png', label: 'Riser' },
+        },
+      },
+      source: 'local',
+    },
   ],
 };
 
