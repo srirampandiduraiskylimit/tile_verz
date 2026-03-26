@@ -314,7 +314,7 @@ const LOCAL_ROOM_CONFIGS = {
         background: '/rooms/livingroom/living-3/living-room-3-original.png',
         surfaces: {
           floor: { mask: '/rooms/livingroom/living-3/living-room-3-wall.png', label: 'Floor' },
-          wall: { mask: '/rooms/livingroom/living-3/living-room-3-floor.png', label: 'Wall' },
+          wall: { mask: '/rooms/livingroom/living-3/living-room-3-floor-bg.png', label: 'Wall' },
         },
       },
       source: 'local',
