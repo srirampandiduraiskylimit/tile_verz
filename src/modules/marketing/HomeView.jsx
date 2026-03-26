@@ -96,7 +96,7 @@ const HomeView = () => {
                     <Link to="/demo" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Visualizer</Link>
                     <Link to="/contact" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Contact</Link>
                     <Link to="/login" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem' }}>Login</Link>
-                    <Link to="/signup" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', padding: '11px 24px', borderRadius: '10px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem', letterSpacing: '0.02em', boxShadow: '0 4px 14px rgba(185,28,28,0.35)' }}>
+                        <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', padding: '11px 24px', borderRadius: '10px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem', letterSpacing: '0.02em', boxShadow: '0 4px 14px rgba(185,28,28,0.35)' }}>
                         Get Started
                     </Link>
                 </div>
@@ -176,7 +176,7 @@ const HomeView = () => {
                         transition={{ delay: 0.28 }}
                         style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}
                     >
-                        <Link to="/visualizer" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '16px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: '10px', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(185,28,28,0.35)' }}>
+                        <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '16px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: '10px', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(185,28,28,0.35)' }}>
                             Try Visualizer <ArrowRight size={20} strokeWidth={2.5} />
                         </Link>
                         <Link to="/contact" style={{ background: '#fff', color: '#0f172a', padding: '16px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', border: '2px solid #e2e8f0', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
@@ -221,7 +221,7 @@ const HomeView = () => {
                 </p>
                 <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
                     <Link to="/contact" style={{ padding: '14px 28px', borderRadius: '12px', border: '2px solid #e2e8f0', color: '#0f172a', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Book a Demo</Link>
-                    <Link to="/signup" style={{ padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem', boxShadow: '0 4px 14px rgba(185,28,28,0.3)' }}>Try it for Free</Link>
+                    <Link to="/room-canvas" style={{ padding: '14px 28px', borderRadius: '12px', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem', boxShadow: '0 4px 14px rgba(185,28,28,0.3)' }}>Try it for Free</Link>
                 </div>
             </section>
 
@@ -341,7 +341,7 @@ const HomeView = () => {
                         Bring Your Space to Life in 3 Minutes
                     </h2>
                     <p style={{ color: 'rgba(255,255,255,0.75)', marginBottom: '28px', fontSize: '1.05rem', maxWidth: '520px', margin: '0 auto 28px' }}>Floors, walls, cabinets — visualize exactly what you imagine.</p>
-                    <Link to="/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '14px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', boxShadow: '0 8px 24px rgba(185,28,28,0.4)' }}>
+                    <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '14px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', boxShadow: '0 8px 24px rgba(185,28,28,0.4)' }}>
                         Try it Free <ArrowRight size={18} strokeWidth={2.5} />
                     </Link>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '24px', textAlign: 'center', marginTop: '48px', paddingTop: '40px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
@@ -367,7 +367,7 @@ const HomeView = () => {
                         <p style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', marginBottom: '12px', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Free trial</p>
                         <h2 style={{ fontSize: 'clamp(1.6rem, 3vw, 2rem)', fontWeight: 900, marginBottom: '16px', color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>Ready to Transform Your Space?</h2>
                         <p style={{ color: '#64748b', marginBottom: '28px', lineHeight: 1.65, fontSize: '1.05rem' }}>Improve sales and satisfaction with realistic 2D and 3D visualization. Start your free trial today.</p>
-                        <Link to="/signup" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '16px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 6px 20px rgba(185,28,28,0.35)' }}>
+                        <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '16px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '1rem', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 6px 20px rgba(185,28,28,0.35)' }}>
                             Get Started <ArrowRight size={20} strokeWidth={2.5} />
                         </Link>
                     </div>
@@ -453,7 +453,7 @@ const HomeView = () => {
             <section style={{ padding: '72px 7%', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                 <h2 style={{ fontSize: 'clamp(1.5rem, 3vw, 1.85rem)', fontWeight: 900, marginBottom: '20px', color: '#fff', letterSpacing: '-0.02em', lineHeight: 1.3, position: 'relative', zIndex: 1 }}>Ready to Upgrade Your Wall &amp; Flooring Experience?</h2>
                 <p style={{ color: 'rgba(255,255,255,0.9)', marginBottom: '28px', fontSize: '1.05rem', maxWidth: '520px', margin: '0 auto 28px', position: 'relative', zIndex: 1 }}>Join thousands of retailers and designers. Start free today.</p>
-                <Link to="/signup" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', background: '#fff', color: '#b91c1c', padding: '16px 36px', borderRadius: '12px', textDecoration: 'none', fontWeight: 900, fontSize: '1rem', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(0,0,0,0.2)', position: 'relative', zIndex: 1 }}>
+                <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '10px', background: '#fff', color: '#b91c1c', padding: '16px 36px', borderRadius: '12px', textDecoration: 'none', fontWeight: 900, fontSize: '1rem', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(0,0,0,0.2)', position: 'relative', zIndex: 1 }}>
                     Get Started <ArrowRight size={20} strokeWidth={2.5} />
                 </Link>
             </section>
@@ -481,7 +481,7 @@ const HomeView = () => {
                     <div>
                         <h4 style={{ color: '#f8fafc', fontSize: '0.85rem', fontWeight: 900, marginBottom: '14px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Resources</h4>
                         <Link to="/login" style={{ display: 'block', color: 'rgba(248,250,252,0.75)', fontSize: '0.9rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Login</Link>
-                        <Link to="/signup" style={{ display: 'block', color: '#fca5a5', fontSize: '0.9rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
+                        <Link to="/room-canvas" style={{ display: 'block', color: '#fca5a5', fontSize: '0.9rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
                     </div>
                 </div>
                 <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '28px', textAlign: 'center', fontSize: '0.85rem', color: 'rgba(248,250,252,0.6)', fontWeight: 700 }}>

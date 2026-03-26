@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { toastError } from '../utils/toast';
+import { toast, toastError } from '../utils/toast';
 import { clearAllAuthStorage, isAuthSuperseded } from '../utils/authSession';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000';
@@ -35,6 +35,17 @@ api.interceptors.response.use(
   (error) => {
     const status = error.response?.status;
     if (status === 401) {
+      const msg = String(error.response?.data?.error || '');
+      if (msg.toLowerCase().includes('session expired due to another login')) {
+        // Avoid duplicate toasts during redirect loops.
+        try {
+          const key = 'tv_toast_session_superseded';
+          if (!sessionStorage.getItem(key)) {
+            sessionStorage.setItem(key, '1');
+            toastError('You were logged out because this account signed in on another browser/tab.');
+          }
+        } catch (_) {}
+      }
       clearAllAuthStorage();
       window.location.href = '/login';
     }
@@ -78,14 +89,16 @@ export const authApi = {
   // Super Admin only
   createUser: (data) => api.post('/auth/users', data).then(res => res.data),
   listUsers: () => api.get('/auth/users').then(res => res.data),
+  updateUser: (id, data) => api.patch(`/auth/users/${id}`, data).then(res => res.data),
   updateUserStatus: (id, isActive) => api.patch(`/auth/users/${id}/status`, { isActive }).then(res => res.data),
   deleteUser: (id) => api.delete(`/auth/users/${id}`).then(res => res.data),
+  resetUserPassword: (id) => api.post(`/auth/users/${id}/reset-password`).then(res => res.data),
 };
 
 // Contact form (rate-limited on backend; no token for submit; list requires auth)
 export const contactApi = {
   submit: (data) => api.post('/contact', data).then(res => res.data),
-  list: () => api.get('/contact').then(res => res.data),
+  list: (params = {}) => api.get('/contact/submissions', { params }).then(res => res.data),
 };
 
 // Room images: list and upload to AWS S3 (no local storage). List returns [{ filename, key, url, canDelete?, uploadedBy? }].

@@ -12,6 +12,7 @@ import {
   isAuthSuperseded,
   subscribeRemoteAuthStorage,
 } from "./utils/authSession";
+import { toastError } from "./utils/toast";
 
 const LoginView = lazy(() => import("./modules/auth/LoginView"));
 const DashboardView = lazy(() => import("./modules/dashboard/DashboardView"));
@@ -55,7 +56,19 @@ function App() {
       }
       if (syncTabAuthSessionWithStorage()) {
         dispatch(supersededByRemoteLogin());
-        toast.info("You were signed out because this account signed in on another tab or device.");
+        // Avoid showing this toast when the user pressed Logout in another tab.
+        try {
+          const stamp = Number(localStorage.getItem('tv_manual_logout_at') || '0');
+          const within = stamp && Date.now() - stamp < 60000;
+          if (within) localStorage.removeItem('tv_manual_logout_at');
+          if (!within) {
+            toastError(
+              "You were signed out because this account signed in on another tab or device."
+            );
+          }
+        } catch (_) {
+          toastError("You were signed out because this account signed in on another tab or device.");
+        }
         window.location.href = "/login";
       }
     };

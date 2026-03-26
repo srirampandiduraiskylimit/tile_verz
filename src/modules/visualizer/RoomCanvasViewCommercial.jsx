@@ -804,9 +804,9 @@ const RoomCanvasViewCommercial = () => {
   const [uploadTileName, setUploadTileName] = useState('');
   const [uploadTileSurfaceType, setUploadTileSurfaceType] = useState('wall');
   const [uploadTileFile, setUploadTileFile] = useState(null);
-  const [uploadTileSizeKey, setUploadTileSizeKey] = useState((TILE_SIZE_OPTIONS.find((s) => s.width === 300 && s.height === 450)?.label) || '');
   const [uploadTileCustomWidth, setUploadTileCustomWidth] = useState(300);
   const [uploadTileCustomHeight, setUploadTileCustomHeight] = useState(450);
+  const [uploadTileSizeKey, setUploadTileSizeKey] = useState('300 × 450 mm');
   const [uploadingTile, setUploadingTile] = useState(false);
 
   const [savingExport, setSavingExport] = useState(false);
@@ -1020,6 +1020,7 @@ const RoomCanvasViewCommercial = () => {
       formData.append('width', String(width));
       formData.append('height', String(height));
       formData.append('unit', 'mm');
+      // Default tile size for user uploads (configurable via dropdown)
       await uploadVisualizerTile(formData);
       toastSuccess('Tile uploaded');
       setUploadTileFile(null);
@@ -1028,6 +1029,7 @@ const RoomCanvasViewCommercial = () => {
       setUploadTileCustomWidth(300);
       setUploadTileCustomHeight(450);
       if (uploadTileFileInputRef.current) uploadTileFileInputRef.current.value = '';
+      setUploadTileSizeKey('300 × 450 mm');
       await refreshTiles();
     } catch (err) {
       const status = err?.response?.status;
@@ -1040,7 +1042,7 @@ const RoomCanvasViewCommercial = () => {
     } finally {
       setUploadingTile(false);
     }
-  }, [canUploadTiles, isGuest, refreshTiles, uploadTileCustomHeight, uploadTileCustomWidth, uploadTileFile, uploadTileName, uploadTileSizeKey, uploadTileSurfaceType]);
+  }, [canUploadTiles, isGuest, refreshTiles, uploadTileFile, uploadTileName, uploadTileSurfaceType]);
 
   const handleDeleteTile = useCallback(async (tile) => {
     if (isGuest) return;
@@ -2084,6 +2086,17 @@ const RoomCanvasViewCommercial = () => {
                         <option value="wall">Wall</option>
                         <option value="floor">Floor</option>
                         <option value="both">Both</option>
+                      </select>
+                      <select
+                        value={uploadTileSizeKey}
+                        onChange={(e) => setUploadTileSizeKey(e.target.value)}
+                        style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
+                        disabled={uploadingTile}
+                      >
+                        <option value="300 × 450 mm">300 × 450 mm</option>
+                        <option value="300 × 600 mm">300 × 600 mm</option>
+                        <option value="600 × 600 mm">600 × 600 mm</option>
+                        <option value="600 × 1200 mm">600 × 1200 mm</option>
                       </select>
                       <button
                         type="button"

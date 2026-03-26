@@ -12,6 +12,7 @@ export const TILE_SIZE_OPTIONS = [
   { width: 200, height: 400, label: '200 × 400 mm' },
   { width: 250, height: 250, label: '250 × 250 mm' },
   { width: 300, height: 300, label: '300 × 300 mm' },
+  { width: 300, height: 450, label: '300 × 450 mm' },
   { width: 300, height: 600, label: '300 × 600 mm' },
   { width: 300, height: 900, label: '300 × 900 mm' },
   { width: 400, height: 400, label: '400 × 400 mm' },

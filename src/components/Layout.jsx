@@ -45,6 +45,10 @@ const Layout = () => {
     }, [isGuest, guestSessionExpiry]);
 
     const handleLogout = () => {
+        // Mark manual logout so other tabs don't show the "signed in elsewhere" toast.
+        try {
+            localStorage.setItem('tv_manual_logout_at', String(Date.now()));
+        } catch (_) {}
         dispatch(logoutAction());
         contextLogout();
         toastSuccess(`Signed out. See you soon, ${user?.name || 'User'}!`);
@@ -59,9 +63,12 @@ const Layout = () => {
 
     const navItems = useMemo(() => {
         const items = [
-            { path: '/dashboard', icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
+            // Normal users don't need dashboard; keep Room Canvas only.
             { path: '/room-canvas', icon: <ImagePlus size={20} />, label: 'Room Canvas' },
         ];
+        if (isAdminOrSuper) {
+            items.unshift({ path: '/dashboard', icon: <LayoutDashboard size={20} />, label: 'Dashboard' });
+        }
         // Visualizer: only super admin sees this sidebar option; admin does not.
         if (isSuperAdmin) {
             items.splice(1, 0, { path: '/visualizer', icon: <Box size={20} />, label: 'Visualizer' });
@@ -76,7 +83,7 @@ const Layout = () => {
     return (
         <div className={`app-container ${isCollapsed ? 'collapsed' : ''}`}>
             <div className="app-bg" aria-hidden="true" />
-            {isAdminOrSuper && (
+            {user && (
                 <aside className="sidebar">
                     <div className="sidebar-header">
                         {!isCollapsed && (

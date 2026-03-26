@@ -14,10 +14,10 @@ import {
     deleteVisualizerTile,
     updateVisualizerTile,
 } from '../../services/api';
-import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen } from 'lucide-react';
+import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
-function summarizeTileVisibility(tile) {
+function summarizeTileVisibility(tile, userLabelById) {
     const modeRaw = tile?.visibilityMode ?? tile?.visibility_mode ?? null;
     const key = String(tile?.key || '');
     const inferred = key.startsWith('tiles-default/') ? 'default' : null;
@@ -25,7 +25,11 @@ function summarizeTileVisibility(tile) {
     const raw = tile?.assignedUserIds ?? tile?.assigned_user_ids;
     const ids = Array.isArray(raw) ? raw : [];
     if (mode === 'particular' || mode === 'restricted') {
-        return ids.length ? `Particular (assigned)` : 'Particular (not returned by API)';
+        if (!ids.length) return 'Particular';
+        const labels = ids
+            .map((id) => userLabelById?.get?.(String(id)) || String(id))
+            .filter(Boolean);
+        return labels.length ? `Particular — ${labels.join(', ')}` : 'Particular';
     }
     return 'Default';
 }
@@ -60,6 +64,14 @@ export default function AdminView() {
     const [createLoading, setCreateLoading] = useState(false);
     const [createError, setCreateError] = useState(null);
 
+    const [editModalOpen, setEditModalOpen] = useState(false);
+    const [editLoading, setEditLoading] = useState(false);
+    const [editError, setEditError] = useState(null);
+    const [resetPasswordLoading, setResetPasswordLoading] = useState(false);
+    const [editTarget, setEditTarget] = useState(null);
+    const [editForm, setEditForm] = useState({ name: '', email: '', password: '', role: 'user' });
+    const [editPasswordVisible, setEditPasswordVisible] = useState(false);
+
     const [contacts, setContacts] = useState([]);
     const [contactsLoading, setContactsLoading] = useState(false);
     const [contactFilter, setContactFilter] = useState('');
@@ -71,7 +83,7 @@ export default function AdminView() {
     const [assetUploading, setAssetUploading] = useState(false);
     const [tileAssets, setTileAssets] = useState([]);
     const [tileForm, setTileForm] = useState({
-        name: '', category: 'general', surfaceType: 'floor', sizeKey: (TILE_SIZE_OPTIONS[0] && TILE_SIZE_OPTIONS[0].label) || '600 × 600 mm', unit: 'mm', customWidth: 600, customHeight: 600,
+        name: '', category: 'general', surfaceType: 'floor', sizeKey: '300 × 450 mm', unit: 'mm', customWidth: 300, customHeight: 450,
     });
     /** Super-admin upload: everyone vs selected admin/user accounts only */
     const [tileVisibilityMode, setTileVisibilityMode] = useState('default');
@@ -163,6 +175,17 @@ export default function AdminView() {
         [users]
     );
 
+    const userLabelById = useMemo(() => {
+        const m = new Map();
+        (users || []).forEach((u) => {
+            const id = String(u._id || u.id || '');
+            if (!id) return;
+            const label = u.name ? `${u.name} (${u.email})` : (u.email || id);
+            m.set(id, label);
+        });
+        return m;
+    }, [users]);
+
     useEffect(() => { if (activeModule === 'contact') loadContacts(); }, [activeModule, loadContacts]);
     useEffect(() => { if (activeModule === 'assets') loadAssetConfig(assetCategory); }, [activeModule, assetCategory, loadAssetConfig]);
 
@@ -252,6 +275,74 @@ export default function AdminView() {
             toastError(err, 'Failed to delete user');
         } finally {
             setActioningId(null);
+        }
+    };
+
+    const openEditUser = (u) => {
+        setEditError(null);
+        setEditTarget(u);
+        setEditForm({
+            name: u?.name || '',
+            email: u?.email || '',
+            password: '',
+            role: u?.role || 'user',
+        });
+        setEditPasswordVisible(false);
+        setEditModalOpen(true);
+    };
+
+    const handleResetPassword = async () => {
+        if (!editTarget?._id) return;
+        setResetPasswordLoading(true);
+        setEditError(null);
+        try {
+            const result = await authApi.resetUserPassword(editTarget._id);
+            const tempPassword = result?.tempPassword;
+            if (!tempPassword) {
+                throw new Error('Temporary password missing from response');
+            }
+            setEditForm((f) => ({ ...f, password: tempPassword }));
+            setEditPasswordVisible(true);
+            toastSuccess('Temporary password generated');
+        } catch (err) {
+            const msg = err.response?.data?.error || 'Failed to reset password';
+            setEditError(msg);
+            toastError(err, 'Failed to reset password');
+        } finally {
+            setResetPasswordLoading(false);
+        }
+    };
+
+    const handleEditUser = async (e) => {
+        e.preventDefault();
+        if (!editTarget?._id) return;
+        setEditLoading(true);
+        setEditError(null);
+        try {
+            const payload = {
+                name: String(editForm.name || '').trim(),
+                email: String(editForm.email || '').trim(),
+                role: editForm.role,
+                ...(editForm.password ? { password: editForm.password } : {}),
+            };
+            const result = await authApi.updateUser(editTarget._id, payload);
+            const updated = result?.user || null;
+            if (updated?._id) {
+                setUsers((prev) => prev.map((u) => (u._id === updated._id ? { ...u, ...updated } : u)));
+            } else {
+                // Fallback: reload users if backend returns a different shape
+                loadUsers();
+            }
+            setEditModalOpen(false);
+            setEditTarget(null);
+            setEditForm({ name: '', email: '', password: '', role: 'user' });
+            setEditPasswordVisible(false);
+            toastSuccess('User updated');
+        } catch (err) {
+            setEditError(err.response?.data?.error || 'Failed to update user');
+            toastError(err, 'Failed to update user');
+        } finally {
+            setEditLoading(false);
         }
     };
 
@@ -628,6 +719,17 @@ export default function AdminView() {
                                             <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
                                             <td>
                                                 <div className="admin-actions">
+                                                    {isSuperAdmin && (
+                                                        <button
+                                                            type="button"
+                                                            title="Edit"
+                                                            onClick={() => openEditUser(u)}
+                                                            disabled={actioningId === u._id}
+                                                            className="btn-icon"
+                                                        >
+                                                            <Edit3 size={16} />
+                                                        </button>
+                                                    )}
                                                     <button
                                                         type="button"
                                                         title={u.isActive ? 'Deactivate' : 'Activate'}
@@ -808,7 +910,7 @@ export default function AdminView() {
                                         <td>{tile.name}</td>
                                         <td>{tile.category}</td>
                                         <td>{tile.surfaceType}</td>
-                                        <td style={{ fontSize: '0.8125rem', color: '#475569', maxWidth: 200 }}>{summarizeTileVisibility(tile)}</td>
+                                        <td style={{ fontSize: '0.8125rem', color: '#475569', maxWidth: 240 }}>{summarizeTileVisibility(tile, userLabelById)}</td>
                                         <td>
                                             <button type="button" onClick={() => setTilePreviewTile(tile)} className="admin-tile-thumb-btn" title="Click to preview">
                                                 <img src={tile.url} alt={tile._id || tile.name} className="admin-tile-thumb-img" />
@@ -933,6 +1035,90 @@ export default function AdminView() {
                                 </button>
                                 <button type="submit" disabled={createLoading}>
                                     {createLoading ? <Loader2 size={18} className="spin" /> : 'Create'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {editModalOpen && (
+                <div className="admin-modal-overlay" onClick={() => !editLoading && setEditModalOpen(false)}>
+                    <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
+                        <h3>Edit User</h3>
+                        <form onSubmit={handleEditUser}>
+                            <div className="admin-form-group">
+                                <label>Name</label>
+                                <input
+                                    type="text"
+                                    value={editForm.name}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))}
+                                    placeholder="Full name"
+                                    required
+                                    autoFocus
+                                />
+                            </div>
+                            <div className="admin-form-group">
+                                <label>Email</label>
+                                <input
+                                    type="email"
+                                    value={editForm.email}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
+                                    placeholder="email@example.com"
+                                    required
+                                />
+                            </div>
+                            <div className="admin-form-group">
+                                <label>Password</label>
+                                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                                    <input
+                                        type={editPasswordVisible ? 'text' : 'password'}
+                                        value={editForm.password}
+                                        onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
+                                        placeholder="Password"
+                                        minLength={6}
+                                        style={{ flex: 1 }}
+                                    />
+                                    <button
+                                        type="button"
+                                        className="btn-icon"
+                                        title={editPasswordVisible ? 'Hide password' : 'Show password'}
+                                        onClick={() => setEditPasswordVisible((v) => !v)}
+                                        disabled={editLoading}
+                                    >
+                                        {editPasswordVisible ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+                                    <button
+                                        type="button"
+                                        className="btn-icon"
+                                        onClick={handleResetPassword}
+                                        disabled={resetPasswordLoading || editLoading}
+                                        title="Generate temporary password"
+                                        style={{ border: '1px solid #e2e8f0', background: '#fff', color: '#0f172a', padding: '0.45rem 0.8rem' }}
+                                    >
+                                        {resetPasswordLoading ? 'Resetting…' : 'Reset Password'}
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="admin-form-group">
+                                <label>Role</label>
+                                <select
+                                    value={editForm.role}
+                                    onChange={(e) => setEditForm((f) => ({ ...f, role: e.target.value }))}
+                                >
+                                    <option value="user">User</option>
+                                    <option value="admin">Admin</option>
+                                </select>
+                            </div>
+                            {editError && <p className="admin-error">{editError}</p>}
+                            <div className="admin-modal-actions">
+                                <button type="button" onClick={() => setEditModalOpen(false)} disabled={editLoading}>
+                                    Cancel
+                                </button>
+                                <button type="submit" disabled={editLoading}>
+                                    {editLoading ? <Loader2 size={18} className="spin" /> : 'Save'}
                                 </button>
                             </div>
                         </form>

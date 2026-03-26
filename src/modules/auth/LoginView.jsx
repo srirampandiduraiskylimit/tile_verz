@@ -226,32 +226,7 @@ const LoginView = () => {
                         >
                             <LogIn size={18} /> {isLoading ? 'Logging in...' : 'Login'}
                         </button>
-                        {guestAlreadyUsed?.() ? (
-                            <p style={{ margin: 0, padding: '12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b', fontSize: '0.875rem' }}>
-                                Guest access was already used. Sign up or log in for full access.
-                            </p>
-                        ) : isGuestCooldown?.() ? (
-                            <p style={{ margin: 0, padding: '12px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', color: '#991b1b', fontSize: '0.875rem' }}>
-                                Guest access on cooldown. Sign up or log in for full access.
-                            </p>
-                        ) : (
-                            <button
-                                onClick={() => handleLogin('guest')}
-                                type="button"
-                                style={{
-                                    padding: '12px',
-                                    background: 'transparent',
-                                    color: '#64748b',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '8px',
-                                    fontWeight: '600',
-                                    cursor: 'pointer',
-                                    fontSize: '0.95rem',
-                                }}
-                            >
-                                Continue as Guest
-                            </button>
-                        )}
+                        {/* Guest flow disabled: hide "Continue as Guest" */}
                     </div>
 
                     <p style={{ marginTop: '24px', textAlign: 'center', fontSize: '0.85rem', color: '#64748b' }}>
