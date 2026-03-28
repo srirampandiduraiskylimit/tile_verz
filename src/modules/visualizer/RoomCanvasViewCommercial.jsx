@@ -28,7 +28,7 @@ import { filterVisualizerTilesForUser } from '../../utils/tileVisibility';
 // Tile counts derive from ROOM_CALIBRATION_FT (18′×10′) and each tile’s real size (mm or ft).
 const INITIAL_SETTINGS = {
   layout: 'straight',
-  groutSize: 3,
+  groutSize: 0,
   groutColor: '#6b6b6b',
   rotationDeg: 0,
   solidColor: null,

@@ -155,19 +155,19 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
 
     // Persist settings per mesh type
     const [persistedSettings, setPersistedSettings] = useState({
-        floor: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-        wall: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-        sofa: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-        curtain: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } }
+        floor: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+        wall: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+        sofa: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+        curtain: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } }
     });
 
     // Reset settings when model changes
     useEffect(() => {
         setPersistedSettings({
-            floor: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-            wall: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-            sofa: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } },
-            curtain: { designs: [], settings: { layout: 'straight', groutSize: 2, groutColor: '#808080', solidColor: null } }
+            floor: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+            wall: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+            sofa: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } },
+            curtain: { designs: [], settings: { layout: 'straight', groutSize: 0, groutColor: '#808080', solidColor: null } }
         });
         setDebugInfo(null);
         setFloorArea(null);
