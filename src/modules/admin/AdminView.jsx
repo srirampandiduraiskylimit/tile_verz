@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAppSelector } from '../../store/hooks';
 import {
     getAppSettings,
@@ -92,6 +92,9 @@ export default function AdminView() {
     const [selectedTilePreviewUrl, setSelectedTilePreviewUrl] = useState(null);
     const [lastUploadedTileUrl, setLastUploadedTileUrl] = useState(null);
     const [tilePreviewTile, setTilePreviewTile] = useState(null);
+    const [tileDropActive, setTileDropActive] = useState(false);
+    const tileFileInputRef = useRef(null);
+    const tileDropzoneRef = useRef(null);
 
     useEffect(() => {
         if (!selectedTilePreviewUrl) return;
@@ -408,10 +411,65 @@ export default function AdminView() {
         const file = e.target.files?.[0];
         e.target.value = '';
         if (!file) return;
+        if (!file.type?.startsWith('image/')) {
+            toastError(null, 'Please select an image file.');
+            return;
+        }
         if (selectedTilePreviewUrl) URL.revokeObjectURL(selectedTilePreviewUrl);
+        setLastUploadedTileUrl(null);
         setSelectedTileFile(file);
         setSelectedTilePreviewUrl(URL.createObjectURL(file));
     };
+    const focusTileDropzone = useCallback(() => {
+        const el = tileDropzoneRef.current;
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        requestAnimationFrame(() => el.focus?.());
+    }, []);
+    const handleSetTileFile = useCallback((file) => {
+        if (!file) return;
+        if (!file.type?.startsWith('image/')) {
+            toastError(null, 'Please use an image file.');
+            return;
+        }
+        if (selectedTilePreviewUrl) URL.revokeObjectURL(selectedTilePreviewUrl);
+        setLastUploadedTileUrl(null);
+        setSelectedTileFile(file);
+        setSelectedTilePreviewUrl(URL.createObjectURL(file));
+    }, [selectedTilePreviewUrl]);
+    const handleTileDrop = useCallback((e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setTileDropActive(false);
+        const file = e.dataTransfer?.files?.[0];
+        if (!file) return;
+        handleSetTileFile(file);
+    }, [handleSetTileFile]);
+    const handleTilePaste = useCallback((e) => {
+        const items = Array.from(e.clipboardData?.items || []);
+        const imageItem = items.find((it) => it.kind === 'file' && String(it.type || '').startsWith('image/'));
+        if (!imageItem) return;
+        const file = imageItem.getAsFile();
+        if (!file) return;
+        e.preventDefault();
+        handleSetTileFile(file);
+        focusTileDropzone();
+    }, [handleSetTileFile, focusTileDropzone]);
+    useEffect(() => {
+        if (activeModule !== 'assets') return;
+        const onPaste = (e) => {
+            const items = Array.from(e.clipboardData?.items || []);
+            const imageItem = items.find((it) => it.kind === 'file' && String(it.type || '').startsWith('image/'));
+            if (!imageItem) return;
+            const file = imageItem.getAsFile();
+            if (!file) return;
+            e.preventDefault();
+            handleSetTileFile(file);
+            focusTileDropzone();
+        };
+        window.addEventListener('paste', onPaste, true);
+        return () => window.removeEventListener('paste', onPaste, true);
+    }, [activeModule, handleSetTileFile, focusTileDropzone]);
     const handleClearTilePreview = () => {
         if (selectedTilePreviewUrl) URL.revokeObjectURL(selectedTilePreviewUrl);
         setSelectedTileFile(null);
@@ -804,10 +862,68 @@ export default function AdminView() {
                         </div>
                     ) : null}
                     <div className="admin-tile-form">
-                        <label className="admin-btn-upload">
-                            Select tile image
-                            <input type="file" accept="image/*" onChange={handleSelectTileFile} style={{ display: 'none' }} />
-                        </label>
+                        <div
+                            ref={tileDropzoneRef}
+                            role="button"
+                            tabIndex={0}
+                            onClick={() => tileFileInputRef.current?.click?.()}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') tileFileInputRef.current?.click?.();
+                            }}
+                            onDragOver={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setTileDropActive(true);
+                            }}
+                            onDragEnter={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setTileDropActive(true);
+                            }}
+                            onDragLeave={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setTileDropActive(false);
+                            }}
+                            onDrop={handleTileDrop}
+                            onPaste={handleTilePaste}
+                            style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 6,
+                                alignItems: 'flex-start',
+                                justifyContent: 'center',
+                                padding: '12px 14px',
+                                borderRadius: 10,
+                                border: `2px dashed ${tileDropActive ? '#dc2626' : '#e2e8f0'}`,
+                                background: tileDropActive ? '#fff1f2' : '#f8fafc',
+                                color: '#0f172a',
+                                cursor: 'pointer',
+                                userSelect: 'none',
+                                gridColumn: '1 / -1',
+                                outline: 'none',
+                            }}
+                            title="Click to select, drag & drop, or paste an image"
+                        >
+                            <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>
+                                Tile image
+                            </div>
+                            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                                Click to select • Drag & drop • Paste (Ctrl+V)
+                            </div>
+                            {selectedTileFile ? (
+                                <div style={{ fontSize: '0.8125rem', color: '#334155' }}>
+                                    Selected: {selectedTileFile.name}
+                                </div>
+                            ) : null}
+                            <input
+                                ref={tileFileInputRef}
+                                type="file"
+                                accept="image/*"
+                                onChange={handleSelectTileFile}
+                                style={{ display: 'none' }}
+                            />
+                        </div>
                         <input type="text" placeholder="Tile name" value={tileForm.name} onChange={(e) => setTileForm((p) => ({ ...p, name: e.target.value }))} className="admin-input" />
                         <input type="text" placeholder="Category" value={tileForm.category} onChange={(e) => setTileForm((p) => ({ ...p, category: e.target.value }))} className="admin-input" />
                         <select value={tileForm.surfaceType} onChange={(e) => setTileForm((p) => ({ ...p, surfaceType: e.target.value }))} className="admin-select">
