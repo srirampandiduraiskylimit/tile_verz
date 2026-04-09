@@ -32,8 +32,8 @@ const INITIAL_SETTINGS = {
   groutColor: '#6b6b6b',
   rotationDeg: 0,
   solidColor: null,
-  rowCount: 0,
-  columnCount: 0,
+  rowCount: 14,
+  columnCount: 14,
   tileSpans: {},
   /** Bathroom/kitchen row walls: 0 = one stack on the wall; >0 repeats that stack upward (capped). */
   wallMaxTileCourses: 0,

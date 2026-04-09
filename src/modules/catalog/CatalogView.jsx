@@ -106,7 +106,7 @@ const CatalogView = () => {
                                     <div style={{ display: 'flex', justifyContent: 'space-between', color: '#64748b', fontSize: '0.875rem' }}>
                                         <span>
                                             {tile.tileSize?.width && tile.tileSize?.height 
-                                                ? `${tile.tileSize.width}x${tile.tileSize.height}mm`
+                                                ? `${tile.tileSize.width}x${tile.tileSize.height}mm (${Math.round(tile.tileSize.width / 10)}x${Math.round(tile.tileSize.height / 10)}cm)`
                                                 : 'N/A'
                                             }
                                         </span>

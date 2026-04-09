@@ -93,10 +93,10 @@ function DesignModal({
     const [groutSize, setGroutSize] = useState(persistedSettings?.groutSize ?? 0);
     const [groutColor, setGroutColor] = useState(persistedSettings?.groutColor || '#808080');
     const [solidColor, setSolidColor] = useState(persistedSettings?.solidColor || null);
-    const [rowCount, setRowCount] = useState(persistedSettings?.rowCount ?? 1);
+    const [rowCount, setRowCount] = useState(persistedSettings?.rowCount ?? (meshType === 'floor' ? 4 : 1));
     const [columnCount, setColumnCount] = useState(persistedSettings?.columnCount ?? 1);
     const [singlePatternMode, setSinglePatternMode] = useState(
-        persistedSettings?.singlePatternMode ?? (persistedSettings?.rowCount === 1 && persistedSettings?.columnCount === 1)
+        persistedSettings?.singlePatternMode ?? (persistedSettings?.rowCount === 1 && persistedSettings?.columnCount === 1 && meshType !== 'floor')
     );
     const [tileSpans, setTileSpans] = useState(persistedSettings?.tileSpans || {});
     const [activeCategory, setActiveCategory] = useState("All");
@@ -510,7 +510,12 @@ function DesignModal({
                                                 <div style={{ padding: "0.5rem" }}>
                                                     <div style={{ fontSize: "0.75rem", fontWeight: "600", color: isSelected ? "#dc2626" : "#0f172a" }}>{opt.name}</div>
                                                     {opt.dimensions && (
-                                                        <div style={{ fontSize: "0.65rem", color: "#64748b", marginTop: "2px" }}>{opt.dimensions.width}x{opt.dimensions.height} ft</div>
+                                                        <div style={{ fontSize: "0.65rem", color: "#64748b", marginTop: "2px" }}>
+                                                            {Math.round(opt.dimensions.width * 304.8)}x{Math.round(opt.dimensions.height * 304.8)} mm
+                                                            <span style={{ marginLeft: '4px', opacity: 0.7 }}>
+                                                                ({Math.round(opt.dimensions.width * 30.48)}x{Math.round(opt.dimensions.height * 30.48)} cm)
+                                                            </span>
+                                                        </div>
                                                     )}
                                                 </div>
                                             </motion.div>

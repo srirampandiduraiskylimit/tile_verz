@@ -98,8 +98,21 @@ export function computeSurfaceRepeats({
   }
 
   // Primary rule: fixed physical room size controls tile count.
-  let x = clamp(physical.width / sizeW, 1, 80);
-  let y = clamp(physical.height / sizeH, 1, 80);
+  let x = physical.width / sizeW;
+  let y = physical.height / sizeH;
+
+  // Enforce minimum 4 rows for floor surfaces as requested.
+  // This ensures at least 4 tiles fit vertically, scaling them down if needed.
+  // We also check for surfaces at the bottom of the room that might be mislabeled floors.
+  const isLikelyFloor = kind === 'floor' || (kind === 'wall' && bounds.maxY > 0.8 && bounds.height < roomHeight * 0.5);
+  if (isLikelyFloor && y < 4) {
+    const scale = 4 / y;
+    y = 4;
+    x *= scale; // Maintain aspect ratio
+  }
+
+  x = clamp(x, 1, 80);
+  y = clamp(y, 1, 80);
 
   // Fallback to bounds-based when physical calibration is unavailable.
   if (!Number.isFinite(x) || !Number.isFinite(y)) {

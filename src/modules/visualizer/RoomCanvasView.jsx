@@ -25,7 +25,7 @@ import SurfaceIndicator from './components/SurfaceIndicator';
 
 // ── Default settings ────────────────────────────────────────────────────────
 
-const INITIAL_SETTINGS = { layout: 'straight', groutSize: 0, groutColor: '#808080' };
+const INITIAL_SETTINGS = { layout: 'straight', groutSize: 0, groutColor: '#808080', rowCount: 4, columnCount: 4 };
 
 const TILE_OPTIONS = [
   { name: "Calacatta Marble", image: "/designs/marble_tile_premium.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
@@ -240,6 +240,8 @@ const RoomCanvasView = () => {
         tileSizeMm,
         layout: settings.layout || 'straight',
         rotationDeg: settings.rotationDeg || 0,
+        rowCount: settings.rowCount ?? 4,
+        columnCount: settings.columnCount ?? 4,
       });
     }
   }, [surfaces]);
