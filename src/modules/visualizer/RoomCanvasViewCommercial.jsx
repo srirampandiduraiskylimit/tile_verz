@@ -1773,7 +1773,19 @@ const RoomCanvasViewCommercial = () => {
 
   const handleDownloadPNG = useCallback(async () => {
     try {
-      await engineRef.current?.downloadPNG('room-design.png', 1);
+      const maxPixels = 4096 * 4096;
+      const size = engineRef.current?.getImageSize?.() || { width: 0, height: 0 };
+      const w = Number(size.width) || 0;
+      const h = Number(size.height) || 0;
+      let scale = 2;
+      if (w > 0 && h > 0) {
+        const pxAtScale2 = w * h * scale * scale;
+        if (pxAtScale2 > maxPixels) {
+          scale = Math.sqrt(maxPixels / (w * h));
+        }
+      }
+      scale = Math.max(1, Math.min(4, Math.round(scale * 100) / 100));
+      await engineRef.current?.downloadPNG('room-design.png', scale);
     } catch (err) {
       console.warn('Download failed:', err);
     }

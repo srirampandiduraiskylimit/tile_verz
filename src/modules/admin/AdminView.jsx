@@ -37,6 +37,7 @@ function summarizeTileVisibility(tile, userLabelById) {
 export default function AdminView() {
     const user = useAppSelector((state) => state.auth.user);
     const isSuperAdmin = user?.role === 'superAdmin';
+    const isAdmin = user?.role === 'admin';
     const [activeModule, setActiveModule] = useState(
         user?.role === 'admin' ? 'users' : 'control'
     ); // 'control' | 'users' | 'assets' | 'contact'
@@ -102,7 +103,7 @@ export default function AdminView() {
     }, [selectedTilePreviewUrl]);
 
     useEffect(() => {
-        if (user?.role === 'admin' && ['control', 'assets'].includes(activeModule)) {
+        if (user?.role === 'admin' && ['control'].includes(activeModule)) {
             setActiveModule('users');
         }
     }, [user?.role, activeModule]);
@@ -582,7 +583,7 @@ export default function AdminView() {
                 >
                     <Users size={18} /> User Module
                 </button>
-                {isSuperAdmin && (
+                {(isSuperAdmin || isAdmin) && (
                     <button
                         type="button"
                         className={activeModule === 'assets' ? 'active' : ''}
@@ -820,34 +821,44 @@ export default function AdminView() {
 
             {activeModule === 'assets' && (
                 <section className="admin-card">
-                    <h2>Room category assets (admin)</h2>
-                    <p className="admin-card__hint">Upload category-based room scenes and default size-based tiles for the room canvas visualizer.</p>
-                    <div className="admin-assets-row">
-                        <select value={assetCategory} onChange={(e) => setAssetCategory(e.target.value)} className="admin-select">
-                            {roomCategories.map((c) => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                        <label className="admin-btn-upload">
-                            {assetUploading ? 'Uploading…' : 'Upload room'}
-                            <input type="file" accept="image/*" onChange={handleRoomAssetUpload} style={{ display: 'none' }} />
-                        </label>
-                        {assetLoading && <span className="admin-loading-text">Refreshing…</span>}
-                    </div>
-                    <div className="admin-rooms-grid">
-                        {categoryRooms.map((room) => (
-                            <div key={room.id || room.key} className="admin-room-card">
-                                <img src={room.url} alt={room.filename} />
-                                <div className="admin-room-card-body">
-                                    <span className="admin-room-filename">{room.filename}</span>
-                                    <button type="button" onClick={() => handleDeleteRoomAsset(room.id)} className="admin-btn-small danger">Delete</button>
-                                </div>
+                    {isSuperAdmin ? (
+                        <>
+                            <h2>Room category assets (admin)</h2>
+                            <p className="admin-card__hint">Upload category-based room scenes and default size-based tiles for the room canvas visualizer.</p>
+                            <div className="admin-assets-row">
+                                <select value={assetCategory} onChange={(e) => setAssetCategory(e.target.value)} className="admin-select">
+                                    {roomCategories.map((c) => <option key={c} value={c}>{c}</option>)}
+                                </select>
+                                <label className="admin-btn-upload">
+                                    {assetUploading ? 'Uploading…' : 'Upload room'}
+                                    <input type="file" accept="image/*" onChange={handleRoomAssetUpload} style={{ display: 'none' }} />
+                                </label>
+                                {assetLoading && <span className="admin-loading-text">Refreshing…</span>}
                             </div>
-                        ))}
-                        {!categoryRooms.length && !assetLoading && <div className="admin-empty-inline">No rooms in selected category.</div>}
-                    </div>
-                    <h3 className="admin-card-h3">Tile library (size-based):</h3>
-                    <p className="admin-card__hint" style={{ marginTop: '-0.25rem', marginBottom: '0.75rem' }}>
-                        Choose who can see uploaded tiles in the room canvas: <strong>Default</strong> (all admins and users) or <strong>Particular</strong> (only selected users).
-                    </p>
+                            <div className="admin-rooms-grid">
+                                {categoryRooms.map((room) => (
+                                    <div key={room.id || room.key} className="admin-room-card">
+                                        <img src={room.url} alt={room.filename} />
+                                        <div className="admin-room-card-body">
+                                            <span className="admin-room-filename">{room.filename}</span>
+                                            <button type="button" onClick={() => handleDeleteRoomAsset(room.id)} className="admin-btn-small danger">Delete</button>
+                                        </div>
+                                    </div>
+                                ))}
+                                {!categoryRooms.length && !assetLoading && <div className="admin-empty-inline">No rooms in selected category.</div>}
+                            </div>
+                            <h3 className="admin-card-h3">Tile library (size-based):</h3>
+                            <p className="admin-card__hint" style={{ marginTop: '-0.25rem', marginBottom: '0.75rem' }}>
+                                Choose who can see uploaded tiles in the room canvas: <strong>Default</strong> (all admins and users) or <strong>Particular</strong> (only selected users).
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <h2>Tile library (admin)</h2>
+                            <p className="admin-card__hint">Admins can manage (enable/disable/delete) tiles.</p>
+                            {assetLoading && <div className="admin-loading"><Loader2 size={24} className="spin" /> Loading…</div>}
+                        </>
+                    )}
                     {selectedTilePreviewUrl ? (
                         <div className="admin-tile-preview">
                             <span className="admin-tile-preview-label">Preview — confirm then click Upload</span>
@@ -861,7 +872,8 @@ export default function AdminView() {
                             <button type="button" onClick={() => setLastUploadedTileUrl(null)} className="admin-btn-small">Clear</button>
                         </div>
                     ) : null}
-                    <div className="admin-tile-form">
+                    {isSuperAdmin && (
+                        <div className="admin-tile-form">
                         <div
                             ref={tileDropzoneRef}
                             role="button"
@@ -1006,7 +1018,8 @@ export default function AdminView() {
                         >
                             {assetUploading ? 'Uploading…' : 'Upload tile'}
                         </button>
-                    </div>
+                        </div>
+                    )}
                     <div className="admin-table-wrap">
                         <table className="admin-table">
                             <thead>
