@@ -387,6 +387,8 @@ export const generateTilePattern = async (designs, settings) => {
         const baseHeight = forCanvas[0].image.naturalHeight || forCanvas[0].image.height || 512;
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
+        ctx.imageSmoothingEnabled = true;
+        try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
 
         const groutMm = Number(groutSize) || 0;
         const effectiveGroutXY = computeGroutPixelsXY(groutMm, baseWidth, baseHeight, forCanvasDesignsMm[0] || forCanvasDesigns[0]);

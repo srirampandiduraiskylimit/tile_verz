@@ -19,6 +19,8 @@ export default class SurfaceRenderer {
 
     const out = ensureCanvas(prev?.canvas, roomWidth, roomHeight);
     const ctx = out.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
     ctx.clearRect(0, 0, roomWidth, roomHeight);
 
     // Mask-first flow using source-in as requested:

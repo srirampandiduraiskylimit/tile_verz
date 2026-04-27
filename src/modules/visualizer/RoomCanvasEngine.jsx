@@ -413,7 +413,30 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       async downloadPNG(filename, scale) {
         const ee = exportEngineRef.current;
         const rc = compositorRef.current;
-        if (ee && rc) await ee.downloadPNG(rc, filename, scale);
+        if (!ee || !rc) return;
+        const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        for (let i = 0; i < 30; i++) {
+          if (rc.roomImage && rc.width > 0 && rc.height > 0) break;
+          await waitFrame();
+        }
+        if (!rc.roomImage || !(rc.width > 0) || !(rc.height > 0)) return;
+        let effectiveScale = Number(scale);
+        if (!Number.isFinite(effectiveScale) || effectiveScale <= 0) {
+          const targetLongSide = 3840;
+          const maxPixels = 4096 * 4096;
+          const w = Number(rc.width) || 0;
+          const h = Number(rc.height) || 0;
+          effectiveScale = 1;
+          if (w > 0 && h > 0) {
+            effectiveScale = Math.max(1, targetLongSide / Math.max(w, h));
+            const px = w * h * effectiveScale * effectiveScale;
+            if (px > maxPixels) {
+              effectiveScale = Math.sqrt(maxPixels / (w * h));
+            }
+          }
+          effectiveScale = Math.max(1, Math.min(8, Math.round(effectiveScale * 100) / 100));
+        }
+        await ee.downloadPNG(rc, filename, effectiveScale);
       },
 
       /**

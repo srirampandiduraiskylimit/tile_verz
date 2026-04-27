@@ -53,15 +53,38 @@ export default class ShadowBlender {
     const imageData = ctx.getImageData(0, 0, w, h);
     const d = imageData.data;
 
+    let sum = 0;
+    let samples = 0;
+    const stepPx = Math.max(1, Math.floor(Math.max(w, h) / 320));
     for (let i = 0; i < d.length; i += 4) {
       const L = Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
       d[i] = L;
       d[i + 1] = L;
       d[i + 2] = L;
       // Keep alpha as-is
+
+      const pxIndex = i / 4;
+      const x = pxIndex % w;
+      const y = (pxIndex - x) / w;
+      if ((x % stepPx === 0) && (y % stepPx === 0)) {
+        sum += L;
+        samples += 1;
+      }
     }
 
     ctx.putImageData(imageData, 0, 0);
+
+    const avg = samples ? (sum / samples) : 128;
+    if (avg < 105) {
+      this.multiplyStrength = 0.22;
+      this.overlayStrength = 0.24;
+    } else if (avg < 140) {
+      this.multiplyStrength = 0.3;
+      this.overlayStrength = 0.2;
+    } else {
+      this.multiplyStrength = 0.45;
+      this.overlayStrength = 0.15;
+    }
   }
 
   /**

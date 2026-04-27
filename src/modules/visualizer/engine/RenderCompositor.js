@@ -242,6 +242,8 @@ export default class RenderCompositor {
   renderToContext(destCtx, w, h) {
     const rm = this.roomImage;
     if (!destCtx || !rm) return;
+    destCtx.imageSmoothingEnabled = true;
+    try { destCtx.imageSmoothingQuality = 'high'; } catch (_) {}
 
     renderRoomLayers(destCtx, {
       roomImage: rm,

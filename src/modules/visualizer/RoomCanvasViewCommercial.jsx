@@ -274,21 +274,21 @@ const LOCAL_ROOM_CONFIGS = {
     },
   ],
   'living-room': [
-    {
-      id: 'local-living-room',
-      filename: 'Living-1',
-      key: 'local-living-room',
-      category: 'living-room',
-      url: '/rooms/livingroom/living-2/Living-Room-original.png',
-      roomConfig: {
-        background: '/rooms/livingroom/living-2/Living-Room-original.png',
-        surfaces: {
-          wall: { mask: '/rooms/livingroom/living-2/LivingRoom.png', label: 'Wall' },
-          floor: { mask: '/rooms/livingroom/living-2/Living Room-floor-bg.png', label: 'Floor' },
-        },
-      },
-      source: 'local',
-    },
+    // {
+    //   id: 'local-living-room',
+    //   filename: 'Living-1',
+    //   key: 'local-living-room',
+    //   category: 'living-room',
+    //   url: '/rooms/livingroom/living-2/Living-Room-original.png',
+    //   roomConfig: {
+    //     background: '/rooms/livingroom/living-2/Living-Room-original.png',
+    //     surfaces: {
+    //       wall: { mask: '/rooms/livingroom/living-2/LivingRoom.png', label: 'Wall' },
+    //       floor: { mask: '/rooms/livingroom/living-2/Living Room-floor-bg.png', label: 'Floor' },
+    //     },
+    //   },
+    //   source: 'local',
+    // },
     {
       id: 'local-living-1',
       filename: 'Living-2',
@@ -313,8 +313,8 @@ const LOCAL_ROOM_CONFIGS = {
       roomConfig: {
         background: '/rooms/livingroom/living-3/living-room-3-original.png',
         surfaces: {
-          floor: { mask: '/rooms/livingroom/living-3/living-room-3-wall.png', label: 'Floor' },
-          wall: { mask: '/rooms/livingroom/living-3/living-room-3-floor-bg.png', label: 'Wall' },
+          floor: { mask: '/rooms/livingroom/living-3/living-room-3-wall.png', label: 'wall' },
+          wall: { mask: '/rooms/livingroom/living-3/living-room-3-floor-bg.png', label: 'floor' },
         },
       },
       source: 'local',
@@ -1773,19 +1773,7 @@ const RoomCanvasViewCommercial = () => {
 
   const handleDownloadPNG = useCallback(async () => {
     try {
-      const maxPixels = 4096 * 4096;
-      const size = engineRef.current?.getImageSize?.() || { width: 0, height: 0 };
-      const w = Number(size.width) || 0;
-      const h = Number(size.height) || 0;
-      let scale = 2;
-      if (w > 0 && h > 0) {
-        const pxAtScale2 = w * h * scale * scale;
-        if (pxAtScale2 > maxPixels) {
-          scale = Math.sqrt(maxPixels / (w * h));
-        }
-      }
-      scale = Math.max(1, Math.min(4, Math.round(scale * 100) / 100));
-      await engineRef.current?.downloadPNG('room-design.png', scale);
+      await engineRef.current?.downloadPNG('room-design.png');
     } catch (err) {
       console.warn('Download failed:', err);
     }

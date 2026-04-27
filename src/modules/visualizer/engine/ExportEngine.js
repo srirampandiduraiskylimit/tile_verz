@@ -31,6 +31,10 @@ export default class ExportEngine {
         offscreen.width = w;
         offscreen.height = h;
         const ctx = offscreen.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+        }
 
         // Scale context so compositor renders at higher resolution
         if (scale !== 1) {
@@ -69,6 +73,10 @@ export default class ExportEngine {
       offscreen.width = w;
       offscreen.height = h;
       const ctx = offscreen.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+      }
 
       if (scale !== 1) {
         ctx.scale(scale, scale);
