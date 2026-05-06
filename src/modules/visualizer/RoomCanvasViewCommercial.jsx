@@ -458,6 +458,40 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-bathroom-8',
+      filename: 'Bathroom 8',
+      key: 'local-bathroom-8',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-8/bathroom-8-original.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-8/bathroom-8-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-floor-bg.PNG', label: 'Floor' },
+          wallCenter: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-wall-bg.PNG', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-left-wall-bg.PNG', label: 'Left Wall' },
+          wallRight: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-right-wall-bg.PNG', label: 'Right Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-bathroom-9',
+      filename: 'Bathroom 9',
+      key: 'local-bathroom-9',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-9/bathroom-9-original.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-9/bathroom-9-original.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-floor-bg.PNG', label: 'Floor' },
+          wallCenter: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-wall-bg.PNG', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-left-wall-bg.PNG', label: 'Left Wall' },
+          wallRight: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-right-wall-bg.PNG', label: 'Right Wall' },
+        },
+      },
+      source: 'local',
+    },
   ],
   commercial: [
     {
@@ -2017,7 +2051,7 @@ const RoomCanvasViewCommercial = () => {
         <div style={{ flex: 1, minWidth: 0, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
           {roomImageUrl ? (
             <>
-              <div ref={canvasContainerRef} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '12px', overflow: 'hidden' }}>
+              <div ref={canvasContainerRef} style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', alignItems: 'stretch', justifyContent: 'stretch', padding: '12px', overflow: 'auto' }}>
                 {/* Engine: always mounted so we can getDataURL and measure; hidden when in compare mode */}
                 <div
                   style={{
