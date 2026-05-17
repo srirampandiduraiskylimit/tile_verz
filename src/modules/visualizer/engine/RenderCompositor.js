@@ -52,7 +52,7 @@ export default class RenderCompositor {
   tileLayerOpacity = 0.97;
 
   /** Dim overlay opacity for non-selected surfaces. */
-  dimOpacity = 0.45;
+  dimOpacity = 0;
   /** Enable/disable visual dim highlight overlay. */
   surfaceOverlayEnabled = true;
 
@@ -224,7 +224,7 @@ export default class RenderCompositor {
     oCtx.clearRect(0, 0, w, h);
 
     // Light dim
-    oCtx.fillStyle = 'rgba(0, 0, 0, 0.20)';
+    oCtx.fillStyle = 'rgba(0, 0, 0, 0)';
     oCtx.fillRect(0, 0, w, h);
 
     // Punch out hovered

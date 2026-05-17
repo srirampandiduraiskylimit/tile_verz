@@ -75,13 +75,13 @@ const FALLBACK_TILES = [
 
 const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ ('dropdown');
 const LOCAL_ROOM_CATEGORY_PATHS = {
-  'living-room': { folder: 'livingroom', rooms: ['living-1', 'living-2'] },
-  kitchen: { folder: 'kitchen', rooms: ['kitchen-1', 'kitchen-2'] },
-  bedroom: { folder: 'bedroom', rooms: ['bedroom-1', 'bedroom-2', 'bedroom-3', 'bedroom-4'] },
-  bathroom: { folder: 'bathoom', rooms: ['bathroom-1', 'bathroom-2', 'bathroom-3', 'bathroom-4', 'bathroom-5', 'bathroom-6', 'bathroom-7'] },
+  'living-room': { folder: 'livingroom', rooms: ['living-1', 'living-2', 'livingroom-6'] },
+  kitchen: { folder: 'kitchen', rooms: ['kitchen-1', 'kitchen-2', 'kitchen-6', 'kitchen-7'] },
+  bedroom: { folder: 'bedroom', rooms: ['bedroom-1', 'bedroom-2', 'bedroom-3', 'bedroom-4', 'bedroom-7'] },
+  bathroom: { folder: 'bathoom', rooms: ['bathroom-1', 'bathroom-2', 'bathroom-3', 'bathroom-4', 'bathroom-5', 'bathroom-6', 'bathroom-7', 'bathroom-8', 'bathroom-9', 'bathroom-10', 'bathroom-11'] },
   commercial: { folder: 'commercial', rooms: ['commercial-1', 'commercial-2'] },
   elevation: { folder: 'elevation', rooms: ['elevation-1', 'elevation-2'] },
-  portico: { folder: 'portico', rooms: ['portico-1', 'portico-2'] },
+  portico: { folder: 'portico', rooms: ['portico-1', 'portico-2', 'portico-6', 'portico-7'] },
   staircase: { folder: 'staircase', rooms: ['staircase-1', 'staircase-2'] },
   outdoor: { folder: 'outdoor', rooms: ['outdoor-1', 'outdoor-2'] },
 };
@@ -272,6 +272,20 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-bedroom-7',
+      filename: 'Bedroom 7',
+      key: 'local-bedroom-7',
+      category: 'bedroom',
+      url: '/rooms/bedroom/bedroom-7/bedroom-7-original.png.PNG',
+      roomConfig: {
+        background: '/rooms/bedroom/bedroom-7/bedroom-7-original.png.PNG',
+        surfaces: {
+          floor: { mask: '/rooms/bedroom/bedroom-7/bedroom-7-floor-bg.png.PNG', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
   ],
   'living-room': [
     // {
@@ -346,6 +360,21 @@ const LOCAL_ROOM_CONFIGS = {
             floor: { mask: '/rooms/livingroom/living-5/living-room-5-floor-bg.png', label: 'Floor' },
             wall: { mask: '/rooms/livingroom/living-5/living-room-5-wall-right.png', label: 'Wall' },
             rightwall: { mask: '/rooms/livingroom/living-5/living-room-5-wall-left-bg.png', label: 'Wall' },
+          },
+        },
+        source: 'local',
+      },
+      {
+        id: 'local-living-6',
+        filename: 'Living Room 6',
+        key: 'local-living-6',
+        category: 'living-room',
+        url: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.PNG.PNG',
+        roomConfig: {
+          background: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.PNG.PNG',
+          surfaces: {
+            floor: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-floor-bg.PNG.png', label: 'Floor' },
+            wall: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-wall-bg.PNG.PNG', label: 'Wall' },
           },
         },
         source: 'local',
@@ -488,6 +517,38 @@ const LOCAL_ROOM_CONFIGS = {
           wallCenter: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-wall-bg.PNG', label: 'Center Wall' },
           wallLeft: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-left-wall-bg.PNG', label: 'Left Wall' },
           wallRight: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-right-wall-bg.PNG', label: 'Right Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-bathroom-11',
+      filename: 'Bathroom 11',
+      key: 'local-bathroom-11',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-floor-bg.PNG', label: 'Floor' },
+          wallCenter: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-wall-bg.png', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-left-bg.png', label: 'Left Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-bathroom-10',
+      filename: 'Bathroom 10',
+      key: 'local-bathroom-10',
+      category: 'bathroom',
+      url: '/rooms/bathoom/bathroom-10/bathroom-10-orginal.png',
+      roomConfig: {
+        background: '/rooms/bathoom/bathroom-10/bathroom-10-orginal.png',
+        surfaces: {
+          floor: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-floor-bg.PNG.png', label: 'Floor' },
+          wall: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-wall-bg.PNG.png', label: 'Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-left-wall.PNG.png', label: 'Left Wall' },
         },
       },
       source: 'local',
@@ -719,6 +780,36 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: 'local',
     },
+    {
+      id: 'local-kitchen-6',
+      filename: 'Kitchen 6',
+      key: 'local-kitchen-6',
+      category: 'kitchen',
+      url: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.PNG.PNG',
+      roomConfig: {
+        background: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.PNG.PNG',
+        surfaces: {
+          wallCenter: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-wall-bg.PNG.png', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-left-wall-bg.PNG.png', label: 'Left Wall' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-kitchen-7',
+      filename: 'Kitchen 7',
+      key: 'local-kitchen-7',
+      category: 'kitchen',
+      url: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.PNG.PNG',
+      roomConfig: {
+        background: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.PNG.PNG',
+        surfaces: {
+          floor: { mask: '/rooms/kitchen/kitchen-7/kitchen-7-floor-bg.PNG.PNG', label: 'Floor' },
+          wall: { mask: '/rooms/kitchen/kitchen-7/kitchen-6-wall-bg.PNG.png', label: 'Wall' },
+        },
+      },
+      source: 'local',
+    },
   ],
   outdoor: [
     {
@@ -864,6 +955,35 @@ const LOCAL_ROOM_CONFIGS = {
         background: '/rooms/portico/portico-5/portico-5-original.png',
         surfaces: {
           floor: { mask: '/rooms/portico/portico-5/portico-5-floor-bg.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-6',
+      filename: 'Portico 6',
+      key: 'local-portico-6',
+      category: 'portico',
+      url: '/rooms/portico/portico-6/portico-6-original.png.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-6/portico-6-original.png.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-6/portico-6-floor.png.png', label: 'Floor' },
+        },
+      },
+      source: 'local',
+    },
+    {
+      id: 'local-portico-7',
+      filename: 'Portico 7',
+      key: 'local-portico-7',
+      category: 'portico',
+      url: '/rooms/portico/portico-7/portico-7-original.png.png',
+      roomConfig: {
+        background: '/rooms/portico/portico-7/portico-7-original.png.png',
+        surfaces: {
+          floor: { mask: '/rooms/portico/portico-7/portico-7-floor.png.png', label: 'Floor' },
+          wall: { mask: '/rooms/portico/portico-7/portico-7-wall.png.png', label: 'Wall' },
         },
       },
       source: 'local',
@@ -1163,7 +1283,7 @@ const RoomCanvasViewCommercial = () => {
       if (foundSelected) {
         setSelectedRoom(foundSelected);
         setRoomConfig(foundSelected.roomConfig || null);
-        if (!roomImageUrlRef.current) setRoomImageUrl(foundSelected.url);
+        setRoomImageUrl(foundSelected.url);
       } else if (normalized[0]) {
         setSelectedRoom(normalized[0]);
         setRoomConfig(normalized[0].roomConfig || null);
@@ -1182,7 +1302,7 @@ const RoomCanvasViewCommercial = () => {
       if (foundSelected) {
         setSelectedRoom(foundSelected);
         setRoomConfig(foundSelected.roomConfig || null);
-        if (!roomImageUrlRef.current) setRoomImageUrl(foundSelected.url);
+        setRoomImageUrl(foundSelected.url);
       } else if (fallbackLocalRooms[0]) {
         setSelectedRoom(fallbackLocalRooms[0]);
         setRoomConfig(fallbackLocalRooms[0].roomConfig || null);
@@ -1941,7 +2061,7 @@ const RoomCanvasViewCommercial = () => {
             <input type="file" accept="image/*,.psd" onChange={handleUploadRoom} style={{ display: 'none' }} disabled={uploading} />
           </label>
         )}
-      {/*  <button
+       <button
           onClick={handleToggleCompareMode}
           style={{
             padding: '6px 10px',
@@ -1957,7 +2077,7 @@ const RoomCanvasViewCommercial = () => {
           }}
         >
           {isCompareMode ? 'Exit' : 'Compare'}
-        </button> */}
+        </button>
         <button onClick={handleDownloadPNG} style={{ padding: '6px 10px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#fff', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
           <Download size={12} /> PNG
         </button>
@@ -2055,18 +2175,15 @@ const RoomCanvasViewCommercial = () => {
                 {/* Engine: always mounted so we can getDataURL and measure; hidden when in compare mode */}
                 <div
                   style={{
-                    position: isCompareMode ? 'absolute' : 'relative',
-                    top: isCompareMode ? 0 : undefined,
-                    right: isCompareMode ? 0 : undefined,
-                    bottom: isCompareMode ? 0 : undefined,
-                    left: isCompareMode ? 0 : undefined,
-                    width: isCompareMode ? '100%' : undefined,
-                    height: isCompareMode ? '100%' : undefined,
+                    position: 'relative',
+                    width: '100%',
+                    height: '100%',
                     visibility: isCompareMode ? 'hidden' : 'visible',
                     zIndex: 0,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
+                    flex: 1,
                   }}
                 >
                   <RoomCanvasEngine
@@ -2075,7 +2192,7 @@ const RoomCanvasViewCommercial = () => {
                     roomImageUrl={roomImageUrl}
                     roomConfig={roomConfig}
                     psdBuffer={psdBuffer}
-                    surfaceOverlayEnabled={false}
+                    surfaceOverlayEnabled={true}
                     onSurfacesReady={handleSurfacesReady}
                     onError={(err) => console.warn('Engine error:', err)}
                   />

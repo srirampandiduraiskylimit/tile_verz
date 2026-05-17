@@ -9,7 +9,7 @@ export function renderRoomLayers(ctx, {
   selectedSurfaceId,
   hoveredSurfaceId,
   tileOpacity = 0.97,
-  dimOpacity = 0.45,
+  dimOpacity = 0,
   surfaceOverlayEnabled = true,
 }) {
   if (!ctx || !roomImage || !width || !height) return;
@@ -67,7 +67,7 @@ export function renderRoomLayers(ctx, {
       overlay.width = width;
       overlay.height = height;
       const o = overlay.getContext('2d');
-      o.fillStyle = 'rgba(0,0,0,0.2)';
+      o.fillStyle = 'rgba(0,0,0,0)';
       o.fillRect(0, 0, width, height);
       o.globalCompositeOperation = 'destination-out';
       o.drawImage(hovered.mask, 0, 0, width, height);
