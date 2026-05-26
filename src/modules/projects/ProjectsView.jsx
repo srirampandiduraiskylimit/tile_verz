@@ -3,9 +3,9 @@ import { Plus, Trash2, Edit } from 'lucide-react';
 
 const ProjectsView = () => {
     const mockProjects = [
-        { id: 1, name: 'Modern Kitchen', date: '2023-10-24', thumbnail: '/designs/QUINCY BROWN_F1.jpg' },
-        { id: 2, name: 'Sleek Bathroom', date: '2023-11-02', thumbnail: '/designs/tile1.jpg' },
-        { id: 3, name: 'Living Room Wood', date: '2023-11-15', thumbnail: '/designs/tiles11.jpg' },
+        { id: 1, name: 'Modern Kitchen', date: '2023-10-24', thumbnail: '/designs/QUINCY BROWN_F1.png' },
+        { id: 2, name: 'Sleek Bathroom', date: '2023-11-02', thumbnail: '/designs/tile1.png' },
+        { id: 3, name: 'Living Room Wood', date: '2023-11-15', thumbnail: '/designs/tiles11.png' },
     ];
 
     return (

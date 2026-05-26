@@ -106,7 +106,7 @@ export default class SurfaceManager {
    * Load surfaces from JSON room config.
    * Config shape:
    * {
-   *   background: "/rooms/room.jpg",
+   *   background: "/rooms/room.png",
    *   surfaces: {
    *     floor: { mask: "/masks/floor_mask.png", polygon: [[x,y], ...] },
    *     mainWall: { mask: "/masks/wall_mask.png", polygon: [...] },

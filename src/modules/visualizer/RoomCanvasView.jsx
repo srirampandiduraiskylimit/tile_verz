@@ -32,14 +32,14 @@ const TILE_OPTIONS = [
   { name: "Lux Walnut", image: "/designs/walnut_wood_tile_premium.png", size: "2\u00d74 ft", dimensions: { width: 2, height: 4 } },
   { name: "Grey Stone", image: "/designs/grey_tiles_13_diffuse.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
   { name: "Mediterranean", image: "/designs/patterned_tile_premium.png", size: "1\u00d71 ft", dimensions: { width: 1, height: 1 } },
-  { name: "Quincy Brown", image: "/designs/QUINCY BROWN_F1.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
-  { name: "Classic Beige", image: "/designs/tile1.jpg", size: "1.5\u00d71.5 ft", dimensions: { width: 1.5, height: 1.5 } },
-  { name: "Modern Slate", image: "/designs/tiles11.jpg", size: "2\u00d71 ft", dimensions: { width: 2, height: 1 } },
-  { name: "Ivory Polished", image: "/designs/88c9aeef8461616aa29f2fb8a80edb92.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
-  { name: "Earth Mosaic", image: "/designs/13_1_1_r.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
-  { name: "Kitchen Slate", image: "/designs/tile04light003.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
-  { name: "Grey Texture", image: "/designs/6c88f6798415262450595a1be40363cb.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
-  { name: "Sandy Granite", image: "/designs/5229950566_b9551d44e6_b.jpg", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Quincy Brown", image: "/designs/QUINCY BROWN_F1.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Classic Beige", image: "/designs/tile1.png", size: "1.5\u00d71.5 ft", dimensions: { width: 1.5, height: 1.5 } },
+  { name: "Modern Slate", image: "/designs/tiles11.png", size: "2\u00d71 ft", dimensions: { width: 2, height: 1 } },
+  { name: "Ivory Polished", image: "/designs/88c9aeef8461616aa29f2fb8a80edb92.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Earth Mosaic", image: "/designs/13_1_1_r.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Kitchen Slate", image: "/designs/tile04light003.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Grey Texture", image: "/designs/6c88f6798415262450595a1be40363cb.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
+  { name: "Sandy Granite", image: "/designs/5229950566_b9551d44e6_b.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
 ];
 
 // ── Component ───────────────────────────────────────────────────────────────

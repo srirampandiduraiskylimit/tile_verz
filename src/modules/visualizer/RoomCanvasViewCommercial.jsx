@@ -72,8 +72,8 @@ const PLACEHOLDER_ROOM_THUMB = 'data:image/svg+xml,' + encodeURIComponent('<svg 
 const FALLBACK_TILES = [
   { _id: 'fallback-calacatta-marble', name: 'Calacatta Marble', image: '/designs/marble_tile_premium.png', sizeLabel: '600 x 1200 MM', dimensions: { width: 600, height: 1200 }, category: 'general', surfaceType: 'floor' },
   { _id: 'fallback-grey-stone', name: 'Grey Stone', image: '/designs/grey_tiles_13_diffuse.png', sizeLabel: '600 x 600 MM', dimensions: { width: 600, height: 600 }, category: 'general', surfaceType: 'floor' },
-  { _id: 'fallback-beige-wall', name: 'Beige Wall', image: '/designs/tile1.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
-  { _id: 'fallback-slate-wall', name: 'Slate Wall', image: '/designs/tiles11.jpg', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
+  { _id: 'fallback-beige-wall', name: 'Beige Wall', image: '/designs/tile1.png', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
+  { _id: 'fallback-slate-wall', name: 'Slate Wall', image: '/designs/tiles11.png', sizeLabel: '300 x 600 MM', dimensions: { width: 300, height: 600 }, category: 'general', surfaceType: 'wall' },
 ];
 
 const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ ('dropdown');
@@ -114,7 +114,7 @@ const LOCAL_JSON_ROOMS_CACHE = new Map();
 //       key: 'local-bedroom-1',
 //       category: 'bedroom',
 //       // NOTE: Files live in public/rooms/bedroom-1 as shown in your screenshot.
-//       // Make sure the extensions below (.png) match your actual files (.jpg/.jpeg if needed).
+//       // Make sure the extensions below (.png) match your actual files (.png if needed).
 //       url: '/rooms/bedroom-1/bed-room_wall-original.png',
 //       roomConfig: {
 //         background: '/rooms/bedroom-1/bed-room_wall-original.png',
@@ -280,11 +280,11 @@ const LOCAL_ROOM_CONFIGS = {
       filename: 'Bedroom 4',
       key: 'local-bedroom-7',
       category: 'bedroom',
-      url: '/rooms/bedroom/bedroom-7/bedroom-7-original.png.PNG',
+      url: '/rooms/bedroom/bedroom-7/bedroom-7-original.png',
       roomConfig: {
-        background: '/rooms/bedroom/bedroom-7/bedroom-7-original.png.PNG',
+        background: '/rooms/bedroom/bedroom-7/bedroom-7-original.png',
         surfaces: {
-          floor: { mask: '/rooms/bedroom/bedroom-7/bedroom-7-floor-bg.png.PNG', label: 'Floor' },
+          floor: { mask: '/rooms/bedroom/bedroom-7/bedroom-7-floor-bg.png', label: 'Floor' },
         },
       },
       source: 'local',
@@ -372,12 +372,12 @@ const LOCAL_ROOM_CONFIGS = {
         filename: 'Living Room 4',
         key: 'local-living-6',
         category: 'living-room',
-        url: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.PNG.PNG',
+        url: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.png',
         roomConfig: {
-          background: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.PNG.PNG',
+          background: '/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.png',
           surfaces: {
-            floor: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-floor-bg.PNG.png', label: 'Floor' },
-            wall: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-wall-bg.PNG.PNG', label: 'Wall' },
+            floor: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-floor-bg.png', label: 'Floor' },
+            wall: { mask: '/rooms/livingroom/livingroom-6/livingroom-6-wall-bg.png', label: 'Wall' },
           },
         },
         source: 'local',
@@ -404,9 +404,9 @@ const LOCAL_ROOM_CONFIGS = {
     //   filename: 'Bathroom 2',
     //   key: 'local-bathroom-2',
     //   category: 'bathroom',
-    //   url: '/rooms/bathoom/bathroom-2/bathroom-2-original.jpg',
+    //   url: '/rooms/bathoom/bathroom-2/bathroom-2-original.png',
     //   roomConfig: {
-    //     background: '/rooms/bathoom/bathroom-2/bathroom-2-original.jpg',
+    //     background: '/rooms/bathoom/bathroom-2/bathroom-2-original.png',
     //     surfaces: {
     //       floor: { mask: '/rooms/bathoom/bathroom-2/bathroom-2-floor-bg.png', label: 'Floor' },
     //       wall: { mask: '/rooms/bathoom/bathroom-2/bathroom-2-wall-bg.png', label: 'Wall' },
@@ -499,10 +499,10 @@ const LOCAL_ROOM_CONFIGS = {
     //   roomConfig: {
     //     background: '/rooms/bathoom/bathroom-8/bathroom-8-original.png',
     //     surfaces: {
-    //       floor: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-floor-bg.PNG', label: 'Floor' },
-    //       wallCenter: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-wall-bg.PNG', label: 'Center Wall' },
-    //       wallLeft: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-left-wall-bg.PNG', label: 'Left Wall' },
-    //       wallRight: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-right-wall-bg.PNG', label: 'Right Wall' },
+    //       floor: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-floor-bg.png', label: 'Floor' },
+    //       wallCenter: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-wall-bg.png', label: 'Center Wall' },
+    //       wallLeft: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-left-wall-bg.png', label: 'Left Wall' },
+    //       wallRight: { mask: '/rooms/bathoom/bathroom-8/bathroom-8-right-wall-bg.png', label: 'Right Wall' },
     //     },
     //   },
     //   source: 'local',
@@ -516,10 +516,10 @@ const LOCAL_ROOM_CONFIGS = {
     //   roomConfig: {
     //     background: '/rooms/bathoom/bathroom-9/bathroom-9-original.png',
     //     surfaces: {
-    //       floor: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-floor-bg.PNG', label: 'Floor' },
-    //       wallCenter: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-wall-bg.PNG', label: 'Center Wall' },
-    //       wallLeft: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-left-wall-bg.PNG', label: 'Left Wall' },
-    //       wallRight: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-right-wall-bg.PNG', label: 'Right Wall' },
+    //       floor: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-floor-bg.png', label: 'Floor' },
+    //       wallCenter: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-wall-bg.png', label: 'Center Wall' },
+    //       wallLeft: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-left-wall-bg.png', label: 'Left Wall' },
+    //       wallRight: { mask: '/rooms/bathoom/bathroom-9/bathroom-9-right-wall-bg.png', label: 'Right Wall' },
     //     },
     //   },
     //   source: 'local',
@@ -533,7 +533,7 @@ const LOCAL_ROOM_CONFIGS = {
       roomConfig: {
         background: '/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png',
         surfaces: {
-          floor: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-floor-bg.PNG', label: 'Floor' },
+          floor: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-floor-bg.png', label: 'Floor' },
           wallCenter: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-wall-bg.png', label: 'Center Wall' },
           wallLeft: { mask: '/rooms/bathoom/bathroom-11/bathroom-11-left-bg.png', label: 'Left Wall' },
         },
@@ -549,9 +549,9 @@ const LOCAL_ROOM_CONFIGS = {
       roomConfig: {
         background: '/rooms/bathoom/bathroom-10/bathroom-10-orginal.png',
         surfaces: {
-          floor: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-floor-bg.PNG.png', label: 'Floor' },
-          wall: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-wall-bg.PNG.png', label: 'Wall' },
-          wallLeft: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-left-wall.PNG.png', label: 'Left Wall' },
+          floor: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-wall-bg.png', label: 'Wall' },
+          wallLeft: { mask: '/rooms/bathoom/bathroom-10/bathroom-10-left-wall.png', label: 'Left Wall' },
         },
       },
       source: 'local',
@@ -788,12 +788,12 @@ const LOCAL_ROOM_CONFIGS = {
       filename: 'Kitchen 6',
       key: 'local-kitchen-6',
       category: 'kitchen',
-      url: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.PNG.PNG',
+      url: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png',
       roomConfig: {
-        background: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.PNG.PNG',
+        background: '/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png',
         surfaces: {
-          wallCenter: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-wall-bg.PNG.png', label: 'Center Wall' },
-          wallLeft: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-left-wall-bg.PNG.png', label: 'Left Wall' },
+          wallCenter: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-wall-bg.png', label: 'Center Wall' },
+          wallLeft: { mask: '/rooms/kitchen/kitchen-6/kitchen-6-left-wall-bg.png', label: 'Left Wall' },
         },
       },
       source: 'local',
@@ -803,12 +803,12 @@ const LOCAL_ROOM_CONFIGS = {
       filename: 'Kitchen 7',
       key: 'local-kitchen-7',
       category: 'kitchen',
-      url: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.PNG.PNG',
+      url: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png',
       roomConfig: {
-        background: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.PNG.PNG',
+        background: '/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png',
         surfaces: {
-          floor: { mask: '/rooms/kitchen/kitchen-7/kitchen-7-floor-bg.PNG.PNG', label: 'Floor' },
-          wall: { mask: '/rooms/kitchen/kitchen-7/kitchen-6-wall-bg.PNG.png', label: 'Wall' },
+          floor: { mask: '/rooms/kitchen/kitchen-7/kitchen-7-floor-bg.png', label: 'Floor' },
+          wall: { mask: '/rooms/kitchen/kitchen-7/kitchen-6-wall-bg.png', label: 'Wall' },
         },
       },
       source: 'local',
@@ -967,11 +967,11 @@ const LOCAL_ROOM_CONFIGS = {
       filename: 'Portico 6',
       key: 'local-portico-6',
       category: 'portico',
-      url: '/rooms/portico/portico-6/portico-6-original.png.png',
+      url: '/rooms/portico/portico-6/portico-6-original.png',
       roomConfig: {
-        background: '/rooms/portico/portico-6/portico-6-original.png.png',
+        background: '/rooms/portico/portico-6/portico-6-original.png',
         surfaces: {
-          floor: { mask: '/rooms/portico/portico-6/portico-6-floor.png.png', label: 'Floor' },
+          floor: { mask: '/rooms/portico/portico-6/portico-6-floor.png', label: 'Floor' },
         },
       },
       source: 'local',
@@ -981,12 +981,12 @@ const LOCAL_ROOM_CONFIGS = {
       filename: 'Portico 7',
       key: 'local-portico-7',
       category: 'portico',
-      url: '/rooms/portico/portico-7/portico-7-original.png.png',
+      url: '/rooms/portico/portico-7/portico-7-original.png',
       roomConfig: {
-        background: '/rooms/portico/portico-7/portico-7-original.png.png',
+        background: '/rooms/portico/portico-7/portico-7-original.png',
         surfaces: {
-          floor: { mask: '/rooms/portico/portico-7/portico-7-floor.png.png', label: 'Floor' },
-          wall: { mask: '/rooms/portico/portico-7/portico-7-wall.png.png', label: 'Wall' },
+          floor: { mask: '/rooms/portico/portico-7/portico-7-floor.png', label: 'Floor' },
+          wall: { mask: '/rooms/portico/portico-7/portico-7-wall.png', label: 'Wall' },
         },
       },
       source: 'local',
