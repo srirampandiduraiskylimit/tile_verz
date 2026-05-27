@@ -1115,7 +1115,7 @@ const loadLocalRoomsFromJsonByCategory = async (category) => {
   }
 
   const loadTasks = spec.rooms.map(async (roomSlug) => {
-    const roomConfigUrl = `/rooms/${spec.folder}/${roomSlug}/roomConfig.json`;
+    const roomConfigUrl = `/rooms/${spec.folder}/roomConfig.json`;
     try {
       const response = await fetch(roomConfigUrl, { cache: 'no-store' });
       if (!response.ok) return null;
