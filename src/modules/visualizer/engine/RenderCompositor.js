@@ -67,6 +67,8 @@ export default class RenderCompositor {
 
   // Offscreen buffer for compositing
   _compositeBuffer = null;
+  // Reusable buffer for combined tile masks
+  _combinedMaskBuffer = null;
 
   /**
    * Initialise with display canvas and modules.
@@ -151,6 +153,9 @@ export default class RenderCompositor {
     const bCtx = this._compositeBuffer.getContext('2d');
     bCtx.clearRect(0, 0, w, h);
 
+    // Ensure combined mask buffer is correctly sized
+    this._combinedMaskBuffer = ensureCanvas(this._combinedMaskBuffer, w, h);
+
     renderRoomLayers(bCtx, {
       roomImage: rm,
       width: w,
@@ -164,6 +169,7 @@ export default class RenderCompositor {
       tileOpacity: this.tileLayerOpacity,
       dimOpacity: this.dimOpacity,
       surfaceOverlayEnabled: this.surfaceOverlayEnabled,
+      combinedMaskBuffer: this._combinedMaskBuffer,
     });
 
     // --- Blit to display canvas ---
@@ -245,6 +251,8 @@ export default class RenderCompositor {
     destCtx.imageSmoothingEnabled = true;
     try { destCtx.imageSmoothingQuality = 'high'; } catch (_) {}
 
+    this._combinedMaskBuffer = ensureCanvas(this._combinedMaskBuffer, w, h);
+
     renderRoomLayers(destCtx, {
       roomImage: rm,
       width: w,
@@ -258,6 +266,7 @@ export default class RenderCompositor {
       tileOpacity: this.tileLayerOpacity,
       dimOpacity: this.dimOpacity,
       surfaceOverlayEnabled: false,
+      combinedMaskBuffer: this._combinedMaskBuffer,
     });
   }
 
@@ -270,6 +279,7 @@ export default class RenderCompositor {
       this._rafId = null;
     }
     this._compositeBuffer = null;
+    this._combinedMaskBuffer = null;
     this._fadePrev = null;
     this.displayCanvas = null;
     this.displayCtx = null;

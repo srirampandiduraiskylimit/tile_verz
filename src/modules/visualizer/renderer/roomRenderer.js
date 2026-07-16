@@ -11,21 +11,36 @@ export function renderRoomLayers(ctx, {
   tileOpacity = 0.97,
   dimOpacity = 0,
   surfaceOverlayEnabled = true,
+  combinedMaskBuffer,
 }) {
   if (!ctx || !roomImage || !width || !height) return;
   ctx.clearRect(0, 0, width, height);
   ctx.drawImage(roomImage, 0, 0, width, height);
 
+  const activeMasks = [];
   for (const surface of surfaces || []) {
     const layer = getSurfaceLayer?.(surface.id);
     if (!layer) continue;
     ctx.globalAlpha = tileOpacity;
     ctx.drawImage(layer, 0, 0, width, height);
     ctx.globalAlpha = 1;
+    activeMasks.push(surface.mask || layer);
   }
 
   if (shadowBlender?.ready) {
-    shadowBlender.applyToComposite(ctx, width, height);
+    if (activeMasks.length > 0) {
+      const combinedMask = combinedMaskBuffer || document.createElement('canvas');
+      if (combinedMask.width !== width || combinedMask.height !== height) {
+        combinedMask.width = width;
+        combinedMask.height = height;
+      }
+      const mCtx = combinedMask.getContext('2d');
+      mCtx.clearRect(0, 0, width, height);
+      for (const m of activeMasks) {
+        mCtx.drawImage(m, 0, 0, width, height);
+      }
+      shadowBlender.applyToComposite(ctx, width, height, null, null, combinedMask);
+    }
   }
 
   if (reflectionPass?.enabled) {

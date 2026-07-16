@@ -388,7 +388,7 @@ export const generateTilePattern = async (designs, settings) => {
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingEnabled = true;
-        try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+        try { ctx.imageSmoothingQuality = 'high'; } catch (_) { }
 
         const groutMm = Number(groutSize) || 0;
         const effectiveGroutXY = computeGroutPixelsXY(groutMm, baseWidth, baseHeight, forCanvasDesignsMm[0] || forCanvasDesigns[0]);
@@ -539,7 +539,7 @@ export function canPlaceNextBathroomWallRow(existingDesigns, candidateTile, sett
     const groutMm = Math.max(0, Number(settings.groutSize) || 3);
     const rawSkip = settings.wallSkipBottomCourses;
     const skipCourses = rawSkip == null || rawSkip === ''
-        ? 1
+        ? 0
         : Math.max(0, Math.round(Number(rawSkip)));
     const wallHmm = ROOM_WALL_MM.height;
     const list = Array.isArray(existingDesigns) ? existingDesigns : [];
@@ -556,7 +556,7 @@ export function canPlaceNextBathroomWallRow(existingDesigns, candidateTile, sett
     const nextTh = normalizeWallTileExtentsMm(candidateTile).heightMm;
     const groutBeforeNext = list.length ? groutMm : 0;
     const topOfNewRowMm = topOfLastRowMm + groutBeforeNext + nextTh;
-    return topOfNewRowMm <= wallHmm + 0.5;
+    return topOfLastRowMm < wallHmm;
 }
 
 /**
@@ -573,7 +573,7 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
     const wallHmm = ROOM_WALL_MM.height;
     const rawSkip = settings.wallSkipBottomCourses;
     const skipCourses = rawSkip == null || rawSkip === ''
-        ? 1
+        ? 0
         : Math.max(0, Math.round(Number(rawSkip)));
 
     const maxPx = 2048;
@@ -893,10 +893,19 @@ export function renderMaskBasedPipeline(destCtx, options) {
     ctx.drawImage(roomImage, 0, 0, width, height);
     if (tileLayerCanvas) ctx.drawImage(tileLayerCanvas, 0, 0, width, height);
 
-    // 3. Multiply by room to preserve shadows and lighting
-    if (multiplyBlend) {
+    // 3. Multiply by room to preserve shadows and lighting only on the tiled areas
+    if (multiplyBlend && tileLayerCanvas) {
+        const multiplySource = document.createElement('canvas');
+        multiplySource.width = width;
+        multiplySource.height = height;
+        const msCtx = multiplySource.getContext('2d');
+        msCtx.drawImage(roomImage, 0, 0, width, height);
+        msCtx.globalCompositeOperation = 'destination-in';
+        msCtx.drawImage(tileLayerCanvas, 0, 0, width, height);
+        msCtx.globalCompositeOperation = 'source-over';
+
         ctx.globalCompositeOperation = "multiply";
-        ctx.drawImage(roomImage, 0, 0, width, height);
+        ctx.drawImage(multiplySource, 0, 0, width, height);
         ctx.globalCompositeOperation = "source-over";
     }
 

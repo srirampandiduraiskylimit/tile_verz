@@ -1,4 +1,21 @@
+// SurfaceRenderer.js - WITH BETTER DEBUGGING & SURFACE ID PASSING
+
 import { computeSurfaceRepeats, drawPatternIntoQuad } from './textureMapper';
+
+const DEFAULT_FLOOR_QUAD = [
+  { x: 0.10, y: 0.62 },
+  { x: 0.90, y: 0.62 },
+  { x: 0.97, y: 0.90 },
+  { x: 0.03, y: 0.90 },
+];
+
+function isFullCanvasQuad(quad, width, height) {
+  if (!quad || quad.length < 4) return true;
+  const p0 = quad[0], p1 = quad[1], p2 = quad[2], p3 = quad[3];
+  const isNorm = p0.x === 0 && p0.y === 0 && p1.x === 1 && p1.y === 0 && p2.x === 1 && p2.y === 1 && p3.x === 0 && p3.y === 1;
+  const isPx = p0.x === 0 && p0.y === 0 && Math.abs(p1.x - width) < 2 && p1.y === 0 && Math.abs(p2.x - width) < 2 && Math.abs(p2.y - height) < 2 && p3.x === 0 && Math.abs(p3.y - height) < 2;
+  return isNorm || isPx;
+}
 
 function ensureCanvas(existing, w, h) {
   if (existing && existing.width === w && existing.height === h) return existing;
@@ -8,101 +25,307 @@ function ensureCanvas(existing, w, h) {
   return c;
 }
 
+function isSourceReady(src) {
+  if (!src) return false;
+  if (src instanceof HTMLCanvasElement) return src.width > 0 && src.height > 0;
+  if (src instanceof HTMLImageElement) return src.complete && src.naturalWidth > 0 && src.naturalHeight > 0;
+  if (typeof src.width === 'number' && typeof src.height === 'number') return src.width > 0 && src.height > 0;
+  return false;
+}
+
+function toSafeCanvas(source) {
+  if (!isSourceReady(source)) return null;
+  if (source instanceof HTMLCanvasElement) return source;
+
+  const w = source.naturalWidth || source.width;
+  const h = source.naturalHeight || source.height;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  try {
+    ctx.drawImage(source, 0, 0, w, h);
+  } catch (err) {
+    console.error('SurfaceRenderer: failed to copy texture:', err);
+    return null;
+  }
+  return canvas;
+}
+
+function composeStackedCanvas(bands, wallWidthPx, wallHeightPx) {
+  const readySources = bands.map((band) => toSafeCanvas(band.image));
+
+  const totalRows = bands.reduce((sum, b) => sum + Math.max(0, Number(b.rows) || 0), 0);
+  if (totalRows <= 0) {
+    console.warn('composeStackedCanvas: total rows/weight is 0');
+    return null;
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(wallWidthPx);
+  canvas.height = Math.ceil(wallHeightPx);
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  let yCursorFromBottom = 0;
+  let anyBandDrawn = false;
+
+  for (let i = 0; i < bands.length; i++) {
+    const band = bands[i];
+    const source = readySources[i];
+    const shareRows = Math.max(0, Number(band.rows) || 0);
+    const bandHeightPx = (shareRows / totalRows) * canvas.height;
+
+    if (bandHeightPx <= 0) continue;
+
+    const bandTopY = canvas.height - yCursorFromBottom - bandHeightPx;
+
+    if (!source) {
+      console.warn(`composeStackedCanvas: band "${band.id}" texture not ready`);
+      yCursorFromBottom += bandHeightPx;
+      continue;
+    }
+
+    const srcW = source.width;
+    const srcH = source.height;
+    const tileDrawH = Math.min(bandHeightPx, canvas.height);
+    const tileDrawW = tileDrawH * (srcW / srcH);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, bandTopY, canvas.width, bandHeightPx);
+    ctx.clip();
+
+    for (let x = 0; x < canvas.width; x += tileDrawW) {
+      for (let y = bandTopY; y < bandTopY + bandHeightPx; y += tileDrawH) {
+        ctx.drawImage(source, x, y, tileDrawW, tileDrawH);
+      }
+    }
+    ctx.restore();
+
+    anyBandDrawn = true;
+    yCursorFromBottom += bandHeightPx;
+  }
+
+  return anyBandDrawn ? canvas : null;
+}
+
+function hasAnyOpaquePixels(canvas, sampleStep = 8) {
+  try {
+    const ctx = canvas.getContext('2d');
+    const { width, height } = canvas;
+    const data = ctx.getImageData(0, 0, width, height).data;
+    for (let y = 0; y < height; y += sampleStep) {
+      for (let x = 0; x < width; x += sampleStep) {
+        const idx = (y * width + x) * 4;
+        if (data[idx + 3] > 0) return true;
+      }
+    }
+    return false;
+  } catch (err) {
+    return true;
+  }
+}
+
 export default class SurfaceRenderer {
   cache = new Map();
+  pendingLoads = new WeakSet();
 
-  renderSurface(surface, patternCanvas, roomWidth, roomHeight, options = {}) {
-    if (!surface?.mask || !patternCanvas) return null;
-    const cacheKey = options.cacheKey || `${surface.id}`;
+  _watchForReady(img, onFixed, label) {
+    if (!(img instanceof HTMLImageElement)) return;
+    if (this.pendingLoads.has(img)) return;
+    if (isSourceReady(img)) return;
+
+    this.pendingLoads.add(img);
+    const onLoad = () => {
+      this.pendingLoads.delete(img);
+      img.removeEventListener('load', onLoad);
+      img.removeEventListener('error', onError);
+      onFixed();
+    };
+    const onError = () => {
+      this.pendingLoads.delete(img);
+      img.removeEventListener('load', onLoad);
+      img.removeEventListener('error', onError);
+      console.error(`SurfaceRenderer: ${label} failed to load:`, img.src);
+    };
+    img.addEventListener('load', onLoad, { once: true });
+    img.addEventListener('error', onError, { once: true });
+  }
+
+  renderSurface(surface, patternSource, roomWidth, roomHeight, options = {}, onReady) {
+    if (!surface?.mask) return null;
+
+    console.log('renderSurface called:', {
+      surfaceId: surface.id,
+      surfaceType: surface.type,
+      roomWidth,
+      roomHeight,
+      hasPatternSource: !!patternSource,
+      hasMask: !!surface.mask
+    });
+
+    if (!isSourceReady(surface.mask)) {
+      console.warn('SurfaceRenderer: surface.mask is not loaded yet');
+      this._watchForReady(surface.mask, () => {
+        this.invalidate(surface.id);
+        const canvas = this.renderSurface(surface, patternSource, roomWidth, roomHeight, options, onReady);
+        if (canvas && typeof onReady === 'function') onReady(canvas);
+      }, 'surface.mask');
+      return this.cache.get(surface.id)?.canvas || null;
+    }
+
+    const usingBands = Array.isArray(options.bands) && options.bands.length > 0;
+    if (!usingBands && !patternSource) {
+      console.warn('renderSurface: No pattern source available');
+      return null;
+    }
+
+    const cacheKey = usingBands
+      ? `${surface.id}:bands:${options.bands.map((b) => `${b.id}:${b.rows}`).join('|')}`
+      : (options.cacheKey || `${surface.id}:${options.tileId || options.productId || 'default'}`);
+
     const prev = this.cache.get(surface.id);
-    if (prev && prev.cacheKey === cacheKey) return prev.canvas;
+    if (prev && prev.cacheKey === cacheKey && prev.canvas) {
+      return prev.canvas;
+    }
+
+    let patternCanvas = null;
+
+    if (usingBands) {
+      patternCanvas = composeStackedCanvas(options.bands, roomWidth, roomHeight);
+
+      if (!patternCanvas) {
+        options.bands.forEach((band) => {
+          this._watchForReady(band.image, () => {
+            this.invalidate(surface.id);
+            const canvas = this.renderSurface(surface, patternSource, roomWidth, roomHeight, options, onReady);
+            if (canvas && typeof onReady === 'function') onReady(canvas);
+          }, `band "${band.id}" texture`);
+        });
+        return prev?.canvas || null;
+      }
+    } else {
+      patternCanvas = toSafeCanvas(patternSource);
+
+      if (!patternCanvas) {
+        this._watchForReady(patternSource, () => {
+          this.invalidate(surface.id);
+          const canvas = this.renderSurface(surface, patternSource, roomWidth, roomHeight, options, onReady);
+          if (canvas && typeof onReady === 'function') onReady(canvas);
+        }, 'tile texture');
+        return prev?.canvas || null;
+      }
+    }
+
+    console.log('Pattern canvas ready:', {
+      width: patternCanvas.width,
+      height: patternCanvas.height
+    });
 
     const out = ensureCanvas(prev?.canvas, roomWidth, roomHeight);
     const ctx = out.getContext('2d');
     ctx.imageSmoothingEnabled = true;
-    try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+    try { ctx.imageSmoothingQuality = 'high'; } catch (_) { }
+
+    // Clear and draw mask
     ctx.clearRect(0, 0, roomWidth, roomHeight);
-
-    // Mask-first flow using source-in as requested:
-    // draw white/alpha mask, then paint texture only inside it.
+    ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(surface.mask, 0, 0, roomWidth, roomHeight);
-    ctx.globalCompositeOperation = 'source-in';
 
-    if (surface.quad?.length >= 4) {
-      const repeats = computeSurfaceRepeats({
-        quad: surface.quad,
-        roomWidth,
-        roomHeight,
-        patternWidth: patternCanvas.width,
-        patternHeight: patternCanvas.height,
-        tileSizeMm: options.tileSizeMm,
-        rowCount: options.rowCount,
-        columnCount: options.columnCount,
-        layout: options.layout || 'straight',
-        surfaceType: surface.type || surface.id || 'wall',
-        patternPhysicalHeightMm: options.patternPhysicalHeightMm,
-        patternBandCount: options.patternBandCount,
-        wallMaxTileCourses: options.wallMaxTileCourses,
-      });
-      drawPatternIntoQuad(ctx, {
-        patternCanvas,
-        quad: surface.quad,
-        roomWidth,
-        roomHeight,
-        repeatsX: repeats.x,
-        repeatsY: repeats.y,
-        subdivisions: options.subdivisions || 16,
-        layout: options.layout || 'straight',
-        rotationDeg: options.rotationDeg || 0,
-      });
-    } else {
-      const repeats = computeSurfaceRepeats({
-        quad: [
-          { x: 0, y: 0 },
-          { x: roomWidth, y: 0 },
-          { x: roomWidth, y: roomHeight },
-          { x: 0, y: roomHeight },
-        ],
-        roomWidth,
-        roomHeight,
-        patternWidth: patternCanvas.width,
-        patternHeight: patternCanvas.height,
-        tileSizeMm: options.tileSizeMm,
-        rowCount: options.rowCount,
-        columnCount: options.columnCount,
-        layout: options.layout || 'straight',
-        surfaceType: surface.type || surface.id || 'wall',
-        patternPhysicalHeightMm: options.patternPhysicalHeightMm,
-        patternBandCount: options.patternBandCount,
-        wallMaxTileCourses: options.wallMaxTileCourses,
-        aspectRatioCalibrate: true,
-      });
-      const pw = Math.max(1, patternCanvas.width);
-      const ph = Math.max(1, patternCanvas.height);
-      const desiredTilePxW = roomWidth / Math.max(1, repeats.x);
-      const desiredTilePxH = roomHeight / Math.max(1, repeats.y);
-      const scaleX = desiredTilePxW / pw;
-      const scaleY = desiredTilePxH / ph;
-      const pattern = ctx.createPattern(patternCanvas, 'repeat');
-      if (pattern) {
-        if (typeof pattern.setTransform === 'function') {
-          // Bathroom wall pattern = one canvas for the full calibrated wall (18′×10′). Independent
-          // X/Y stretch to the photo aspect ratio breaks real tile proportions (e.g. 300×450 mm).
-          if (repeats.x === 1 && repeats.y === 1) {
-            const scale = Math.max(scaleX, scaleY);
-            const ox = (roomWidth - pw * scale) / 2;
-            const oy = (roomHeight - ph * scale) / 2;
-            pattern.setTransform(new DOMMatrix([scale, 0, 0, scale, ox, oy]));
-          } else {
-            pattern.setTransform(new DOMMatrix([scaleX, 0, 0, scaleY, 0, 0]));
-          }
-        }
-        ctx.fillStyle = pattern;
-        ctx.fillRect(0, 0, roomWidth, roomHeight);
-      }
+    // Determine surface type
+    let isFloor = false;
+    const surfaceType = (surface.type || '').toLowerCase();
+    const surfaceId = (surface.id || '').toLowerCase();
+
+    if (surfaceType === 'floor' || surfaceType === 'f' ||
+      surfaceId === 'floor' || surfaceId === 'f' ||
+      surfaceId.includes('floor')) {
+      isFloor = true;
     }
 
+    console.log('Surface type:', { isFloor, surfaceType, surfaceId });
+
+    // Get quad
+    let renderQuad = surface.quad;
+    if (isFloor && isFullCanvasQuad(renderQuad, roomWidth, roomHeight)) {
+      renderQuad = DEFAULT_FLOOR_QUAD;
+    } else if (!renderQuad || renderQuad.length < 4) {
+      renderQuad = [
+        { x: 0, y: 0 },
+        { x: roomWidth, y: 0 },
+        { x: roomWidth, y: roomHeight },
+        { x: 0, y: roomHeight },
+      ];
+    }
+
+    console.log('Render quad:', renderQuad);
+
+    // Use source-atop for compositing
+    // Note: renderPerspectiveWall reads canvas alpha and builds output natively,
+    // so we switch to source-over before calling drawPatternIntoQuad to avoid
+    // double-masking with source-atop clipping the outputCanvas draw.
     ctx.globalCompositeOperation = 'source-over';
+
+    const layout = usingBands ? 'straight' : (options.layout || 'straight');
+
+    const repeats = usingBands
+      ? { x: 1, y: 1 }
+      : computeSurfaceRepeats({
+        quad: renderQuad,
+        roomWidth,
+        roomHeight,
+        patternWidth: patternCanvas.width,
+        patternHeight: patternCanvas.height,
+        tileSizeMm: options.tileSizeMm,
+        rowCount: options.rowCount,
+        columnCount: options.columnCount,
+        layout,
+
+        // IMPORTANT: pass the actual surface type
+        surfaceType: surface.type,
+
+        patternPhysicalHeightMm: options.patternPhysicalHeightMm,
+        patternBandCount: options.patternBandCount,
+        wallMaxTileCourses: options.wallMaxTileCourses,
+        surfaceId: surface.id,
+        ctx,
+        originalBottomY: surface.originalBottomY,
+      });
+
+    console.log('Computed repeats:', repeats);
+
+    // Ensure repeats are valid
+    const finalRepeatsX = Math.max(1, repeats.x);
+    const finalRepeatsY = Math.max(1, repeats.y);
+
+    // Draw pattern – pass surface.id so left/right walls are identified correctly.
+    // renderPerspectiveWall reads mask alpha from ctx and writes texels only on
+    // opaque mask pixels, so no source-atop compositing is needed.
+    drawPatternIntoQuad(ctx, {
+      patternCanvas,
+      quad: renderQuad,
+      roomWidth,
+      roomHeight,
+      repeatsX: finalRepeatsX,
+      repeatsY: finalRepeatsY,
+      subdivisions: options.subdivisions || (isFloor ? 64 : 16),
+      layout,
+      rotationDeg: options.rotationDeg || 0,
+      isFloor,
+      surfaceId: surface.id,
+      originalBottomY: surface.originalBottomY,
+      groutSize: options.groutSize,
+      groutColor: options.groutColor,
+      tileSizeMm: options.tileSizeMm,
+    });
+
+    ctx.globalCompositeOperation = 'source-over';
+
+    // Verify the result
+    const hasPixels = hasAnyOpaquePixels(out);
+    console.log('Render result:', { hasPixels, isFloor });
+
     this.cache.set(surface.id, { cacheKey, canvas: out });
     return out;
   }
@@ -119,4 +342,3 @@ export default class SurfaceRenderer {
     this.cache.clear();
   }
 }
-

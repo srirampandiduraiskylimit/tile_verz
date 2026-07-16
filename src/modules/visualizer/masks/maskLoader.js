@@ -15,14 +15,11 @@ export async function loadMaskCanvas(maskUrl, width, height) {
   ctx.drawImage(img, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
   const pixels = imageData.data;
-  let minAlpha = 255;
-  let maxAlpha = 0;
+  let transparentCount = 0;
   for (let i = 3; i < pixels.length; i += 4) {
-    const a = pixels[i];
-    if (a < minAlpha) minAlpha = a;
-    if (a > maxAlpha) maxAlpha = a;
+    if (pixels[i] < 10) transparentCount++;
   }
-  const usesOnlyOpaqueAlpha = minAlpha > 250 && maxAlpha > 250;
+  const usesOnlyOpaqueAlpha = transparentCount < (pixels.length / 4) * 0.01;
   for (let i = 0; i < pixels.length; i += 4) {
     const r = pixels[i];
     const g = pixels[i + 1];

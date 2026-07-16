@@ -214,7 +214,27 @@ const RoomCanvasView = () => {
   // ── Handlers: engine callbacks ────────────────────────────────────────
 
   const handleSurfacesReady = useCallback((detectedSurfaces) => {
-    setSurfaces(detectedSurfaces || []);
+    const normalized = (detectedSurfaces || []).map((surface) => {
+      const raw = `${surface?.id || ''} ${surface?.label || ''} ${surface?.type || ''}`.toLowerCase();
+      let type = 'wall';
+      if (raw.includes('floor')) type = 'floor';
+      else if (raw.includes('right')) type = 'rightWall';
+      else if (raw.includes('left')) type = 'leftWall';
+      else if (raw.includes('back')) type = 'backWall';
+      else if (raw.includes('main')) type = 'mainWall';
+      return {
+        ...surface,
+        type,
+        label: surface?.label || (
+          type === 'floor' ? 'Floor' :
+            type === 'rightWall' ? 'Right Wall' :
+              type === 'leftWall' ? 'Left Wall' :
+                type === 'backWall' ? 'Back Wall' :
+                  type === 'mainWall' ? 'Main Wall' : 'Wall'
+        )
+      };
+    });
+    setSurfaces(normalized);
     // Do NOT auto-select — let user explicitly click an indicator
     setSelectedSurfaceId(null);
   }, []);
@@ -242,6 +262,8 @@ const RoomCanvasView = () => {
         rotationDeg: settings.rotationDeg || 0,
         rowCount: settings.rowCount ?? 4,
         columnCount: settings.columnCount ?? 4,
+        groutSize: settings.groutSize,
+        groutColor: settings.groutColor,
       });
     }
   }, [surfaces]);
@@ -249,19 +271,15 @@ const RoomCanvasView = () => {
   // ── Handlers: surface selection (via indicators) ──────────────────────
 
   const handleIndicatorClick = useCallback((surfaceId) => {
-    setSelectedSurfaceId((prev) => {
-      // Toggle: click again to deselect, or click different to switch
-      const newId = prev === surfaceId ? null : surfaceId;
-      engineRef.current?.selectSurface(newId);
+    const newId = selectedSurfaceId === surfaceId ? null : surfaceId;
+    setSelectedSurfaceId(newId);
+    engineRef.current?.selectSurface(newId);
 
-      // If user has a tile selected and switches to a new surface, apply tile there too
-      if (newId && selectedTile) {
-        applyTileToEngine([selectedTile], tileSettings, newId);
-      }
-
-      return newId;
-    });
-  }, [selectedTile, tileSettings, applyTileToEngine]);
+    // If user has a tile selected and switches to a new surface, apply tile there too
+    if (newId && selectedTile) {
+      applyTileToEngine([selectedTile], tileSettings, newId);
+    }
+  }, [selectedSurfaceId, selectedTile, tileSettings, applyTileToEngine]);
 
   const handleIndicatorHover = useCallback((surfaceId) => {
     setHoveredSurfaceId(surfaceId);

@@ -25,6 +25,9 @@ export default class ShadowBlender {
   /** Cached grayscale luminance canvas. */
   luminanceCanvas = null;
 
+  /** Cached masked luminance canvas to avoid GC pressure. */
+  _maskedLuminanceCanvas = null;
+
   /** Width / height of the cached luminance map. */
   width = 0;
   height = 0;
@@ -102,25 +105,46 @@ export default class ShadowBlender {
    * @param {number} h — canvas height
    * @param {number} [multiplyStr] — override multiply strength (0..1)
    * @param {number} [overlayStr] — override overlay strength (0..1)
+   * @param {HTMLCanvasElement|null} [mask] — optional mask to restrict blending to
    */
-  applyToComposite(destCtx, w, h, multiplyStr, overlayStr) {
+  applyToComposite(destCtx, w, h, multiplyStr, overlayStr, mask) {
     if (!this.luminanceCanvas) return;
 
     const ms = typeof multiplyStr === 'number' ? multiplyStr : this.multiplyStrength;
     const os = typeof overlayStr === 'number' ? overlayStr : this.overlayStrength;
 
+    if (ms <= 0 && os <= 0) return;
+
+    let luminanceToDraw = this.luminanceCanvas;
+
+    if (mask) {
+      this._maskedLuminanceCanvas = ensureCanvas(this._maskedLuminanceCanvas, w, h);
+      const tempCtx = this._maskedLuminanceCanvas.getContext('2d');
+      tempCtx.clearRect(0, 0, w, h);
+
+      // 1. Draw the mask
+      tempCtx.drawImage(mask, 0, 0, w, h);
+
+      // 2. Blend luminance map in using source-in (only keep luminance where mask is non-transparent)
+      tempCtx.globalCompositeOperation = 'source-in';
+      tempCtx.drawImage(this.luminanceCanvas, 0, 0, w, h);
+      tempCtx.globalCompositeOperation = 'source-over';
+
+      luminanceToDraw = this._maskedLuminanceCanvas;
+    }
+
     // Pass 1: multiply — darkens where room had shadows
     if (ms > 0) {
       destCtx.globalCompositeOperation = 'multiply';
       destCtx.globalAlpha = ms;
-      destCtx.drawImage(this.luminanceCanvas, 0, 0, w, h);
+      destCtx.drawImage(luminanceToDraw, 0, 0, w, h);
     }
 
     // Pass 2: overlay — restores contrast/highlights
     if (os > 0) {
       destCtx.globalCompositeOperation = 'overlay';
       destCtx.globalAlpha = os;
-      destCtx.drawImage(this.luminanceCanvas, 0, 0, w, h);
+      destCtx.drawImage(luminanceToDraw, 0, 0, w, h);
     }
 
     // Reset
@@ -140,6 +164,7 @@ export default class ShadowBlender {
    */
   dispose() {
     this.luminanceCanvas = null;
+    this._maskedLuminanceCanvas = null;
     this.width = 0;
     this.height = 0;
   }

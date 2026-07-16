@@ -1,119 +1,137 @@
-/**
- * Homography.js - Homography computation
- */
-
-import Matrix3 from './Matrix3';
-import { CameraIntrinsics, CameraExtrinsics } from './CameraModel';
-
-function solveLinearSystem(A, b) {
-  const n = 8;
-
-  for (let i = 0; i < n; i++) {
-    let maxRow = i;
-    for (let j = i + 1; j < n; j++) {
-      if (Math.abs(A[j][i]) > Math.abs(A[maxRow][i])) {
-        maxRow = j;
-      }
+export class Homography {
+  static computeHomography(srcPoints, dstPoints) {
+    const n = srcPoints.length;
+    if (n < 4) throw new Error('At least 4 points required');
+    
+    const A = [];
+    for (let i = 0; i < n; i++) {
+      const [x, y] = srcPoints[i];
+      const [u, v] = dstPoints[i];
+      
+      A.push([-x, -y, -1, 0, 0, 0, u*x, u*y, u]);
+      A.push([0, 0, 0, -x, -y, -1, v*x, v*y, v]);
     }
-    [A[i], A[maxRow]] = [A[maxRow], A[i]];
-    [b[i], b[maxRow]] = [b[maxRow], b[i]];
-
-    const pivot = A[i][i];
-    if (Math.abs(pivot) < 1e-10) {
-      throw new Error('Homography solve failed — degenerate quad.');
-    }
-
-    for (let j = i; j < n; j++) {
-      A[i][j] /= pivot;
-    }
-    b[i] /= pivot;
-
-    for (let r = 0; r < n; r++) {
-      if (r === i) continue;
-      const factor = A[r][i];
-      for (let c = i; c < n; c++) {
-        A[r][c] -= factor * A[i][c];
-      }
-      b[r] -= factor * b[i];
-    }
+    
+    const [U, S, V] = this._svd(A);
+    const h = V[V.length - 1];
+    return [
+      [h[0], h[1], h[2]],
+      [h[3], h[4], h[5]],
+      [h[6], h[7], h[8]]
+    ];
   }
-
-  return b;
+  
+  static invertHomography(H) {
+    const det = H[0][0] * (H[1][1] * H[2][2] - H[1][2] * H[2][1]) -
+                H[0][1] * (H[1][0] * H[2][2] - H[1][2] * H[2][0]) +
+                H[0][2] * (H[1][0] * H[2][1] - H[1][1] * H[2][0]);
+    
+    if (Math.abs(det) < 1e-10) throw new Error('Singular matrix');
+    
+    const invDet = 1 / det;
+    return [
+      [
+        (H[1][1] * H[2][2] - H[1][2] * H[2][1]) * invDet,
+        (H[0][2] * H[2][1] - H[0][1] * H[2][2]) * invDet,
+        (H[0][1] * H[1][2] - H[0][2] * H[1][1]) * invDet
+      ],
+      [
+        (H[1][2] * H[2][0] - H[1][0] * H[2][2]) * invDet,
+        (H[0][0] * H[2][2] - H[0][2] * H[2][0]) * invDet,
+        (H[0][2] * H[1][0] - H[0][0] * H[1][2]) * invDet
+      ],
+      [
+        (H[1][0] * H[2][1] - H[1][1] * H[2][0]) * invDet,
+        (H[0][1] * H[2][0] - H[0][0] * H[2][1]) * invDet,
+        (H[0][0] * H[1][1] - H[0][1] * H[1][0]) * invDet
+      ]
+    ];
+  }
+  
+  static projectPoint(H, x, y) {
+    const w = H[2][0] * x + H[2][1] * y + H[2][2];
+    if (Math.abs(w) < 1e-10) return { x: Infinity, y: Infinity };
+    return {
+      x: (H[0][0] * x + H[0][1] * y + H[0][2]) / w,
+      y: (H[1][0] * x + H[1][1] * y + H[1][2]) / w
+    };
+  }
+  
+  static multiply(A, B) {
+    const C = [[0,0,0],[0,0,0],[0,0,0]];
+    for (let i = 0; i < 3; i++) {
+      for (let j = 0; j < 3; j++) {
+        for (let k = 0; k < 3; k++) {
+          C[i][j] += A[i][k] * B[k][j];
+        }
+      }
+    }
+    return C;
+  }
+  
+  static _svd(matrix) {
+    const n = matrix.length;
+    const m = matrix[0]?.length || 0;
+    
+    const ATA = Array(m).fill().map(() => Array(m).fill(0));
+    for (let i = 0; i < m; i++) {
+      for (let j = 0; j < m; j++) {
+        for (let k = 0; k < n; k++) {
+          ATA[i][j] += matrix[k][i] * matrix[k][j];
+        }
+      }
+    }
+    
+    const V = this._powerIteration(ATA);
+    return [null, null, V];
+  }
+  
+  static _powerIteration(A) {
+    const n = A.length;
+    const eigenVectors = [];
+    const remaining = A.map(row => [...row]);
+    
+    for (let k = 0; k < n; k++) {
+      let v = Array(n).fill(1);
+      for (let iter = 0; iter < 100; iter++) {
+        let w = Array(n).fill(0);
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            w[i] += remaining[i][j] * v[j];
+          }
+        }
+        const norm = Math.sqrt(w.reduce((s, x) => s + x*x, 0));
+        v = w.map(x => x / norm);
+      }
+      
+      const eigVec = v;
+      eigenVectors.push(eigVec);
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          remaining[i][j] -= v[i] * v[j];
+        }
+      }
+    }
+    
+    return eigenVectors.map((v, i) => {
+      let ev = 0;
+      for (let j = 0; j < n; j++) {
+        ev += v[j] * A[j][i] * v[j];
+      }
+      return { value: ev, vector: v };
+    }).sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+      .map(item => item.vector);
+  }
 }
 
-export default class Homography {
-  constructor(matrix) {
-    this.matrix = matrix;
-  }
+export function computeHomography(srcPoints, dstPoints) {
+  return Homography.computeHomography(srcPoints, dstPoints);
+}
 
-  static fromQuad(quad) {
-    const [p0, p1, p2, p3] = quad;
+export function invertHomography(H) {
+  return Homography.invertHomography(H);
+}
 
-    const src = [
-      [0, 0], [1, 0], [1, 1], [0, 1]
-    ];
-    const dst = [
-      [p0.x, p0.y],
-      [p1.x, p1.y],
-      [p2.x, p2.y],
-      [p3.x, p3.y]
-    ];
-
-    const A = [];
-    const b = [];
-
-    for (let i = 0; i < 4; i++) {
-      const [xs, ys] = src[i];
-      const [xd, yd] = dst[i];
-
-      A.push([xs, ys, 1, 0, 0, 0, -xs * xd, -ys * xd]);
-      b.push(xd);
-
-      A.push([0, 0, 0, xs, ys, 1, -xs * yd, -ys * yd]);
-      b.push(yd);
-    }
-
-    const h = solveLinearSystem(A, b);
-    
-    return new Homography(new Matrix3([
-      h[0], h[1], h[2],
-      h[3], h[4], h[5],
-      h[6], h[7], 1
-    ]));
-  }
-
-  static fromCamera(intrinsics, extrinsics, floorHeight = 0) {
-    const K = intrinsics.getMatrix().toArray();
-    const R = extrinsics.getRotation();
-    const t = extrinsics.getTranslation();
-
-    // H = K * [r1, r2, t] for floor plane (z=0)
-    const H = new Matrix3([
-      K[0][0] * R[0][0] + K[0][1] * R[1][0] + K[0][2] * R[2][0],
-      K[0][0] * R[0][1] + K[0][1] * R[1][1] + K[0][2] * R[2][1],
-      K[0][0] * t[0] + K[0][1] * t[1] + K[0][2] * t[2],
-      
-      K[1][0] * R[0][0] + K[1][1] * R[1][0] + K[1][2] * R[2][0],
-      K[1][0] * R[0][1] + K[1][1] * R[1][1] + K[1][2] * R[2][1],
-      K[1][0] * t[0] + K[1][1] * t[1] + K[1][2] * t[2],
-      
-      K[2][0] * R[0][0] + K[2][1] * R[1][0] + K[2][2] * R[2][0],
-      K[2][0] * R[0][1] + K[2][1] * R[1][1] + K[2][2] * R[2][1],
-      K[2][0] * t[0] + K[2][1] * t[1] + K[2][2] * t[2]
-    ]);
-
-    return new Homography(H);
-  }
-
-  project(x, y, z = 0) {
-    return this.matrix.transformPoint(x, y, z);
-  }
-
-  projectUV(u, v) {
-    return this.matrix.transformPoint(u, v);
-  }
-
-  getMatrix() {
-    return this.matrix;
-  }
+export function projectPoint(H, x, y) {
+  return Homography.projectPoint(H, x, y);
 }

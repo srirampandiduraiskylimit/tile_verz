@@ -1,146 +1,163 @@
-/**
- * TriangleRasterizer.js — Canvas2D affine-textured triangle renderer (FIXED)
- *
- * Key fixes:
- *   - Use setTransform() instead of transform() to set absolute matrix
- *   - Ensure pattern is created and applied correctly
- *   - Proper clipping before transform
- *   - Better overdraw handling
- */
-
-export default class TriangleRasterizer {
-  constructor(ctx, patternCanvas) {
-    if (!ctx || !patternCanvas) {
-      throw new Error('TriangleRasterizer requires ctx and patternCanvas');
+export class TriangleRasterizer {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.frameBuffer = null;
+    this.setSize(width, height);
+  }
+  
+  setSize(width, height) {
+    this.width = width;
+    this.height = height;
+    this.frameBuffer = new Uint8ClampedArray(width * height * 4);
+    this.clear();
+  }
+  
+  clear(color = [0, 0, 0, 0]) {
+    if (!this.frameBuffer) return;
+    const pixels = this.frameBuffer;
+    for (let i = 0; i < pixels.length; i += 4) {
+      pixels[i] = color[0];
+      pixels[i+1] = color[1];
+      pixels[i+2] = color[2];
+      pixels[i+3] = color[3];
     }
-
-    this.ctx = ctx;
-    this.patternCanvas = patternCanvas;
-    this.pw = patternCanvas.width;
-    this.ph = patternCanvas.height;
-
-    // Create pattern once and reuse
-    try {
-      this.pattern = ctx.createPattern(patternCanvas, 'repeat');
-      if (!this.pattern) {
-        console.warn('Failed to create pattern from canvas');
+  }
+  
+  rasterizeTriangle(v0, v1, v2, texture, texCoords, sampler = 'bilinear') {
+    const minX = Math.max(0, Math.floor(Math.min(v0.x, v1.x, v2.x)));
+    const maxX = Math.min(this.width - 1, Math.ceil(Math.max(v0.x, v1.x, v2.x)));
+    const minY = Math.max(0, Math.floor(Math.min(v0.y, v1.y, v2.y)));
+    const maxY = Math.min(this.height - 1, Math.ceil(Math.max(v0.y, v1.y, v2.y)));
+    
+    const getUV = (v) => {
+      let bestMatch = null;
+      let bestDist = Infinity;
+      
+      for (const tc of texCoords) {
+        const dist = Math.sqrt(Math.pow(tc.x - v.x, 2) + Math.pow(tc.y - v.y, 2));
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestMatch = tc;
+        }
       }
-    } catch (e) {
-      console.error('Pattern creation error:', e);
-      this.pattern = null;
-    }
-
-    // Overdraw margin: 2 tiles on each side
-    this._overdraw = 2;
-  }
-
-  /** Draw all triangles in a mesh. */
-  drawMesh(mesh) {
-    if (!mesh || !Array.isArray(mesh.triangles)) {
-      console.warn('Invalid mesh provided to drawMesh');
-      return;
-    }
-
-    for (const tri of mesh.triangles) {
-      if (tri && tri.length === 3) {
-        this.drawTriangle(tri[0], tri[1], tri[2]);
+      
+      return bestMatch || { u: 0, v: 0 };
+    };
+    
+    const uv0 = getUV(v0);
+    const uv1 = getUV(v1);
+    const uv2 = getUV(v2);
+    
+    const area = this._triangleArea(v0, v1, v2);
+    if (Math.abs(area) < 1e-10) return;
+    
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        const p = { x, y };
+        
+        const w0 = this._triangleArea(v1, v2, p) / area;
+        const w1 = this._triangleArea(v2, v0, p) / area;
+        const w2 = 1 - w0 - w1;
+        
+        if (w0 >= -0.001 && w1 >= -0.001 && w2 >= -0.001) {
+          const z0 = v0.w || 1;
+          const z1 = v1.w || 1;
+          const z2 = v2.w || 1;
+          
+          const w0z = w0 / z0;
+          const w1z = w1 / z1;
+          const w2z = w2 / z2;
+          const sum = w0z + w1z + w2z;
+          
+          if (sum > 0) {
+            const u = (w0z * uv0.u + w1z * uv1.u + w2z * uv2.u) / sum;
+            const v = (w0z * uv0.v + w1z * uv1.v + w2z * uv2.v) / sum;
+            
+            const color = this._sampleTexture(texture, u, v, sampler);
+            
+            const idx = (y * this.width + x) * 4;
+            this.frameBuffer[idx] = color[0];
+            this.frameBuffer[idx+1] = color[1];
+            this.frameBuffer[idx+2] = color[2];
+            this.frameBuffer[idx+3] = color[3];
+          }
+        }
       }
     }
   }
-
-  /**
-   * Draw one affine-textured triangle.
-   * Solves for the 2×3 affine matrix from three vertex correspondences.
-   */
-  drawTriangle(v0, v1, v2) {
-    if (!v0 || !v1 || !v2) return;
-
-    const ctx = this.ctx;
-
-    // Validate pattern
-    if (!this.pattern) {
-      console.warn('Pattern not available, skipping triangle');
-      return;
+  
+  _triangleArea(a, b, c) {
+    return (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+  }
+  
+  _sampleTexture(texture, u, v, sampler = 'bilinear') {
+    if (!texture || !texture.data || texture.data.length === 0) {
+      return [200, 200, 200, 255];
     }
-
-    // Texture (source) pixel coordinates
-    const sx0 = v0.u * this.pw;
-    const sy0 = v0.v * this.ph;
-    const sx1 = v1.u * this.pw;
-    const sy1 = v1.v * this.ph;
-    const sx2 = v2.u * this.pw;
-    const sy2 = v2.v * this.ph;
-
-    // Screen (destination) coordinates
-    const dx0 = v0.x;
-    const dy0 = v0.y;
-    const dx1 = v1.x;
-    const dy1 = v1.y;
-    const dx2 = v2.x;
-    const dy2 = v2.y;
-
-    // Differences relative to vertex 2 (the pivot)
-    const dSx02 = sx0 - sx2;
-    const dSy02 = sy0 - sy2;
-    const dSx12 = sx1 - sx2;
-    const dSy12 = sy1 - sy2;
-
-    const denom = dSx02 * dSy12 - dSx12 * dSy02;
-
-    // Skip degenerate triangles
-    if (Math.abs(denom) < 1e-6) return;
-
-    const inv = 1 / denom;
-
-    const ddx02 = dx0 - dx2;
-    const ddx12 = dx1 - dx2;
-    const ddy02 = dy0 - dy2;
-    const ddy12 = dy1 - dy2;
-
-    // Affine coefficients mapping texture px → screen px
-    // M = [a, c, e]  transforms [tex_x] → [screen_x]
-    //     [b, d, f]               [tex_y]   [screen_y]
-    const a = (ddx02 * dSy12 - ddx12 * dSy02) * inv;
-    const b = (ddy02 * dSy12 - ddy12 * dSy02) * inv;
-    const c = -(ddx02 * dSx12 - ddx12 * dSx02) * inv;
-    const d = -(ddy02 * dSx12 - ddy12 * dSx02) * inv;
-    const e = dx2 - a * sx2 - c * sy2;
-    const f = dy2 - b * sx2 - d * sy2;
-
-    try {
-      ctx.save();
-
-      // Create clipping region as a triangle
-      ctx.beginPath();
-      ctx.moveTo(dx0, dy0);
-      ctx.lineTo(dx1, dy1);
-      ctx.lineTo(dx2, dy2);
-      ctx.closePath();
-      ctx.clip();
-
-      // Apply the affine transform: texture space → screen space
-      // setTransform sets an ABSOLUTE transform (not cumulative)
-      ctx.setTransform(a, b, c, d, e, f);
-
-      // Fill the clipped region with pattern
-      ctx.fillStyle = this.pattern;
-
-      // Calculate bounds with overdraw
-      const od = this._overdraw;
-      const overdrawnWidth = this.pw * (od * 2 + 1);
-      const overdrawnHeight = this.ph * (od * 2 + 1);
-
-      ctx.fillRect(
-        -this.pw * od,
-        -this.ph * od,
-        overdrawnWidth,
-        overdrawnHeight
-      );
-
-      ctx.restore();
-    } catch (e) {
-      console.error('Error drawing triangle:', e);
-      ctx.restore();
+    
+    const width = texture.width || 1;
+    const height = texture.height || 1;
+    const data = texture.data;
+    
+    let uWrap = ((u % 1) + 1) % 1;
+    let vWrap = ((v % 1) + 1) % 1;
+    
+    const x = uWrap * (width - 1);
+    const y = vWrap * (height - 1);
+    
+    if (sampler === 'nearest') {
+      const ix = Math.round(Math.min(Math.max(x, 0), width - 1));
+      const iy = Math.round(Math.min(Math.max(y, 0), height - 1));
+      const idx = (iy * width + ix) * 4;
+      return [
+        data[idx] || 0,
+        data[idx+1] || 0,
+        data[idx+2] || 0,
+        data[idx+3] || 255
+      ];
+    } else {
+      const ix = Math.floor(Math.min(Math.max(x, 0), width - 1));
+      const iy = Math.floor(Math.min(Math.max(y, 0), height - 1));
+      const fx = x - ix;
+      const fy = y - iy;
+      
+      const ix1 = Math.min(ix + 1, width - 1);
+      const iy1 = Math.min(iy + 1, height - 1);
+      
+      const getPixel = (px, py) => {
+        const idx = (py * width + px) * 4;
+        return [
+          data[idx] || 0,
+          data[idx+1] || 0,
+          data[idx+2] || 0,
+          data[idx+3] || 255
+        ];
+      };
+      
+      const p00 = getPixel(ix, iy);
+      const p10 = getPixel(ix1, iy);
+      const p01 = getPixel(ix, iy1);
+      const p11 = getPixel(ix1, iy1);
+      
+      return [
+        Math.round((1-fx)*(1-fy)*p00[0] + fx*(1-fy)*p10[0] + (1-fx)*fy*p01[0] + fx*fy*p11[0]),
+        Math.round((1-fx)*(1-fy)*p00[1] + fx*(1-fy)*p10[1] + (1-fx)*fy*p01[1] + fx*fy*p11[1]),
+        Math.round((1-fx)*(1-fy)*p00[2] + fx*(1-fy)*p10[2] + (1-fx)*fy*p01[2] + fx*fy*p11[2]),
+        Math.round((1-fx)*(1-fy)*p00[3] + fx*(1-fy)*p10[3] + (1-fx)*fy*p01[3] + fx*fy*p11[3])
+      ];
     }
   }
+  
+  getImageData() {
+    return new ImageData(
+      new Uint8ClampedArray(this.frameBuffer),
+      this.width,
+      this.height
+    );
+  }
+}
+
+export function createTriangleRasterizer(width, height) {
+  return new TriangleRasterizer(width, height);
 }

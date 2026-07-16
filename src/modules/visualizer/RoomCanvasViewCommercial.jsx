@@ -69,7 +69,7 @@ const INITIAL_SETTINGS = {
   /** Bathroom/kitchen row walls: 0 = one stack on the wall; >0 repeats that stack upward (capped). */
   wallMaxTileCourses: 0,
   /** Bathroom wall: skip N “courses” from floor before first row (each course = first row tile height + grout). */
-  wallSkipBottomCourses: 1,
+  wallSkipBottomCourses: 0,
 };
 const MAX_SELECTED_DESIGNS = 15;
 const DEFAULT_CATEGORIES = [
@@ -164,7 +164,7 @@ const PAINT_PRESET_COLORS = [
 const PLACEHOLDER_ROOM_THUMB =
   "data:image/svg+xml," +
   encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect fill="#e5e7eb" width="400" height="300"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">Room</text></svg>'
+    '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300"><rect fill="#e5e7eb" width="400" height="300"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#94a3b8" font-size="14" font-family="sans-serif">Room</text></svg>',
   );
 const FALLBACK_TILES = [
   {
@@ -211,7 +211,7 @@ const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ (
 const LOCAL_ROOM_CATEGORY_PATHS = {
   "living-room": {
     folder: "livingroom",
-    rooms: ["living-1", "living-2", "livingroom-6"],
+    rooms: ["living-1", "living-2", "livingroom-6", "living-7"],
   },
   kitchen: {
     folder: "kitchen",
@@ -222,7 +222,7 @@ const LOCAL_ROOM_CATEGORY_PATHS = {
     rooms: ["bedroom-1", "bedroom-2", "bedroom-3", "bedroom-4", "bedroom-7"],
   },
   bathroom: {
-    folder: "bathoom",
+    folder: "bathroom",
     rooms: [
       "bathroom-1",
       "bathroom-2",
@@ -235,6 +235,8 @@ const LOCAL_ROOM_CATEGORY_PATHS = {
       "bathroom-9",
       "bathroom-10",
       "bathroom-11",
+      "bathroom-12",
+      "bathroom-13",
     ],
   },
   commercial: { folder: "commercial", rooms: ["commercial-1", "commercial-2"] },
@@ -589,6 +591,27 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
+    {
+      id: "local-living-7",
+      filename: "Living-7",
+      key: "local-living-7",
+      category: "living-7",
+      url: "/rooms/livingroom/living-7/org.png",
+      roomConfig: {
+        background: "/rooms/livingroom/living-7/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/livingroom/living-7/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/livingroom/living-7/wall-1.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
   ],
   bathroom: [
     // {
@@ -794,6 +817,94 @@ const LOCAL_ROOM_CONFIGS = {
           wallLeft: {
             mask: "/rooms/bathoom/bathroom-10/bathroom-10-left-wall.png",
             label: "Left Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-bathroom-12",
+      filename: "bathroom-12",
+      key: "bathroom-12",
+      category: "bathroom",
+      url: "/rooms/bathoom/bathroom-12/org.png",
+      roomConfig: {
+        background: "/rooms/bathoom/bathroom-12/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/bathoom/bathroom-12/floor_1.png",
+            label: "Floor",
+          },
+          wallCenter: {
+            mask: "/rooms/bathoom/bathroom-12/center.png",
+            label: "Center Wall",
+          },
+          wallLeft: {
+            mask: "/rooms/bathoom/bathroom-12/left.png",
+            label: "Left Wall",
+          },
+          wallRight: {
+            mask: "/rooms/bathoom/bathroom-12/right-1.png",
+            label: "Right Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-bathroom-13",
+      filename: "bathroom-13",
+      key: "bathroom-13",
+      category: "bathroom",
+      url: "/rooms/bathoom/bathroom-13/org.png",
+      roomConfig: {
+        background: "/rooms/bathoom/bathroom-13/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/bathoom/bathroom-13/floor_1.png",
+            label: "Floor",
+          },
+          wallCenter: {
+            mask: "/rooms/bathoom/bathroom-13/center_2.png",
+            label: "Center Wall",
+          },
+          wallLeft: {
+            mask: "/rooms/bathoom/bathroom-13/left.png",
+            label: "Left Wall",
+          },
+          wallRight: {
+            mask: "/rooms/bathoom/bathroom-13/right-1.png",
+            label: "Right Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-bathroom-14",
+      filename: "bathroom-14",
+      key: "bathroom-14",
+      category: "bathroom",
+      url: "/rooms/bathoom/bathroom-14/org.jpeg",
+      roomConfig: {
+        background: "/rooms/bathoom/bathroom-14/org.jpeg",
+        surfaces: {
+          floor: {
+            mask: "/rooms/bathoom/bathroom-14/floor-1.png",
+            label: "Floor",
+          },
+          wallCenter: {
+            mask: "/rooms/bathoom/bathroom-14/center-1.png",
+            label: "Center Wall",
+          },
+          wallLeft: {
+            mask: "/rooms/bathoom/bathroom-14/left.png",
+            label: "Left Wall",
+          },
+          wallRight: {
+            mask: "/rooms/bathoom/bathroom-14/right.png",
+            label: "Right Wall",
           },
         },
       },
@@ -1485,9 +1596,8 @@ const LOCAL_ROOM_CONFIGS = {
 };
 
 const normalizeSurface = (surface) => {
-  const raw = `${surface?.id || ""} ${surface?.label || ""} ${
-    surface?.type || ""
-  }`.toLowerCase();
+  const raw = `${surface?.id || ""} ${surface?.label || ""} ${surface?.type || ""
+    }`.toLowerCase();
   let type = "wall";
   if (raw.includes("floor")) type = "floor";
   else if (raw.includes("right")) type = "rightWall";
@@ -1502,14 +1612,14 @@ const normalizeSurface = (surface) => {
       (type === "floor"
         ? "Floor"
         : type === "rightWall"
-        ? "Right Wall"
-        : type === "leftWall"
-        ? "Left Wall"
-        : type === "backWall"
-        ? "Back Wall"
-        : type === "mainWall"
-        ? "Main Wall"
-        : "Wall"),
+          ? "Right Wall"
+          : type === "leftWall"
+            ? "Left Wall"
+            : type === "backWall"
+              ? "Back Wall"
+              : type === "mainWall"
+                ? "Main Wall"
+                : "Wall"),
   };
 };
 
@@ -1535,6 +1645,32 @@ const loadLocalRoomsFromJsonByCategory = async (category) => {
   LOCAL_JSON_ROOMS_CACHE.set(category, rooms);
 
   return rooms;
+};
+
+const designsEqual = (d1, d2) => {
+  if (!d1 || !d2) return d1 === d2;
+  if (d1.length !== d2.length) return false;
+  return d1.every((d, i) => {
+    const other = d2[i];
+    return (d?._id || d?.id) === (other?._id || other?.id) && d?.image === other?.image;
+  });
+};
+
+const settingsEqual = (s1, s2) => {
+  if (!s1 || !s2) return s1 === s2;
+  return (
+    s1.layout === s2.layout &&
+    s1.groutSize === s2.groutSize &&
+    s1.groutColor === s2.groutColor &&
+    s1.rotationDeg === s2.rotationDeg &&
+    s1.solidColor === s2.solidColor &&
+    s1.rowCount === s2.rowCount &&
+    s1.columnCount === s2.columnCount &&
+    s1.wallMaxTileCourses === s2.wallMaxTileCourses &&
+    s1.wallSkipBottomCourses === s2.wallSkipBottomCourses &&
+    s1.singlePatternMode === s2.singlePatternMode &&
+    JSON.stringify(s1.tileSpans || {}) === JSON.stringify(s2.tileSpans || {})
+  );
 };
 
 const RoomCanvasViewCommercial = () => {
@@ -1566,7 +1702,7 @@ const RoomCanvasViewCommercial = () => {
   const handleLogout = () => {
     try {
       localStorage.setItem("tv_manual_logout_at", String(Date.now()));
-    } catch (_) {}
+    } catch (_) { }
     dispatch(logoutAction());
     contextLogout();
     toastSuccess(`Signed out. See you soon!`);
@@ -1608,7 +1744,7 @@ const RoomCanvasViewCommercial = () => {
     finish: "all",
   });
   const [tilePickerMode, setTilePickerMode] = useState(
-    DEFAULT_TILE_PICKER_MODE
+    DEFAULT_TILE_PICKER_MODE,
   );
   const [roleFeatures, setRoleFeatures] = useState({
     admin: { canUploadTiles: true, canDeleteOwnTiles: true },
@@ -1641,6 +1777,7 @@ const RoomCanvasViewCommercial = () => {
   const engineRef = useRef(null);
   const canvasContainerRef = useRef(null);
   const patternRequestIdRef = useRef(0);
+  const appliedStateRef = useRef({});
   const roomFetchRequestIdRef = useRef(0);
   const pendingFirstApplyRef = useRef(null);
   const selectedRoomRef = useRef(selectedRoom);
@@ -1672,7 +1809,7 @@ const RoomCanvasViewCommercial = () => {
       new Set([
         ...Object.keys(LOCAL_ROOM_CONFIGS),
         ...Object.keys(LOCAL_ROOM_CATEGORY_PATHS),
-      ])
+      ]),
     );
     const filterHiddenCategories = (list) =>
       Array.isArray(list)
@@ -1687,7 +1824,7 @@ const RoomCanvasViewCommercial = () => {
         new Set([
           ...(apiCategories.length ? apiCategories : defaultCategories),
           ...visibleLocalCategories,
-        ])
+        ]),
       );
       setCategories(next);
       if (!next.includes(activeCategory)) setActiveCategory(next[0]);
@@ -1695,7 +1832,7 @@ const RoomCanvasViewCommercial = () => {
       const defaultCategories = filterHiddenCategories(DEFAULT_CATEGORIES);
       const visibleLocalCategories = filterHiddenCategories(localCategories);
       setCategories(
-        Array.from(new Set([...defaultCategories, ...visibleLocalCategories]))
+        Array.from(new Set([...defaultCategories, ...visibleLocalCategories])),
       );
     }
   }, [activeCategory]);
@@ -1714,7 +1851,7 @@ const RoomCanvasViewCommercial = () => {
         currentSelected?.filename;
       return (
         rooms.find(
-          (room) => (room.id || room.key || room.filename) === selectedKey
+          (room) => (room.id || room.key || room.filename) === selectedKey,
         ) || null
       );
     };
@@ -1788,7 +1925,7 @@ const RoomCanvasViewCommercial = () => {
       const items = await getVisualizerTiles();
       const visible = filterVisualizerTilesForUser(
         Array.isArray(items) ? items : [],
-        authUser
+        authUser,
       );
       const normalized = visible.map((tile) => {
         const rawId = tile._id || tile.id || tile.url || tile.name;
@@ -1855,7 +1992,7 @@ const RoomCanvasViewCommercial = () => {
       if (!(Number.isFinite(w) && w > 0) || !(Number.isFinite(h) && h > 0)) {
         toastError(
           null,
-          "Enter a valid custom tile size in mm (width and height)"
+          "Enter a valid custom tile size in mm (width and height)",
         );
         return;
       }
@@ -1880,7 +2017,7 @@ const RoomCanvasViewCommercial = () => {
       formData.append("tile", uploadTileFile);
       formData.append(
         "name",
-        uploadTileName || uploadTileFile.name.replace(/\.[^.]+$/, "")
+        uploadTileName || uploadTileFile.name.replace(/\.[^.]+$/, ""),
       );
       formData.append("surfaceType", uploadTileSurfaceType);
       formData.append("category", "user");
@@ -1894,7 +2031,7 @@ const RoomCanvasViewCommercial = () => {
       setUploadTileName("");
       setUploadTileSizeKey(
         TILE_SIZE_OPTIONS.find((s) => s.width === 300 && s.height === 450)
-          ?.label || ""
+          ?.label || "",
       );
       setUploadTileCustomWidth(300);
       setUploadTileCustomHeight(450);
@@ -1908,7 +2045,7 @@ const RoomCanvasViewCommercial = () => {
         // Suppress noisy 'Admin access required' from backend; UI already guards upload by role.
         toastError(
           null,
-          "You do not have permission to upload tiles with this login."
+          "You do not have permission to upload tiles with this login.",
         );
       } else {
         toastError(err, "Failed to upload tile");
@@ -1946,7 +2083,7 @@ const RoomCanvasViewCommercial = () => {
         toastError(err, "Failed to delete tile");
       }
     },
-    [canDeleteOwnTiles, isGuest, refreshTiles]
+    [canDeleteOwnTiles, isGuest, refreshTiles],
   );
 
   useEffect(() => {
@@ -1973,7 +2110,7 @@ const RoomCanvasViewCommercial = () => {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Whenever the user changes room (or room category), reset all per-room
@@ -2107,7 +2244,7 @@ const RoomCanvasViewCommercial = () => {
       try {
         if (room.isUploadedPsd) {
           setRoomImages((prev) =>
-            prev.filter((r) => r.filename !== room.filename)
+            prev.filter((r) => r.filename !== room.filename),
           );
         } else if (id) {
           await deleteRoomImageById(id);
@@ -2127,7 +2264,7 @@ const RoomCanvasViewCommercial = () => {
         setDeletingRoomId(null);
       }
     },
-    [isSuperAdmin, selectedRoom?.filename]
+    [isSuperAdmin, selectedRoom?.filename],
   );
 
   const applyTileToEngine = useCallback(
@@ -2178,28 +2315,22 @@ const RoomCanvasViewCommercial = () => {
           .map((d) => d?._id || d?.id || d?.key || d?.image || d?.name)
           .join("-");
         const cacheKey = wallPlacedRows
-          ? `placed-rows-${activeCategory}-${designKey}-${settings.groutSize}-${
-              settings.groutColor
-            }-${settings.rotationDeg || 0}-${
-              settings.wallSkipBottomCourses ?? "d"
-            }-${surfaceId}`
-          : `${designKey}-${settings.layout}-${settings.groutSize}-${
-              settings.groutColor
-            }-${settings.rotationDeg || 0}-${settings.solidColor || "none"}-${
-              rowC ?? "auto"
-            }-${colC ?? "auto"}-${settings.progressiveRows ? "prog" : "full"}-${
-              Number(settings.totalRows) || 0
-            }-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${
-              res.patternBandCount || 0
-            }-${JSON.stringify(settings.tileSpans || {})}-horiz-${surfaceId}`;
+          ? `placed-rows-${activeCategory}-${designKey}-${settings.groutSize}-${settings.groutColor
+          }-${settings.rotationDeg || 0}-${settings.wallSkipBottomCourses ?? "d"
+          }-${surfaceId}`
+          : `${designKey}-${settings.layout}-${settings.groutSize}-${settings.groutColor
+          }-${settings.rotationDeg || 0}-${settings.solidColor || "none"}-${rowC ?? "auto"
+          }-${colC ?? "auto"}-${settings.progressiveRows ? "prog" : "full"}-${Number(settings.totalRows) || 0
+          }-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0
+          }-${JSON.stringify(settings.tileSpans || {})}-horiz-${surfaceId}`;
         const wallExtentsPrimary = primary
           ? normalizeWallTileExtentsMm(primary)
           : null;
         const tileSizeMm = wallExtentsPrimary
           ? {
-              width: wallExtentsPrimary.widthMm,
-              height: wallExtentsPrimary.heightMm,
-            }
+            width: wallExtentsPrimary.widthMm,
+            height: wallExtentsPrimary.heightMm,
+          }
           : { width: 600, height: 600 };
         engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
           tileSizeMm,
@@ -2212,10 +2343,12 @@ const RoomCanvasViewCommercial = () => {
           patternPhysicalHeightMm: res.patternPhysicalHeightMm || 0,
           patternBandCount: wallPlacedRows ? 0 : res.patternBandCount || 0,
           wallMaxTileCourses: wallPlacedRows ? 0 : wallMaxTileCourses,
+          groutSize: settings.groutSize,
+          groutColor: settings.groutColor,
         });
       }
     },
-    [surfaces, activeCategory]
+    [surfaces, activeCategory],
   );
 
   const handleSurfacesReady = useCallback((detectedSurfaces) => {
@@ -2245,21 +2378,11 @@ const RoomCanvasViewCommercial = () => {
       setSelectedSurfaceIds([targetSurfaceId]);
       setActiveSurfaceId(targetSurfaceId);
       engineRef.current?.selectSurface(targetSurfaceId);
-      setControlPanelOpen(true);
-      setRoomSelectorCollapsed(true);
     }
     setControlPanelOpen(true);
     setRoomSelectorCollapsed(true);
-    applyTileToEngine(pending.designs, pending.settings, targetSurfaceId);
-    setSurfaceDesignState((prevState) => ({
-      ...prevState,
-      [targetSurfaceId]: {
-        designs: pending.designs,
-        settings: pending.settings,
-      },
-    }));
     pendingFirstApplyRef.current = null;
-  }, [surfaces, activeSurfaceId, applyTileToEngine]);
+  }, [surfaces, activeSurfaceId]);
 
   const handleIndicatorClick = useCallback(
     (surfaceId) => {
@@ -2289,7 +2412,7 @@ const RoomCanvasViewCommercial = () => {
         return [surfaceId];
       });
     },
-    [surfaceDesignState]
+    [surfaceDesignState],
   );
 
   const handleIndicatorHover = useCallback((surfaceId) => {
@@ -2311,18 +2434,18 @@ const RoomCanvasViewCommercial = () => {
       const patch =
         allowMultiBathroomWall || allowMultiKitchenWall
           ? {
-              // Wall (bathroom/kitchen): placed-rows pipeline (one click = one row).
-              layout: "straight",
-              progressiveRows: false,
-              totalRows: 0,
-              rowCount: 1,
-              columnCount: 1,
-              wallMaxTileCourses: 0,
-              wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 1,
-              solidColor: null,
-            }
+            // Wall (bathroom/kitchen): placed-rows pipeline (one click = one row).
+            layout: "straight",
+            progressiveRows: false,
+            totalRows: 0,
+            rowCount: 1,
+            columnCount: 1,
+            wallMaxTileCourses: 0,
+            wallSkipBottomCourses: tileSettings.wallSkipBottomCourses ?? 0,
+            solidColor: null,
+          }
           : isBandRoom && isFloorSurface
-          ? {
+            ? {
               layout: "straight",
               progressiveRows: false,
               totalRows: 0,
@@ -2331,77 +2454,69 @@ const RoomCanvasViewCommercial = () => {
               singlePatternMode: true,
               solidColor: null,
             }
-          : { solidColor: null };
+            : { solidColor: null };
       const nextTileSettings = { ...tileSettings, ...patch };
       setTileSettings(nextTileSettings);
 
-      setSelectedDesigns((prev) => {
-        const baseDesign = {
-          ...tile,
-          layerId: `${Date.now()}-${Math.random()}`,
+      const baseDesign = {
+        ...tile,
+        layerId: `${Date.now()}-${Math.random()}`,
+      };
+      let next;
+      if (allowMultiBathroomWall || allowMultiKitchenWall) {
+        const placementSettings = {
+          ...nextTileSettings,
+          wallSkipBottomCourses: nextTileSettings.wallSkipBottomCourses ?? 0,
         };
-        let next;
-        if (allowMultiBathroomWall || allowMultiKitchenWall) {
-          const placementSettings = {
-            ...nextTileSettings,
-            wallSkipBottomCourses: nextTileSettings.wallSkipBottomCourses ?? 1,
-          };
-          if (!canPlaceNextBathroomWallRow(prev, tile, placementSettings)) {
-            toastError(null, "Maximum rows reached");
-            return prev;
-          }
-          if (prev.length >= MAX_SELECTED_DESIGNS) {
-            next = prev;
-          } else {
-            next = [...prev, baseDesign];
-          }
+        if (!canPlaceNextBathroomWallRow(selectedDesigns, tile, placementSettings)) {
+          toastError(null, "Maximum rows reached");
+          return;
+        }
+        if (selectedDesigns.length >= MAX_SELECTED_DESIGNS) {
+          next = selectedDesigns;
         } else {
-          next = [baseDesign];
+          next = [...selectedDesigns, baseDesign];
         }
+      } else {
+        next = [baseDesign];
+      }
 
-        const primary = next[0] || null;
-        setSelectedTile(primary);
+      const primary = next[0] || null;
+      setSelectedTile(primary);
+      setSelectedDesigns(next);
 
-        let targetSurfaceId = activeSurfaceId;
-        if (!targetSurfaceId && surfaces.length && next.length) {
-          targetSurfaceId = surfaces[0].id;
-          setSelectedSurfaceIds([targetSurfaceId]);
-          setActiveSurfaceId(targetSurfaceId);
-          engineRef.current?.selectSurface(targetSurfaceId);
-          setControlPanelOpen(true);
-          setRoomSelectorCollapsed(true);
-        }
+      let targetSurfaceId = activeSurfaceId;
+      if (!targetSurfaceId && surfaces.length && next.length) {
+        targetSurfaceId = surfaces[0].id;
+        setSelectedSurfaceIds([targetSurfaceId]);
+        setActiveSurfaceId(targetSurfaceId);
+        engineRef.current?.selectSurface(targetSurfaceId);
+        setControlPanelOpen(true);
+        setRoomSelectorCollapsed(true);
+      }
 
-        const appliedSettings = { ...nextTileSettings };
+      const appliedSettings = { ...nextTileSettings };
 
-        if (!targetSurfaceId && next.length) {
-          // Surfaces not ready yet — queue apply so the first click still works.
+      if (!targetSurfaceId && next.length) {
+        // Surfaces not ready yet — queue apply so the first click still works.
+        pendingFirstApplyRef.current = {
+          designs: next,
+          settings: appliedSettings,
+        };
+        return;
+      }
+
+      if (targetSurfaceId && next.length) {
+        // Engine ref may attach a moment later on first load; queue so first click still applies.
+        if (!engineRef.current) {
           pendingFirstApplyRef.current = {
             designs: next,
             settings: appliedSettings,
+            surfaceId: targetSurfaceId,
           };
-          return next;
+          return;
         }
-
-        if (targetSurfaceId && next.length) {
-          // Engine ref may attach a moment later on first load; queue so first click still applies.
-          if (!engineRef.current) {
-            pendingFirstApplyRef.current = {
-              designs: next,
-              settings: appliedSettings,
-              surfaceId: targetSurfaceId,
-            };
-            return next;
-          }
-          applyTileToEngine(next, appliedSettings, targetSurfaceId);
-          setSurfaceDesignState((prevState) => ({
-            ...prevState,
-            [targetSurfaceId]: { designs: next, settings: appliedSettings },
-          }));
-        }
-
-        return next;
-      });
+      }
     },
     [
       activeSurfaceId,
@@ -2410,7 +2525,8 @@ const RoomCanvasViewCommercial = () => {
       selectedSurfaceType,
       applyTileToEngine,
       tileSettings,
-    ]
+      selectedDesigns,
+    ],
   );
 
   const handleApplyDesign = useCallback(
@@ -2441,7 +2557,7 @@ const RoomCanvasViewCommercial = () => {
           rowCount: 1,
           columnCount: 1,
           wallMaxTileCourses: 0,
-          wallSkipBottomCourses: settings?.wallSkipBottomCourses ?? 1,
+          wallSkipBottomCourses: settings?.wallSkipBottomCourses ?? 0,
           solidColor: settings?.solidColor ?? null,
         };
       }
@@ -2449,82 +2565,48 @@ const RoomCanvasViewCommercial = () => {
       setSelectedDesigns(nextDesigns);
       setSelectedTile(nextDesigns[0] || null);
       if (!activeSurfaceId || !nextDesigns.length) return;
-      applyTileToEngine(nextDesigns, nextSettings, activeSurfaceId);
-      setSurfaceDesignState((prevState) => ({
-        ...prevState,
-        [activeSurfaceId]: { designs: nextDesigns, settings: nextSettings },
-      }));
     },
-    [activeSurfaceId, activeCategory, selectedSurfaceType, applyTileToEngine]
+    [activeSurfaceId, activeCategory, selectedSurfaceType, applyTileToEngine],
   );
 
   const handleSwapDesign = useCallback(
     (index, direction) => {
-      setSelectedDesigns((prev) => {
-        const targetIndex = index + direction;
-        if (targetIndex < 0 || targetIndex >= prev.length) return prev;
-        const next = [...prev];
-        const tmp = next[index];
-        next[index] = next[targetIndex];
-        next[targetIndex] = tmp;
-        setSelectedTile(next[0] || null);
-        if (activeSurfaceId) {
-          applyTileToEngine(next, tileSettings, activeSurfaceId);
-          setSurfaceDesignState((prevState) => ({
-            ...prevState,
-            [activeSurfaceId]: { designs: next, settings: tileSettings },
-          }));
-        }
-        return next;
-      });
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= selectedDesigns.length) return;
+      const next = [...selectedDesigns];
+      const tmp = next[index];
+      next[index] = next[targetIndex];
+      next[targetIndex] = tmp;
+      setSelectedTile(next[0] || null);
+      setSelectedDesigns(next);
     },
-    [activeSurfaceId, applyTileToEngine, tileSettings]
+    [activeSurfaceId, applyTileToEngine, tileSettings, selectedDesigns],
   );
 
   const handleUpdateTileSpan = useCallback(
     (designKey, key, value) => {
-      setTileSettings((prev) => {
-        const next = {
-          ...prev,
-          tileSpans: {
-            ...(prev.tileSpans || {}),
-            [designKey]: {
-              ...(prev.tileSpans?.[designKey] || {}),
-              [key]: value,
-            },
+      const next = {
+        ...tileSettings,
+        tileSpans: {
+          ...(tileSettings.tileSpans || {}),
+          [designKey]: {
+            ...(tileSettings.tileSpans?.[designKey] || {}),
+            [key]: value,
           },
-        };
-        if (activeSurfaceId) {
-          applyTileToEngine(selectedDesigns, next, activeSurfaceId);
-          setSurfaceDesignState((prevState) => ({
-            ...prevState,
-            [activeSurfaceId]: { designs: selectedDesigns, settings: next },
-          }));
-        }
-        return next;
-      });
+        },
+      };
+      setTileSettings(next);
     },
-    [activeSurfaceId, selectedDesigns, applyTileToEngine]
+    [activeSurfaceId, selectedDesigns, applyTileToEngine, tileSettings],
   );
 
   const handleRemoveDesign = useCallback(
     (index) => {
-      setSelectedDesigns((prev) => {
-        const next = prev.filter((_, i) => i !== index);
-        setSelectedTile(next[0] || null);
-        if (activeSurfaceId && next.length) {
-          applyTileToEngine(next, tileSettings, activeSurfaceId);
-        }
-        if (activeSurfaceId) {
-          setSurfaceDesignState((prevState) => ({
-            ...prevState,
-            [activeSurfaceId]: { designs: next, settings: tileSettings },
-          }));
-        }
-        return next;
-      });
+      const next = selectedDesigns.filter((_, i) => i !== index);
+      setSelectedTile(next[0] || null);
+      setSelectedDesigns(next);
     },
-    [activeSurfaceId, applyTileToEngine, tileSettings]
+    [activeSurfaceId, applyTileToEngine, tileSettings, selectedDesigns],
   );
 
   const handleToggleReflection = useCallback(() => {
@@ -2617,14 +2699,29 @@ const RoomCanvasViewCommercial = () => {
 
   useEffect(() => {
     if (!activeSurfaceId) return;
+
+    const applied = appliedStateRef.current[activeSurfaceId];
+    const isAlreadyApplied = applied &&
+      designsEqual(applied.designs, selectedDesigns) &&
+      settingsEqual(applied.settings, tileSettings);
+
     if (!selectedDesigns.length && !tileSettings.solidColor) {
-      engineRef.current?.clearSurfaceTiles?.(activeSurfaceId);
-      setSurfaceDesignState((prevState) => ({
-        ...prevState,
-        [activeSurfaceId]: { designs: [], settings: tileSettings },
-      }));
+      if (!applied || applied.designs.length || applied.settings.solidColor) {
+        appliedStateRef.current[activeSurfaceId] = { designs: [], settings: tileSettings };
+        engineRef.current?.clearSurfaceTiles?.(activeSurfaceId);
+        setSurfaceDesignState((prevState) => ({
+          ...prevState,
+          [activeSurfaceId]: { designs: [], settings: tileSettings },
+        }));
+      }
       return;
     }
+
+    if (isAlreadyApplied) {
+      return;
+    }
+
+    appliedStateRef.current[activeSurfaceId] = { designs: selectedDesigns, settings: tileSettings };
     applyTileToEngine(selectedDesigns, tileSettings, activeSurfaceId);
     setSurfaceDesignState((prevState) => ({
       ...prevState,
@@ -2664,7 +2761,7 @@ const RoomCanvasViewCommercial = () => {
     return source.filter((tile) => {
       const bySurface = selectedSurfaceType
         ? tile.surfaceType === selectedSurfaceType ||
-          tile.surfaceType === "both"
+        tile.surfaceType === "both"
         : true;
       const bySize =
         tileFilter.size === "all" ? true : tile.sizeLabel === tileFilter.size;
@@ -2672,11 +2769,11 @@ const RoomCanvasViewCommercial = () => {
         tileFilter.finish === "all"
           ? true
           : (tile.finish || "").toLowerCase() ===
-            tileFilter.finish.toLowerCase();
+          tileFilter.finish.toLowerCase();
       const bySearch = tileFilter.search.trim()
         ? tile.name
-            .toLowerCase()
-            .includes(tileFilter.search.trim().toLowerCase())
+          .toLowerCase()
+          .includes(tileFilter.search.trim().toLowerCase())
         : true;
       return bySurface && bySize && byFinish && bySearch;
     });
@@ -3036,9 +3133,8 @@ const RoomCanvasViewCommercial = () => {
                 >
                   <RoomCanvasEngine
                     ref={engineRef}
-                    key={`${roomImageUrl}-${roomConfig ? "cfg" : "plain"}-${
-                      psdBuffer ? "psd" : "nopsd"
-                    }`}
+                    key={`${roomImageUrl}-${roomConfig ? "cfg" : "plain"}-${psdBuffer ? "psd" : "nopsd"
+                      }`}
                     roomImageUrl={roomImageUrl}
                     roomConfig={roomConfig}
                     psdBuffer={psdBuffer}
@@ -3196,8 +3292,8 @@ const RoomCanvasViewCommercial = () => {
                     {activeSurfaceLabel
                       ? `Editing ${activeSurfaceLabel} | Selected surfaces: ${selectedSurfaceIds.length}`
                       : surfaces.length
-                      ? "Click wall or floor indicator to open design options."
-                      : "Detecting surfaces..."}
+                        ? "Click wall or floor indicator to open design options."
+                        : "Detecting surfaces..."}
                   </div>
                 )}
               </div>
@@ -3552,20 +3648,20 @@ const RoomCanvasViewCommercial = () => {
                       Loading tiles...
                     </div>
                   ) : (tilePickerMode === "dropdown"
-                      ? filteredTiles
-                      : tileLibrary.filter(
-                          (t) =>
-                            t.surfaceType === "both" ||
-                            t.surfaceType === selectedSurfaceType
-                        )
-                    ).length ? (
+                    ? filteredTiles
+                    : tileLibrary.filter(
+                      (t) =>
+                        t.surfaceType === "both" ||
+                        t.surfaceType === selectedSurfaceType,
+                    )
+                  ).length ? (
                     (tilePickerMode === "dropdown"
                       ? filteredTiles
                       : tileLibrary.filter(
-                          (t) =>
-                            t.surfaceType === "both" ||
-                            t.surfaceType === selectedSurfaceType
-                        )
+                        (t) =>
+                          t.surfaceType === "both" ||
+                          t.surfaceType === selectedSurfaceType,
+                      )
                     ).map((tile) => {
                       const selected = selectedDesigns.some((d) => {
                         const dId = d._id || d.id;
@@ -3674,7 +3770,7 @@ const RoomCanvasViewCommercial = () => {
                         Selected order (swappable)
                       </div>
                       {activeCategory === "bathroom" &&
-                      selectedSurfaceType !== "floor" ? (
+                        selectedSurfaceType !== "floor" ? (
                         <div
                           style={{
                             display: "flex",
@@ -3726,7 +3822,7 @@ const RoomCanvasViewCommercial = () => {
                             s +
                             (tileSettings.tileSpans?.[d.layerId || d.name]
                               ?.weight ?? 1),
-                          0
+                          0,
                         );
                         const pct =
                           totalRows > 0
@@ -3845,13 +3941,13 @@ const RoomCanvasViewCommercial = () => {
                                       1,
                                       Math.min(
                                         10,
-                                        parseInt(e.target.value, 10) || 1
-                                      )
+                                        parseInt(e.target.value, 10) || 1,
+                                      ),
                                     );
                                     handleUpdateTileSpan(
                                       designKey,
                                       "weight",
-                                      v
+                                      v,
                                     );
                                   }}
                                   style={{
@@ -4001,21 +4097,21 @@ const RoomCanvasViewCommercial = () => {
                   </div>
                   {(activeCategory === "bathroom" ||
                     activeCategory === "kitchen") && (
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        color: "#0f766e",
-                        marginBottom: "6px",
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      {selectedSurfaceType === "floor"
-                        ? "Floor: one tile at a time, full surface (straight). Grout scales with that tile’s real size (e.g. 200×200 mm)."
-                        : activeCategory === "bathroom"
-                        ? "Bathroom wall: each tile click adds one horizontal row (bottom → top) on the calibrated 18′×10′ wall; the wall is not auto-filled."
-                        : "Kitchen wall: one stack of rows (bottom → top), wainscot style — not tiled over the full wall unless you raise “Max tile courses”."}
-                    </div>
-                  )}
+                      <div
+                        style={{
+                          fontSize: "10px",
+                          color: "#0f766e",
+                          marginBottom: "6px",
+                          lineHeight: 1.35,
+                        }}
+                      >
+                        {selectedSurfaceType === "floor"
+                          ? "Floor: one tile at a time, full surface (straight). Grout scales with that tile’s real size (e.g. 200×200 mm)."
+                          : activeCategory === "bathroom"
+                            ? "Bathroom wall: each tile click adds one horizontal row (bottom → top) on the calibrated 18′×10′ wall; the wall is not auto-filled."
+                            : "Kitchen wall: one stack of rows (bottom → top), wainscot style — not tiled over the full wall unless you raise “Max tile courses”."}
+                      </div>
+                    )}
                   <div
                     style={{
                       fontSize: "11px",
@@ -4024,7 +4120,7 @@ const RoomCanvasViewCommercial = () => {
                     }}
                   >
                     {activeCategory === "bathroom" &&
-                    selectedSurfaceType !== "floor"
+                      selectedSurfaceType !== "floor"
                       ? "List order: 1 = bottom row, last = top. Reorder with ↑↓ or use Undo last row."
                       : 'List order: 1 = bottom band, last = top. Set "Rows" per tile in Design (1–10) for band share.'}
                   </div>
@@ -4171,7 +4267,7 @@ const RoomCanvasViewCommercial = () => {
                   >
                     Rows:{" "}
                     {tileSettings.rowCount == null ||
-                    tileSettings.rowCount === 0
+                      tileSettings.rowCount === 0
                       ? "Auto (fill)"
                       : tileSettings.rowCount}
                   </div>
@@ -4200,7 +4296,7 @@ const RoomCanvasViewCommercial = () => {
                   >
                     Columns:{" "}
                     {tileSettings.columnCount == null ||
-                    tileSettings.columnCount === 0
+                      tileSettings.columnCount === 0
                       ? "Auto (fill)"
                       : tileSettings.columnCount}
                   </div>

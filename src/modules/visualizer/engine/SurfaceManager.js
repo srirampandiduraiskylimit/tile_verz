@@ -122,11 +122,11 @@ export default class SurfaceManager {
     this.height = height;
     this.mode = 'config';
 
+    // First pass: Load all config surfaces as is
     for (const s of config.surfaces || []) {
       let mask = null;
       if (s.mask) {
         try {
-          // eslint-disable-next-line no-await-in-loop
           mask = await loadMaskCanvas(s.mask, width, height);
         } catch (err) {
           console.warn(`SurfaceManager: mask failed to load for "${s.id}" (${s.mask}):`, err?.message || err);
@@ -147,9 +147,9 @@ export default class SurfaceManager {
       const centroid = computeCentroid(mask);
       const quad = s.polygon?.length >= 4
         ? s.polygon.slice(0, 4).map((p) => ({
-            x: p.x <= 1 ? p.x : p.x / width,
-            y: p.y <= 1 ? p.y : p.y / height,
-          }))
+          x: p.x <= 1 ? p.x : p.x / width,
+          y: p.y <= 1 ? p.y : p.y / height,
+        }))
         : null;
 
       this.surfaces.set(s.id, {
@@ -162,6 +162,49 @@ export default class SurfaceManager {
         tileCanvas: null,
         tileSizeMm: s.tileSizeMm || { width: 600, height: 600 },
       });
+    }
+
+    // Second pass: Close wall-floor gaps on all loaded surface masks
+    this.closeWallFloorGaps();
+
+    // Third pass: Dynamically compute center wall mask using modified left & right wall masks
+    const centerSurface = Array.from(this.surfaces.values()).find(s =>
+      s.id && (s.id === 'wallCenter' || s.id === 'center' || s.id.toLowerCase().includes('center'))
+    );
+    if (centerSurface) {
+      const leftSurface = Array.from(this.surfaces.values()).find(s =>
+        s.id === 'wallLeft' || s.id === 'leftWall' || s.id.toLowerCase().includes('left')
+      );
+      const rightSurface = Array.from(this.surfaces.values()).find(s =>
+        s.id === 'wallRight' || s.id === 'rightWall' || s.id.toLowerCase().includes('right')
+      );
+      if (leftSurface?.mask && rightSurface?.mask) {
+        try {
+          const configCenter = config.surfaces?.find(s => s.id === centerSurface.id);
+          if (configCenter?.mask) {
+            const lastSlash = configCenter.mask.lastIndexOf('/');
+            const dir = lastSlash !== -1 ? configCenter.mask.substring(0, lastSlash) : '';
+            const wallMaskUrl = `${dir}/wall.png`;
+            const wallMask = await loadMaskCanvas(wallMaskUrl, width, height);
+            if (wallMask) {
+              const subCanvas = document.createElement('canvas');
+              subCanvas.width = width;
+              subCanvas.height = height;
+              const subCtx = subCanvas.getContext('2d');
+              subCtx.drawImage(wallMask, 0, 0);
+              subCtx.globalCompositeOperation = 'destination-out';
+              subCtx.drawImage(leftSurface.mask, 0, 0);
+              subCtx.drawImage(rightSurface.mask, 0, 0);
+              subCtx.globalCompositeOperation = 'source-over';
+              centerSurface.mask = subCanvas;
+              centerSurface.centroid = computeCentroid(subCanvas);
+              console.log(`SurfaceManager: Dynamically computed center wall mask using gap-closed left/right masks.`);
+            }
+          }
+        } catch (subErr) {
+          console.warn(`SurfaceManager: Failed to compute center wall mask dynamically:`, subErr);
+        }
+      }
     }
   }
 
@@ -198,6 +241,8 @@ export default class SurfaceManager {
         tileCanvas: null,
       });
     }
+
+    this.closeWallFloorGaps();
 
     return {
       compositeDataUrl: result.compositeDataUrl,
@@ -237,6 +282,7 @@ export default class SurfaceManager {
         tileCanvas: null,
       });
     }
+    this.closeWallFloorGaps();
   }
 
   // -----------------------------------------------------------------------
@@ -312,6 +358,7 @@ export default class SurfaceManager {
         tileCanvas: null,
       });
     }
+    this.closeWallFloorGaps();
   }
 
   // -----------------------------------------------------------------------
@@ -356,6 +403,129 @@ export default class SurfaceManager {
     this.width = 0;
     this.height = 0;
     this.mode = null;
+  }
+
+  closeWallFloorGaps() {
+    const w = this.width;
+    const h = this.height;
+    if (w <= 0 || h <= 0) return;
+
+    const floorSurface = Array.from(this.surfaces.values()).find(s => {
+      const raw = `${s.id} ${s.label} ${s.type}`.toLowerCase();
+      return raw.includes('floor');
+    });
+    if (!floorSurface || !floorSurface.mask) return;
+
+    const floorCtx = floorSurface.mask.getContext('2d');
+    if (!floorCtx) return;
+
+    let floorData;
+    try {
+      floorData = floorCtx.getImageData(0, 0, w, h).data;
+    } catch (e) {
+      console.warn('closeWallFloorGaps: Failed to get floor image data', e);
+      return;
+    }
+
+    const floorTopY = new Int32Array(w);
+    floorTopY.fill(-1);
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        if (floorData[(y * w + x) * 4 + 3] > 10) {
+          floorTopY[x] = y;
+          break;
+        }
+      }
+    }
+
+    // Propagate valid floorTopY values to fill any -1 gaps (e.g. at the far left or right edges)
+    let lastValidY = -1;
+    for (let x = 0; x < w; x++) {
+      if (floorTopY[x] !== -1) {
+        lastValidY = floorTopY[x];
+      } else if (lastValidY !== -1) {
+        floorTopY[x] = lastValidY;
+      }
+    }
+    lastValidY = -1;
+    for (let x = w - 1; x >= 0; x--) {
+      if (floorTopY[x] !== -1) {
+        lastValidY = floorTopY[x];
+      } else if (lastValidY !== -1) {
+        floorTopY[x] = lastValidY;
+      }
+    }
+
+    const wallSurfaces = Array.from(this.surfaces.values()).filter(s => {
+      const raw = `${s.id} ${s.label} ${s.type}`.toLowerCase();
+      return raw.includes('wall') && s.mask;
+    });
+
+    for (const wall of wallSurfaces) {
+      const wallCtx = wall.mask.getContext('2d');
+      if (!wallCtx) continue;
+
+      let wallImgData;
+      try {
+        wallImgData = wallCtx.getImageData(0, 0, w, h);
+      } catch (e) {
+        console.warn(`closeWallFloorGaps: Failed to get wall image data for ${wall.id}`, e);
+        continue;
+      }
+      const wallData = wallImgData.data;
+
+      // COMPUTE ORIGINAL BOTTOM EDGE BEFORE GAP CLOSING (Capped at floor line minus 25px skirting height)
+      const originalBottomY = new Int32Array(w);
+      originalBottomY.fill(-1);
+      for (let x = 0; x < w; x++) {
+        const floorTop = floorTopY[x];
+        if (floorTop !== -1) {
+          originalBottomY[x] = floorTop - 25; // 25px skirting board height
+        } else {
+          // Fallback to original mask bottom if floor not found
+          for (let y = h - 1; y >= 0; y--) {
+            if (wallData[(y * w + x) * 4 + 3] > 10) {
+              originalBottomY[x] = y;
+              break;
+            }
+          }
+        }
+      }
+      wall.originalBottomY = originalBottomY;
+
+      let modified = false;
+
+      for (let x = 0; x < w; x++) {
+        let wallBottom = -1;
+        for (let y = h - 1; y >= 0; y--) {
+          if (wallData[(y * w + x) * 4 + 3] > 10) {
+            wallBottom = y;
+            break;
+          }
+        }
+
+        const floorTop = floorTopY[x];
+        // Only close small gaps (like skirting boards, up to 35px or 5% height) to prevent overriding foreground objects (like sofa/chairs/fireplace)
+        if (wallBottom !== -1 && floorTop !== -1 && wallBottom < floorTop) {
+          const gapSize = floorTop - wallBottom;
+          if (gapSize < Math.min(35, h * 0.05)) {
+            for (let y = wallBottom + 1; y <= floorTop; y++) {
+              const idx = (y * w + x) * 4;
+              wallData[idx] = 255;
+              wallData[idx + 1] = 255;
+              wallData[idx + 2] = 255;
+              wallData[idx + 3] = 255;
+            }
+            modified = true;
+          }
+        }
+      }
+
+      if (modified) {
+        wallCtx.putImageData(wallImgData, 0, 0);
+        wall.centroid = computeCentroid(wall.mask);
+      }
+    }
   }
 
   /** Dispose — call on unmount. */

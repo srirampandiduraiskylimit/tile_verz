@@ -295,10 +295,29 @@ export function renderMaskPipeline(destCtx, options) {
         ctx.drawImage(wallLayer, 0, 0, width, height);
         ctx.globalAlpha = 1;
     }
-    if (multiplyBlend && multiplyStrength > 0) {
+    if (multiplyBlend && multiplyStrength > 0 && (tileLayer || wallLayer)) {
+        // Create a combined mask of all tiled areas
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = width;
+        maskCanvas.height = height;
+        const mCtx = maskCanvas.getContext('2d');
+        if (tileLayer) mCtx.drawImage(tileLayer, 0, 0, width, height);
+        if (wallLayer) mCtx.drawImage(wallLayer, 0, 0, width, height);
+
+        // Create a cropped version of the room image for multiply blending
+        const multiplySource = document.createElement('canvas');
+        multiplySource.width = width;
+        multiplySource.height = height;
+        const msCtx = multiplySource.getContext('2d');
+        msCtx.drawImage(roomImage, 0, 0, width, height);
+        msCtx.globalCompositeOperation = 'destination-in';
+        msCtx.drawImage(maskCanvas, 0, 0, width, height);
+        msCtx.globalCompositeOperation = 'source-over';
+
+        // Apply multiply only on the tiled areas
         ctx.globalCompositeOperation = 'multiply';
         ctx.globalAlpha = typeof multiplyStrength === 'number' ? multiplyStrength : 1;
-        ctx.drawImage(roomImage, 0, 0, width, height);
+        ctx.drawImage(multiplySource, 0, 0, width, height);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = 'source-over';
     }

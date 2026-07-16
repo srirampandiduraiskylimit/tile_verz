@@ -346,6 +346,8 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
           patternPhysicalHeightMm: options?.patternPhysicalHeightMm,
           patternBandCount: options?.patternBandCount,
           wallMaxTileCourses: options?.wallMaxTileCourses,
+          groutSize: options?.groutSize,
+          groutColor: options?.groutColor,
         });
         if (tileLayer) {
           sm.setTileCanvas(targetId, tileLayer);
