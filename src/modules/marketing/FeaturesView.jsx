@@ -23,7 +23,7 @@ const USE_CASES = [
 
 const FeaturesView = () => {
     return (
-            <div style={{ background: '#ffffff', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", Inter, system-ui, sans-serif' }}>
+        <div style={{ background: '#ffffff', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", Inter, system-ui, sans-serif' }}>
             <SEO title="Features | Tileverz" description="2D & 3D room visualization, tiles, flooring, and wall coverings. See what Tileverz can do." keywords="features, visualizer, 2D, 3D, tiles, flooring, Tileverz" />
 
             {/* Top nav - same as home for static page */}
@@ -34,8 +34,8 @@ const FeaturesView = () => {
                 </Link>
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <Link to="/#features" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Home</Link>
-                    <Link to="/features" style={{ color: '#dc2626', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Features</Link>
-                    <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Visualizer</Link>
+                    {/* <Link to="/features" style={{ color: '#dc2626', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Features</Link>
+                    <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Visualizer</Link> */}
                     <Link to="/contact" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Contact</Link>
                     <Link to="/login" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Login</Link>
                     <Link to="/room-canvas" style={{ background: '#dc2626', padding: '10px 22px', borderRadius: '8px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Get Started</Link>

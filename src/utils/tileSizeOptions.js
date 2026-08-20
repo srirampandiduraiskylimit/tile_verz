@@ -37,13 +37,62 @@ export const TILE_SIZE_OPTIONS = [
 ];
 
 export function getSizeByLabel(label, customWidth, customHeight) {
-  if (label === CUSTOM_SIZE_VALUE && customWidth != null && customHeight != null) {
-    const w = Number(customWidth) || 600;
-    const h = Number(customHeight) || 600;
-    return { width: Math.max(1, w), height: Math.max(1, h) };
+  if (
+    (label === CUSTOM_SIZE_VALUE || label === 'custom' || label === 'Custom size') &&
+    customWidth != null &&
+    customHeight != null
+  ) {
+    const w = Number(customWidth);
+    const h = Number(customHeight);
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      return { width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h)) };
+    }
   }
-  const found = TILE_SIZE_OPTIONS.find((s) => s.label === label);
-  return found ? { width: found.width, height: found.height } : { width: 600, height: 600 };
+
+  const strLabel = String(label || '').trim();
+  if (!strLabel) {
+    return { width: 600, height: 600 };
+  }
+
+  // 1. Direct exact label match
+  let found = TILE_SIZE_OPTIONS.find((s) => s.label === strLabel);
+  if (found) {
+    return { width: found.width, height: found.height };
+  }
+
+  // 2. Case-insensitive or partial match against s.label or s.width x s.height
+  const lower = strLabel.toLowerCase();
+  found = TILE_SIZE_OPTIONS.find(
+    (s) =>
+      s.label.toLowerCase() === lower ||
+      s.label.toLowerCase().startsWith(lower) ||
+      lower.startsWith(s.label.toLowerCase()) ||
+      lower.startsWith(`${s.width} × ${s.height}`) ||
+      lower.startsWith(`${s.width} x ${s.height}`)
+  );
+  if (found) {
+    return { width: found.width, height: found.height };
+  }
+
+  // 3. Extract dimensions via regex (e.g. "400 × 400 mm", "400x400", "400 * 400", "400 X 400 MM")
+  const match = strLabel.match(/^(\d+(?:\.\d+)?)\s*[xX×*,\/]\s*(\d+(?:\.\d+)?)/);
+  if (match) {
+    const w = Math.round(Number(match[1]));
+    const h = Math.round(Number(match[2]));
+    if (Number.isFinite(w) && w > 0 && Number.isFinite(h) && h > 0) {
+      return { width: w, height: h };
+    }
+  }
+
+  // 4. Fallback to customWidth & customHeight if valid numbers provided
+  const cw = Number(customWidth);
+  const ch = Number(customHeight);
+  if (Number.isFinite(cw) && cw > 0 && Number.isFinite(ch) && ch > 0) {
+    return { width: Math.max(1, Math.round(cw)), height: Math.max(1, Math.round(ch)) };
+  }
+
+  // 5. Default fallback
+  return { width: 600, height: 600 };
 }
 
 export function getSizeOptionKey(width, height) {
@@ -54,5 +103,5 @@ export function getSizeOptionKey(width, height) {
 }
 
 export function isCustomSize(sizeKey) {
-  return sizeKey === CUSTOM_SIZE_VALUE;
+  return sizeKey === CUSTOM_SIZE_VALUE || sizeKey === 'custom' || sizeKey === 'Custom size';
 }

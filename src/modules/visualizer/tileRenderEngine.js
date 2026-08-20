@@ -284,6 +284,8 @@ export function renderMaskPipeline(destCtx, options) {
     const final = ensureCanvas(bufferFinal, width, height);
     const ctx = final.getContext('2d');
     ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(roomImage, 0, 0, width, height);
     if (tileLayer) {
         ctx.globalAlpha = typeof tileLayerOpacity === 'number' ? tileLayerOpacity : 1;

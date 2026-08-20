@@ -69,6 +69,7 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
     polygonSurfaces = null,
     surfaceOverlayEnabled = true,
     onSurfacesReady,
+    onSurfaceClick,
     onError,
   },
   ref,
@@ -142,60 +143,60 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       img.crossOrigin = 'anonymous';
 
       img.onload = () => {
-      try {
-        roomImgRef.current = img;
-        const w = img.naturalWidth;
-        const h = img.naturalHeight;
+        try {
+          roomImgRef.current = img;
+          const w = img.naturalWidth;
+          const h = img.naturalHeight;
 
-        // Detect surfaces
-        if (effectiveRoomConfig) {
-          sm.loadFromRoomConfig(effectiveRoomConfig, w, h)
-            .then(() => {
-              finaliseSurfaces(img, w, h);
-            })
-            .catch((err) => {
-              console.warn('Room config mode failed:', err);
-              wireCompositor();
-              rc.setRoomImage(img, w, h);
-              rc.markDirty();
-              onSurfacesReady?.([]);
-              onError?.(err);
-            });
-          return;
+          // Detect surfaces
+          if (effectiveRoomConfig) {
+            sm.loadFromRoomConfig(effectiveRoomConfig, w, h)
+              .then(() => {
+                finaliseSurfaces(img, w, h);
+              })
+              .catch((err) => {
+                console.warn('Room config mode failed:', err);
+                wireCompositor();
+                rc.setRoomImage(img, w, h);
+                rc.markDirty();
+                onSurfacesReady?.([]);
+                onError?.(err);
+              });
+            return;
+          }
+
+          if (psdBuffer) {
+            // Mode 1: PSD Smart Layers (async)
+            sm.loadFromPsd(psdBuffer)
+              .then(() => {
+                finaliseSurfaces(img, sm.width || w, sm.height || h);
+              })
+              .catch((err) => {
+                // Never fallback to default image masks for PSD mode.
+                // This prevents full-canvas accidental texture application.
+                console.warn('PSD mode failed:', err);
+                wireCompositor();
+                rc.setRoomImage(img, w, h);
+                rc.markDirty();
+                onSurfacesReady?.([]);
+                onError?.(err);
+              });
+            return;
+          }
+
+          if (polygonSurfaces && Array.isArray(polygonSurfaces) && polygonSurfaces.length > 0) {
+            // Mode 2: Polygon definitions
+            sm.loadFromPolygons(polygonSurfaces, w, h);
+          } else {
+            // Mode 3: Auto-detect from image
+            sm.loadFromImage(img);
+          }
+
+          finaliseSurfaces(img, w, h);
+        } catch (err) {
+          console.error('RoomCanvasEngine init error:', err);
+          onError?.(err);
         }
-
-        if (psdBuffer) {
-          // Mode 1: PSD Smart Layers (async)
-          sm.loadFromPsd(psdBuffer)
-            .then(() => {
-              finaliseSurfaces(img, sm.width || w, sm.height || h);
-            })
-            .catch((err) => {
-              // Never fallback to default image masks for PSD mode.
-              // This prevents full-canvas accidental texture application.
-              console.warn('PSD mode failed:', err);
-              wireCompositor();
-              rc.setRoomImage(img, w, h);
-              rc.markDirty();
-              onSurfacesReady?.([]);
-              onError?.(err);
-            });
-          return;
-        }
-
-        if (polygonSurfaces && Array.isArray(polygonSurfaces) && polygonSurfaces.length > 0) {
-          // Mode 2: Polygon definitions
-          sm.loadFromPolygons(polygonSurfaces, w, h);
-        } else {
-          // Mode 3: Auto-detect from image
-          sm.loadFromImage(img);
-        }
-
-        finaliseSurfaces(img, w, h);
-      } catch (err) {
-        console.error('RoomCanvasEngine init error:', err);
-        onError?.(err);
-      }
       };
 
       img.onerror = () => {
@@ -532,6 +533,74 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
     [],
   );
 
+  const handleCanvasClick = useCallback(
+    (e) => {
+      const canvas = canvasRef.current;
+      const sm = surfaceMgrRef.current;
+      if (!canvas || !sm || sm.count === 0) return;
+
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      const clientX = e.clientX ?? e.touches?.[0]?.clientX;
+      const clientY = e.clientY ?? e.touches?.[0]?.clientY;
+      if (clientX == null || clientY == null) return;
+
+      if (
+        clientX < rect.left ||
+        clientX > rect.right ||
+        clientY < rect.top ||
+        clientY > rect.bottom
+      ) {
+        return;
+      }
+
+      const imgW = sm.width || 1;
+      const imgH = sm.height || 1;
+
+      const pxX = Math.floor(((clientX - rect.left) / rect.width) * imgW);
+      const pxY = Math.floor(((clientY - rect.top) / rect.height) * imgH);
+
+      if (pxX < 0 || pxX >= imgW || pxY < 0 || pxY >= imgH) return;
+
+      const surfaces = sm.getAllSurfaces();
+      const isLowerHalf = pxY > imgH * 0.35;
+      const sortedSurfaces = [...surfaces].sort((a, b) => {
+        const aIsFloor = (a.type || a.id || '').toLowerCase().includes('floor');
+        const bIsFloor = (b.type || b.id || '').toLowerCase().includes('floor');
+        if (isLowerHalf) {
+          if (aIsFloor && !bIsFloor) return -1;
+          if (!aIsFloor && bIsFloor) return 1;
+        }
+        return 0;
+      });
+
+      let clickedSurface = null;
+
+      for (const s of sortedSurfaces) {
+        if (!s.mask) continue;
+        try {
+          const ctx = s.mask.getContext('2d');
+          const pixelData = ctx.getImageData(pxX, pxY, 1, 1).data;
+          if (pixelData[3] > 10) {
+            clickedSurface = s;
+            break;
+          }
+        } catch (_) { }
+      }
+
+      if (clickedSurface) {
+        selectedIdRef.current = clickedSurface.id;
+        if (compositorRef.current) {
+          compositorRef.current.selectedSurfaceId = clickedSurface.id;
+          compositorRef.current.markDirty();
+        }
+        onSurfaceClick?.(clickedSurface.id);
+      }
+    },
+    [onSurfaceClick],
+  );
+
   // ── Render ────────────────────────────────────────────────────────────
   if (!roomImageUrl) return null;
 
@@ -540,26 +609,34 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       ref={containerRef}
       style={{
         flex: 1,
+        width: '100%',
+        height: '100%',
         minHeight: 0,
         minWidth: 0,
         position: 'relative',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#e5e7eb',
+        background: 'transparent',
         overflow: 'hidden',
+        boxSizing: 'border-box',
       }}
     >
       <canvas
         ref={canvasRef}
+        onClick={handleCanvasClick}
         style={{
           maxWidth: '100%',
           maxHeight: '100%',
-          width: 'auto',
-          height: 'auto',
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          display: 'block',
           borderRadius: 0,
           boxShadow: 'none',
+          cursor: 'pointer',
           transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+          boxSizing: 'border-box',
         }}
       />
     </div>

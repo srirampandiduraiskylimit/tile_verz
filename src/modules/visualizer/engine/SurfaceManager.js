@@ -23,18 +23,31 @@ import { loadRoomConfig } from '../rooms/roomConfigLoader';
 
 // Default quads (normalised 0..1) used when no PSD / polygon data is available.
 const DEFAULT_FLOOR_QUAD = [
-  { x: 0.10, y: 0.62 },
-  { x: 0.90, y: 0.62 },
-  { x: 0.97, y: 0.90 },
-  { x: 0.03, y: 0.90 },
+  { x: 0.36, y: 0.55 },
+  { x: 0.64, y: 0.55 },
+  { x: 0.99, y: 0.95 },
+  { x: 0.01, y: 0.95 },
 ];
 
 const DEFAULT_WALL_QUAD = [
-  { x: 0.05, y: 0.15 },
-  { x: 0.95, y: 0.18 },
-  { x: 0.92, y: 0.62 },
-  { x: 0.08, y: 0.60 },
+  { x: 0, y: 0 },
+  { x: 1, y: 0 },
+  { x: 1, y: 1 },
+  { x: 0, y: 1 },
 ];
+
+function isPointInQuad(px, py, p0, p1, p2, p3) {
+  const quad = [p0, p1, p2, p3];
+  let inside = false;
+  for (let i = 0, j = quad.length - 1; i < quad.length; j = i++) {
+    const xi = quad[i].x, yi = quad[i].y;
+    const xj = quad[j].x, yj = quad[j].y;
+    const intersect = ((yi > py) !== (yj > py)) &&
+        (px < (xj - xi) * (py - yi) / (yj - yi) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
 
 /**
  * Build a mask canvas from a polygon array of normalised points.
@@ -70,7 +83,7 @@ function computeCentroid(maskCanvas, step = 4) {
   let sx = 0, sy = 0, n = 0;
   for (let y = 0; y < h; y += step) {
     for (let x = 0; x < w; x += step) {
-      if (d[(y * w + x) * 4 + 3] > 127) { sx += x; sy += y; n++; }
+      if (d[(y * w + x) * 4 + 3] > 10) { sx += x; sy += y; n++; }
     }
   }
   return n > 0 ? { x: sx / n, y: sy / n } : { x: w / 2, y: h / 2 };
@@ -87,7 +100,14 @@ function centroidFromPolygon(polygon, width, height) {
   return { x: (sx / polygon.length) * width, y: (sy / polygon.length) * height };
 }
 
+
 export default class SurfaceManager {
+  constructor() {
+    if (typeof window !== 'undefined') {
+      window.__surfaceManager = this;
+    }
+  }
+
   /** @type {Map<string, Object>} id → surface object */
   surfaces = new Map();
 
@@ -141,10 +161,18 @@ export default class SurfaceManager {
         mask = polygonToMask(s.polygon, width, height);
       }
       if (!mask) continue;
-      if (s.polygon) {
+      if (s.polygon && !s.mask) {
         mask = combineMaskWithPolygon(mask, s.polygon, width, height);
       }
-      const centroid = computeCentroid(mask);
+      let centroid = computeCentroid(mask);
+      if (!centroid || isNaN(centroid.x) || isNaN(centroid.y) || (centroid.x === 0 && centroid.y === 0)) {
+        centroid = (s.type || s.id || '').toLowerCase().includes('floor')
+          ? { x: width * 0.5, y: height * 0.65 }
+          : { x: width * 0.5, y: height * 0.35 };
+      }
+      if ((s.type || s.id || '').toLowerCase().includes('floor') && centroid.y > height * 0.68) {
+        centroid.y = height * 0.65;
+      }
       const quad = s.polygon?.length >= 4
         ? s.polygon.slice(0, 4).map((p) => ({
           x: p.x <= 1 ? p.x : p.x / width,
@@ -311,6 +339,10 @@ export default class SurfaceManager {
       // Floor — from image transparency
       const floorMask = buildMaskFromImageAlpha(img, w, h, 250);
       const floorCentroid = computeCentroid(floorMask);
+      if (!floorCentroid || isNaN(floorCentroid.y) || floorCentroid.y > h * 0.68) {
+        floorCentroid.y = h * 0.65;
+        if (!floorCentroid.x || isNaN(floorCentroid.x)) floorCentroid.x = w * 0.5;
+      }
       this.surfaces.set('floor', {
         id: 'floor',
         label: 'Floor',
@@ -336,12 +368,14 @@ export default class SurfaceManager {
 
       // Floor
       const floorMask = buildMaskFromPoints(DEFAULT_FLOOR_QUAD, w, h);
+      const floorCentroid = centroidFromPolygon(DEFAULT_FLOOR_QUAD, w, h);
+      floorCentroid.y = Math.min(floorCentroid.y, h * 0.65);
       this.surfaces.set('floor', {
         id: 'floor',
         label: 'Floor',
         type: 'floor',
         mask: floorMask,
-        centroid: centroidFromPolygon(DEFAULT_FLOOR_QUAD, w, h),
+        centroid: floorCentroid,
         quad: DEFAULT_FLOOR_QUAD,
         tileCanvas: null,
       });
@@ -414,46 +448,35 @@ export default class SurfaceManager {
       const raw = `${s.id} ${s.label} ${s.type}`.toLowerCase();
       return raw.includes('floor');
     });
-    if (!floorSurface || !floorSurface.mask) return;
-
-    const floorCtx = floorSurface.mask.getContext('2d');
-    if (!floorCtx) return;
-
-    let floorData;
-    try {
-      floorData = floorCtx.getImageData(0, 0, w, h).data;
-    } catch (e) {
-      console.warn('closeWallFloorGaps: Failed to get floor image data', e);
-      return;
-    }
 
     const floorTopY = new Int32Array(w);
     floorTopY.fill(-1);
-    for (let x = 0; x < w; x++) {
-      for (let y = 0; y < h; y++) {
-        if (floorData[(y * w + x) * 4 + 3] > 10) {
-          floorTopY[x] = y;
-          break;
-        }
+    if (floorSurface && floorSurface.mask) {
+      const floorCtx = floorSurface.mask.getContext('2d');
+      if (floorCtx) {
+        try {
+          const floorData = floorCtx.getImageData(0, 0, w, h).data;
+          for (let x = 0; x < w; x++) {
+            for (let y = 0; y < h; y++) {
+              if (floorData[(y * w + x) * 4 + 3] > 10) {
+                floorTopY[x] = y;
+                break;
+              }
+            }
+          }
+        } catch (_) {}
       }
     }
 
-    // Propagate valid floorTopY values to fill any -1 gaps (e.g. at the far left or right edges)
     let lastValidY = -1;
     for (let x = 0; x < w; x++) {
-      if (floorTopY[x] !== -1) {
-        lastValidY = floorTopY[x];
-      } else if (lastValidY !== -1) {
-        floorTopY[x] = lastValidY;
-      }
+      if (floorTopY[x] !== -1) lastValidY = floorTopY[x];
+      else if (lastValidY !== -1) floorTopY[x] = lastValidY;
     }
     lastValidY = -1;
     for (let x = w - 1; x >= 0; x--) {
-      if (floorTopY[x] !== -1) {
-        lastValidY = floorTopY[x];
-      } else if (lastValidY !== -1) {
-        floorTopY[x] = lastValidY;
-      }
+      if (floorTopY[x] !== -1) lastValidY = floorTopY[x];
+      else if (lastValidY !== -1) floorTopY[x] = lastValidY;
     }
 
     const wallSurfaces = Array.from(this.surfaces.values()).filter(s => {
@@ -461,68 +484,82 @@ export default class SurfaceManager {
       return raw.includes('wall') && s.mask;
     });
 
+    const centerWall = wallSurfaces.find(s => s.id.toLowerCase().includes('center') || s.label?.toLowerCase().includes('center'));
+    const leftWall = wallSurfaces.find(s => s.id.toLowerCase().includes('left') || s.label?.toLowerCase().includes('left'));
+    const rightWall = wallSurfaces.find(s => s.id.toLowerCase().includes('right') || s.label?.toLowerCase().includes('right'));
+
+    if (centerWall && centerWall.mask) {
+      const centerCtx = centerWall.mask.getContext('2d');
+      if (centerCtx) {
+        try {
+          const centerImg = centerCtx.getImageData(0, 0, w, h).data;
+          let centerMinX = w, centerMaxX = 0;
+          for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+              if (centerImg[(y * w + x) * 4 + 3] > 10) {
+                if (x < centerMinX) centerMinX = x;
+                if (x > centerMaxX) centerMaxX = x;
+              }
+            }
+          }
+
+          if (leftWall) {
+            let leftCornerX = (centerMinX < w * 0.5) ? centerMinX : Math.round(w * 0.28);
+            leftWall.cornerX = leftCornerX;
+            for (let y = 0; y < h; y++) {
+              for (let dx = 0; dx <= 10; dx++) {
+                const cx = Math.min(w - 1, leftCornerX + dx);
+                if (centerImg[(y * w + cx) * 4 + 3] > 10) {
+                  leftWall.centerWallTopYAtCorner = y;
+                  break;
+                }
+              }
+              if (leftWall.centerWallTopYAtCorner !== undefined) break;
+            }
+            for (let y = h - 1; y >= 0; y--) {
+              for (let dx = 0; dx <= 10; dx++) {
+                const cx = Math.min(w - 1, leftCornerX + dx);
+                if (centerImg[(y * w + cx) * 4 + 3] > 10) {
+                  leftWall.centerWallBottomYAtCorner = y;
+                  break;
+                }
+              }
+              if (leftWall.centerWallBottomYAtCorner !== undefined) break;
+            }
+          }
+
+          if (rightWall) {
+            let rightCornerX = (centerMaxX > w * 0.5) ? centerMaxX : Math.round(w * 0.72);
+            rightWall.cornerX = rightCornerX;
+            for (let y = 0; y < h; y++) {
+              for (let dx = 0; dx <= 10; dx++) {
+                const cx = Math.max(0, rightCornerX - dx);
+                if (centerImg[(y * w + cx) * 4 + 3] > 10) {
+                  rightWall.centerWallTopYAtCorner = y;
+                  break;
+                }
+              }
+              if (rightWall.centerWallTopYAtCorner !== undefined) break;
+            }
+            for (let y = h - 1; y >= 0; y--) {
+              for (let dx = 0; dx <= 10; dx++) {
+                const cx = Math.max(0, rightCornerX - dx);
+                if (centerImg[(y * w + cx) * 4 + 3] > 10) {
+                  rightWall.centerWallBottomYAtCorner = y;
+                  break;
+                }
+              }
+              if (rightWall.centerWallBottomYAtCorner !== undefined) break;
+            }
+          }
+        } catch (e) {
+          console.warn("Failed to align left/right wall heights to center wall", e);
+        }
+      }
+    }
+
     for (const wall of wallSurfaces) {
-      const wallCtx = wall.mask.getContext('2d');
-      if (!wallCtx) continue;
-
-      let wallImgData;
-      try {
-        wallImgData = wallCtx.getImageData(0, 0, w, h);
-      } catch (e) {
-        console.warn(`closeWallFloorGaps: Failed to get wall image data for ${wall.id}`, e);
-        continue;
-      }
-      const wallData = wallImgData.data;
-
-      // COMPUTE ORIGINAL BOTTOM EDGE BEFORE GAP CLOSING (Capped at floor line minus 25px skirting height)
-      const originalBottomY = new Int32Array(w);
-      originalBottomY.fill(-1);
-      for (let x = 0; x < w; x++) {
-        const floorTop = floorTopY[x];
-        if (floorTop !== -1) {
-          originalBottomY[x] = floorTop - 25; // 25px skirting board height
-        } else {
-          // Fallback to original mask bottom if floor not found
-          for (let y = h - 1; y >= 0; y--) {
-            if (wallData[(y * w + x) * 4 + 3] > 10) {
-              originalBottomY[x] = y;
-              break;
-            }
-          }
-        }
-      }
-      wall.originalBottomY = originalBottomY;
-
-      let modified = false;
-
-      for (let x = 0; x < w; x++) {
-        let wallBottom = -1;
-        for (let y = h - 1; y >= 0; y--) {
-          if (wallData[(y * w + x) * 4 + 3] > 10) {
-            wallBottom = y;
-            break;
-          }
-        }
-
-        const floorTop = floorTopY[x];
-        // Only close small gaps (like skirting boards, up to 35px or 5% height) to prevent overriding foreground objects (like sofa/chairs/fireplace)
-        if (wallBottom !== -1 && floorTop !== -1 && wallBottom < floorTop) {
-          const gapSize = floorTop - wallBottom;
-          if (gapSize < Math.min(35, h * 0.05)) {
-            for (let y = wallBottom + 1; y <= floorTop; y++) {
-              const idx = (y * w + x) * 4;
-              wallData[idx] = 255;
-              wallData[idx + 1] = 255;
-              wallData[idx + 2] = 255;
-              wallData[idx + 3] = 255;
-            }
-            modified = true;
-          }
-        }
-      }
-
-      if (modified) {
-        wallCtx.putImageData(wallImgData, 0, 0);
+      if (wall.mask) {
         wall.centroid = computeCentroid(wall.mask);
       }
     }

@@ -3,52 +3,40 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { useAppDispatch } from '../../store/hooks';
 import { login as loginAction } from '../../store/slices/authSlice';
-import { LogIn, Box, Code2, Megaphone } from 'lucide-react';
+import { LogIn, Box } from 'lucide-react';
 import { toastError, toastSuccess } from '../../utils/toast';
 
-/** Testimonials shown on login page (for developer & marketing reference) */
+/** Best tile visualizer based testimonials */
 const TESTIMONIALS = [
     {
-        quote: 'Personalized product previews boosted our sales! Easy to use with product integration and 360° views.',
-        author: 'Mr. Kalim',
-        role: 'E-Commerce'
+        quote: 'Tileverz transformed our tile showroom sales! Customers can instantly visualize wall & floor tiles in high-definition 3D rooms before making a purchase.',
+        author: 'Vikram Mehta',
+        role: 'Managing Director, Apex Ceramic Tiles'
     },
     {
-        quote: 'The visualizer saved me so much time! Product-wise space views were excellent. A special thanks to the helpful team.',
-        author: 'Mr. Aarab',
-        role: 'Manufacturer'
+        quote: 'The room rendering precision and seamless tile pattern layouts are unmatched. It has reduced our physical sample distribution costs by over 40%.',
+        author: 'Sarah Jenkins',
+        role: 'Principal Interior Architect, Studio Design'
     },
     {
-        quote: 'Our customers love seeing products in real-time before buying. It reduced returns significantly.',
-        author: 'Ms. Sana',
-        role: 'Retail Manager'
+        quote: 'Uploading our tile catalog was effortless. Clients love testing custom grout colors, staggered brick patterns, and 600x1200mm slabs in real-time.',
+        author: 'Rajesh Kumar',
+        role: 'Head of Marketing, Somany & Kajaria Dealer Network'
     },
     {
-        quote: 'Seamless integration and smooth performance. The 3D experience really sets our brand apart.',
-        author: 'Mr. Daniel',
-        role: 'Product Designer'
+        quote: 'Our architectural clients specify tiles 3x faster using the interactive room visualizer. The lighting and texture accuracy build immense customer confidence.',
+        author: 'Elena Rostova',
+        role: 'Senior Commercial Designer, Luxe Spaces'
     },
     {
-        quote: 'Amazing support team and an intuitive interface. Setup was quick and results were instant.',
-        author: 'Ms. Ayesha',
-        role: 'Interior Consultant'
+        quote: 'The instant surface mapping for commercial and residential floors is mind-blowing. It increased our online tile sales conversions tremendously.',
+        author: 'Anand Verma',
+        role: 'Founder, TileCraft E-Commerce'
     }
 ];
 
-
-/** Team credits for visualization product – JSON-friendly for developer & marketing use */
-export const LOGIN_PAGE_CREDITS = {
-    product: 'Tileverz',
-    description: 'Visualization product for flooring, wall, and tile previews',
-    team: {
-    developers: ['Mansoor', 'Vishnu', 'Anand Ram'],
-    marketing: ['Veeresh'],
-    },
-    testimonials: TESTIMONIALS,
-};
-
 const LoginView = () => {
-    const { login: contextLogin, isGuestCooldown, guestAlreadyUsed } = useApp();
+    const { login: contextLogin } = useApp();
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
@@ -130,18 +118,6 @@ const LoginView = () => {
                             }}
                         />
                     ))}
-                </div>
-                {/* Team credits – developers & marketing */}
-                <div style={{ marginTop: '48px', paddingTop: '24px', borderTop: '1px solid #334155', fontSize: '0.85rem', color: '#64748b' }}>
-                    <p style={{ fontWeight: '600', color: '#94a3b8', marginBottom: '8px' }}>Built this visualization</p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 24px' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Code2 size={14} color="#dc2626" /> Developers: {LOGIN_PAGE_CREDITS.team.developers.join(', ')}
-                        </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                            <Megaphone size={14} color="#dc2626" /> Marketing: {LOGIN_PAGE_CREDITS.team.marketing.join(', ')}
-                        </span>
-                    </div>
                 </div>
             </div>
 
@@ -226,7 +202,6 @@ const LoginView = () => {
                         >
                             <LogIn size={18} /> {isLoading ? 'Logging in...' : 'Login'}
                         </button>
-                        {/* Guest flow disabled: hide "Continue as Guest" */}
                     </div>
 
                     <p style={{ marginTop: '24px', textAlign: 'center', fontSize: '0.85rem', color: '#64748b' }}>

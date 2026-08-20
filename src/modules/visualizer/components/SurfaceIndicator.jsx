@@ -84,13 +84,15 @@ const styles = {
     pointerEvents: 'auto',
     cursor: 'pointer',
     userSelect: 'none',
+    touchAction: 'manipulation',
+    padding: '6px',
   },
   label: {
     fontSize: '11px',
     fontWeight: 700,
     color: '#fff',
-    background: 'rgba(15, 23, 42, 0.80)',
-    padding: '3px 10px',
+    background: 'rgba(15, 23, 42, 0.85)',
+    padding: '4px 11px',
     borderRadius: '12px',
     letterSpacing: '0.3px',
     whiteSpace: 'nowrap',
@@ -99,14 +101,14 @@ const styles = {
     lineHeight: '16px',
   },
   labelActive: {
-    background: 'rgba(220, 38, 38, 0.90)',
+    background: 'rgba(220, 38, 38, 0.95)',
   },
   circle: {
-    width: '28px',
-    height: '28px',
+    width: '30px',
+    height: '30px',
     borderRadius: '50%',
     border: '2.5px solid #fff',
-    background: 'rgba(15, 23, 42, 0.65)',
+    background: 'rgba(15, 23, 42, 0.75)',
     boxShadow: '0 2px 12px rgba(0,0,0,0.30), 0 0 0 1px rgba(255,255,255,0.10)',
     display: 'flex',
     alignItems: 'center',
@@ -115,18 +117,18 @@ const styles = {
     transition: 'background 0.2s, border-color 0.2s',
   },
   circleActive: {
-    background: 'rgba(220, 38, 38, 0.85)',
+    background: 'rgba(220, 38, 38, 0.90)',
     borderColor: '#fff',
-    boxShadow: '0 2px 16px rgba(220,38,38,0.45), 0 0 0 1px rgba(255,255,255,0.20)',
+    boxShadow: '0 2px 16px rgba(220,38,38,0.5), 0 0 0 1px rgba(255,255,255,0.20)',
   },
   circleHover: {
-    background: 'rgba(59, 130, 246, 0.70)',
+    background: 'rgba(59, 130, 246, 0.80)',
     borderColor: '#fff',
   },
   // Pencil / edit icon (SVG inline)
   icon: {
-    width: '12px',
-    height: '12px',
+    width: '13px',
+    height: '13px',
     fill: 'none',
     stroke: '#fff',
     strokeWidth: 2,
@@ -163,19 +165,61 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
   const handleClick = useCallback((id) => { onClick?.(id); }, [onClick]);
 
   const items = useMemo(() => {
-    const baseItems = surfaces.map((s) => ({
-      ...s,
-      screenPos: imageToScreen(s.centroid, imageSize, canvasRect, canvasOffset),
-    }));
+    const leftOffset = canvasOffset?.left || 0;
+    const topOffset = canvasOffset?.top || 0;
+    const cWidth = canvasRect?.width || 1;
+    const cHeight = canvasRect?.height || 1;
 
-    // Prevent overlapping indicators (common on step/riser masks).
-    const minGap = 54; // px
+    // Safety margins so indicators float comfortably inside the room photo
+    const padX = Math.min(30, cWidth * 0.05);
+    const padTop = Math.min(30, cHeight * 0.05);
+    const padBottom = Math.min(40, cHeight * 0.06);
+
+    const minGap = 48; // px
     const bounds = {
-      minX: 22,
-      minY: 34,
-      maxX: Math.max(22, canvasRect.width - 22),
-      maxY: Math.max(34, canvasRect.height - 22),
+      minX: leftOffset + padX,
+      minY: topOffset + padTop,
+      maxX: Math.max(leftOffset + padX, leftOffset + cWidth - padX),
+      maxY: Math.max(topOffset + padTop, topOffset + cHeight - padBottom),
     };
+
+    const baseItems = surfaces.map((s) => {
+      const raw = `${s?.id || ''} ${s?.label || ''} ${s?.type || ''}`.toLowerCase();
+      const isFloor = raw.includes('floor') || raw.includes('ground');
+
+      let centroid = s.centroid;
+      // Fallback centroid if missing, zero, or invalid numbers so indicators ALWAYS show
+      if (!centroid || isNaN(centroid.x) || isNaN(centroid.y) || (centroid.x === 0 && centroid.y === 0)) {
+        const imgW = imageSize.width || 800;
+        const imgH = imageSize.height || 600;
+        if (isFloor) {
+          centroid = { x: imgW * 0.5, y: imgH * 0.62 };
+        } else if (raw.includes('left')) {
+          centroid = { x: imgW * 0.25, y: imgH * 0.40 };
+        } else if (raw.includes('right')) {
+          centroid = { x: imgW * 0.75, y: imgH * 0.40 };
+        } else {
+          centroid = { x: imgW * 0.5, y: imgH * 0.35 };
+        }
+      }
+
+      let screenPos = imageToScreen(centroid, imageSize, canvasRect, canvasOffset);
+
+      // ── CRITICAL FIX: Floor Indicator Top Positioning ────────────────────────
+      // Shift floor surface indicator top position HIGHER UP towards the top of canvas:
+      // This prevents the floor indicator from sinking to the bottom edge behind furniture/sofas
+      if (isFloor) {
+        const shiftUp = Math.max(70, cHeight * 0.18);
+        const maxYAllowed = topOffset + cHeight * 0.65; // Cap at 65% of room height from top
+        screenPos.y = Math.min(screenPos.y - shiftUp, maxYAllowed);
+        screenPos.y = Math.max(topOffset + cHeight * 0.45, screenPos.y);
+      }
+
+      return {
+        ...s,
+        screenPos,
+      };
+    });
 
     const separated = [];
     for (const item of baseItems) {
@@ -183,7 +227,6 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
       let y = item.screenPos.y;
       let attempts = 0;
 
-      // If this item is too close to an existing indicator, nudge downward/upward.
       while (attempts < 8) {
         let overlapFound = false;
         for (const placed of separated) {
@@ -192,8 +235,8 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
           const dist = Math.sqrt((dx * dx) + (dy * dy));
           if (dist < minGap) {
             overlapFound = true;
-            const dir = attempts % 2 === 0 ? 1 : -1;
-            const shift = 18 + (attempts * 8);
+            const dir = attempts % 2 === 0 ? -1 : 1;
+            const shift = 20 + (attempts * 8);
             y = y + (dir * shift);
             break;
           }
@@ -215,6 +258,9 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
 
   if (!surfaces.length) return null;
 
+  const topOffset = canvasOffset?.top || 0;
+  const cHeight = canvasRect?.height || 1;
+
   return (
     <div style={styles.root}>
       <AnimatePresence>
@@ -222,7 +268,9 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
           const isActive = selectedId === s.id;
           const isHovered = hoveredId === s.id;
           const raw = `${s?.id || ''} ${s?.label || ''} ${s?.type || ''}`.toLowerCase();
-          const placeLabelBottom = raw.includes('step');
+          const isFloor = raw.includes('floor') || raw.includes('ground');
+          const isNearBottom = s.screenPos.y > (topOffset + cHeight * 0.55);
+          const placeLabelAbove = isFloor || isNearBottom;
 
           return (
             <motion.div
@@ -236,8 +284,7 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
                 ...styles.wrapper,
                 left: `${s.screenPos.x}px`,
                 top: `${s.screenPos.y}px`,
-                flexDirection: placeLabelBottom ? 'column-reverse' : 'column',
-                marginTop: placeLabelBottom ? '25px' : 0,
+                flexDirection: placeLabelAbove ? 'column-reverse' : 'column',
               }}
               onHoverStart={() => handleHoverStart(s.id)}
               onHoverEnd={handleHoverEnd}
@@ -251,7 +298,6 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
                   ...styles.label,
                   ...(isActive ? styles.labelActive : {}),
                 }}
-                layout
               >
                 {s.label}
               </motion.div>

@@ -86,7 +86,7 @@ function App() {
 
         <Route element={isAuthenticated ? <Layout /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={<PageAnimation><DashboardView /></PageAnimation>} />
-          <Route path="/visualizer" element={<PageAnimation><VisualizerView /></PageAnimation>} />
+          {/* <Route path="/visualizer" element={<PageAnimation><VisualizerView /></PageAnimation>} /> */}
           <Route path="/room-canvas" element={<PageAnimation><RoomCanvasView /></PageAnimation>} />
           {(["superAdmin", "admin"].includes(user?.role)) && (
             <>

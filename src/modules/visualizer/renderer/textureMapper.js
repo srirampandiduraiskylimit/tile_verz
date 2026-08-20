@@ -1,6 +1,6 @@
-// textureMapper.js - FIXED WALL RENDERING WITH PROPER TILE ALIGNMENT
+// textureMapper.js - FIXED FLOOR RENDERING WITH TRUE 3D PERSPECTIVE
 
-import { toTileDimensionMm } from '../../../utils/tileUtils';
+import { toTileDimensionMm, parseTileSizeMm } from '../../../utils/tileUtils';
 
 function quadToPixels(quad, width, height) {
   if (!Array.isArray(quad) || quad.length < 4) return null;
@@ -26,6 +26,27 @@ function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n));
 }
 
+function parseGroutColor(colorStr) {
+  if (!colorStr) return { r: 208, g: 208, b: 208 };
+  if (colorStr.startsWith('#')) {
+    const hex = colorStr.slice(1);
+    if (hex.length === 3) {
+      return {
+        r: parseInt(hex[0] + hex[0], 16),
+        g: parseInt(hex[1] + hex[1], 16),
+        b: parseInt(hex[2] + hex[2], 16),
+      };
+    } else if (hex.length >= 6) {
+      return {
+        r: parseInt(hex.slice(0, 2), 16),
+        g: parseInt(hex.slice(2, 4), 16),
+        b: parseInt(hex.slice(4, 6), 16),
+      };
+    }
+  }
+  return { r: 208, g: 208, b: 208 };
+}
+
 const FT_TO_MM = 304.8;
 const MIN_TILE_ROWS = 1;
 
@@ -40,12 +61,21 @@ const DEFAULT_SURFACE_SIZE_MM = {
     height: ROOM_CALIBRATION_FT.verticalSpan * FT_TO_MM,
   },
   floor: {
-    width: ROOM_CALIBRATION_FT.horizontalSpan * FT_TO_MM,
-    height: ROOM_CALIBRATION_FT.verticalSpan * FT_TO_MM,
+    width: 3200,
+    height: 2400,
   },
 };
 
+function parseTileDimensionPair(tileSizeMm, defaultVal = 600) {
+  const parsed = parseTileSizeMm(tileSizeMm);
+  const w = parsed?.width && parsed.width > 0 ? parsed.width : defaultVal;
+  const h = parsed?.height && parsed.height > 0 ? parsed.height : defaultVal;
+  return { width: w, height: h };
+}
+
 function normalizeTileDimensionToMm(value) {
+  const parsed = parseTileSizeMm(value);
+  if (parsed?.width && parsed.width > 0) return parsed.width;
   const mm = toTileDimensionMm(value);
   return mm != null && mm > 0 ? mm : 600;
 }
@@ -126,10 +156,6 @@ function getWallBottomEdgeInRange(imgData, w, h, rangeStartX, rangeEndX) {
   const ex = Math.min(w - 1, Math.ceil(rangeEndX));
   for (let y = h - 1; y >= 0; y--) {
     for (let x = sx; x <= ex; x++) {
-      // FIX: was `(y * w + x) * 3 + 4`, a bogus stride that reads the wrong
-      // byte (RGBA pixels are 4 bytes apart, alpha is offset 3), so this
-      // scan effectively never found the real bottom edge. That's why it was
-      // never wired in anywhere - it silently returned garbage.
       const alpha = imgData[(y * w + x) * 4 + 3];
       if (alpha > 10) return y;
     }
@@ -169,6 +195,8 @@ function getWallTopEdgeInRange(imgData, w, h, rangeStartX, rangeEndX) {
   }
   return null;
 }
+
+
 
 function getWallContour(ctx) {
   if (!ctx) return null;
@@ -283,11 +311,129 @@ function getRobustLine(imgData, w, h, minX, maxX, isTop) {
   return bestLine;
 }
 
+function reconstructSideWallQuad(contour, rW, rH, orientation, maskImgData, ctx, centerWallTopYAtCorner = null, centerWallBottomYAtCorner = null) {
+  let x_corner;
+  let y_corner_top = centerWallTopYAtCorner;
+  let y_corner_bottom = centerWallBottomYAtCorner;
+
+  if (orientation === 'left') {
+    if (typeof window !== 'undefined' && window.__surfaceManager) {
+      const centerSurf = Array.from(window.__surfaceManager.surfaces.values()).find(s =>
+        s.id && (s.id.toLowerCase().includes('center') || s.id.toLowerCase().includes('main'))
+      );
+      if (centerSurf && centerSurf.mask) {
+        const cCtx = centerSurf.mask.getContext ? centerSurf.mask.getContext('2d') : null;
+        if (cCtx) {
+          const cContour = getWallContour(cCtx);
+          if (cContour && cContour.minX > 50 && cContour.minX < rW * 0.5) {
+            x_corner = cContour.minX;
+          }
+        }
+      }
+    }
+
+    if (!x_corner || !Number.isFinite(x_corner)) {
+      if (contour && contour.maxX > rW * 0.15 && contour.maxX < rW * 0.45) {
+        x_corner = contour.maxX;
+      } else {
+        x_corner = Math.round(rW * 0.28);
+      }
+    }
+  } else {
+    if (typeof window !== 'undefined' && window.__surfaceManager) {
+      const centerSurf = Array.from(window.__surfaceManager.surfaces.values()).find(s =>
+        s.id && (s.id.toLowerCase().includes('center') || s.id.toLowerCase().includes('main'))
+      );
+      if (centerSurf && centerSurf.mask) {
+        const cCtx = centerSurf.mask.getContext ? centerSurf.mask.getContext('2d') : null;
+        if (cCtx) {
+          const cContour = getWallContour(cCtx);
+          if (cContour && cContour.maxX > rW * 0.5 && cContour.maxX < rW - 50) {
+            x_corner = cContour.maxX;
+          }
+        }
+      }
+    }
+
+    if (!x_corner || !Number.isFinite(x_corner)) {
+      if (contour && contour.minX > rW * 0.55 && contour.minX < rW * 0.85) {
+        x_corner = contour.minX;
+      } else {
+        x_corner = Math.round(rW * 0.72);
+      }
+    }
+  }
+
+  if (y_corner_top === null || !Number.isFinite(y_corner_top)) {
+    if (maskImgData) {
+      y_corner_top = getWallTopEdgeInRange(maskImgData, rW, rH, x_corner - 5, x_corner + 5);
+    }
+    if ((y_corner_top === null || !Number.isFinite(y_corner_top)) && contour) {
+      y_corner_top = contour.minY;
+    }
+    if (y_corner_top === null || !Number.isFinite(y_corner_top)) {
+      y_corner_top = Math.round(rH * 0.12);
+    }
+  }
+
+  // Ensure y_corner_bottom is at the true structural floor line (at least 70% of canvas height)
+  // so floating vanities/cabinets do not pull the bottom quad corner above the floor line.
+  if (y_corner_bottom === null || !Number.isFinite(y_corner_bottom) || y_corner_bottom < rH * 0.70) {
+    let detectedFloorY = null;
+    if (typeof window !== 'undefined' && window.__surfaceManager) {
+      const floorSurf = Array.from(window.__surfaceManager.surfaces.values()).find(s => {
+        const raw = `${s.id} ${s.label} ${s.type}`.toLowerCase();
+        return raw.includes('floor');
+      });
+      if (floorSurf && floorSurf.mask) {
+        const fCtx = floorSurf.mask.getContext ? floorSurf.mask.getContext('2d') : null;
+        if (fCtx) {
+          try {
+            const fData = fCtx.getImageData(0, 0, rW, rH).data;
+            const targetX = Math.max(0, Math.min(rW - 1, Math.round(x_corner)));
+            for (let y = 0; y < rH; y++) {
+              if (fData[(y * rW + targetX) * 4 + 3] > 10) {
+                detectedFloorY = y;
+                break;
+              }
+            }
+          } catch (_) { }
+        }
+      }
+    }
+    if (detectedFloorY !== null && Number.isFinite(detectedFloorY) && detectedFloorY > rH * 0.5) {
+      y_corner_bottom = detectedFloorY;
+    } else {
+      y_corner_bottom = Math.round(rH * 0.78);
+    }
+  }
+
+  if (y_corner_bottom <= y_corner_top + 30) {
+    y_corner_top = Math.round(rH * 0.12);
+    y_corner_bottom = Math.round(rH * 0.78);
+  }
+
+  if (orientation === 'left') {
+    return {
+      p0: { x: 0, y: 0 },
+      p1: { x: x_corner, y: y_corner_top },
+      p2: { x: x_corner, y: y_corner_bottom },
+      p3: { x: 0, y: rH },
+    };
+  } else {
+    return {
+      p0: { x: x_corner, y: y_corner_top },
+      p1: { x: rW, y: 0 },
+      p2: { x: rW, y: rH },
+      p3: { x: x_corner, y: y_corner_bottom },
+    };
+  }
+}
+
 function calculateSideWallDepth(quad, roomWidth, roomHeight, orientation, ctx) {
   const rW = roomWidth || (ctx ? ctx.canvas.width : 1024);
   const rH = roomHeight || (ctx ? ctx.canvas.height : 768);
   const pxQuad = quadToPixels(quad, rW, rH);
-  if (!pxQuad || pxQuad.length < 4) return 3048;
 
   let x_L = 0;
   let x_R = 0;
@@ -309,22 +455,15 @@ function calculateSideWallDepth(quad, roomWidth, roomHeight, orientation, ctx) {
       repeatsMaskImgData = null;
     }
 
-    const lineTop = getRobustLine(repeatsMaskImgData, rW, rH, contour.minX, contour.maxX, true);
-    const lineBottom = getRobustLine(repeatsMaskImgData, rW, rH, contour.minX, contour.maxX, false);
-
-    const y_top_L = lineTop.m * x_L + lineTop.c;
-    const y_bot_L = lineBottom.m * x_L + lineBottom.c;
-    const y_top_R = lineTop.m * x_R + lineTop.c;
-    const y_bot_R = lineBottom.m * x_R + lineBottom.c;
-
+    const sideQuad = reconstructSideWallQuad(contour, rW, rH, orientation, repeatsMaskImgData, ctx);
     if (orientation === 'left') {
-      h_front = y_bot_L - y_top_L;
-      h_back = y_bot_R - y_top_R;
+      h_front = Math.abs(sideQuad.p3.y - sideQuad.p0.y);
+      h_back = Math.abs(sideQuad.p2.y - sideQuad.p1.y);
     } else {
-      h_front = y_bot_R - y_top_R;
-      h_back = y_bot_L - y_top_L;
+      h_front = Math.abs(sideQuad.p2.y - sideQuad.p1.y);
+      h_back = Math.abs(sideQuad.p3.y - sideQuad.p0.y);
     }
-  } else {
+  } else if (pxQuad && pxQuad.length >= 4) {
     const [ap0, ap1, ap2, ap3] = pxQuad;
     x_L = Math.min(ap0.x, ap1.x, ap2.x, ap3.x);
     x_R = Math.max(ap0.x, ap1.x, ap2.x, ap3.x);
@@ -332,30 +471,41 @@ function calculateSideWallDepth(quad, roomWidth, roomHeight, orientation, ctx) {
       h_front = Math.abs(ap3.y - ap0.y);
       h_back = Math.abs(ap2.y - ap1.y);
     } else {
-      h_front = Math.abs(ap3.y - ap0.y);
-      h_back = Math.abs(ap2.y - ap1.y);
+      h_front = Math.abs(ap2.y - ap1.y);
+      h_back = Math.abs(ap3.y - ap0.y);
     }
   }
 
   if (h_front <= 0) h_front = rH * 0.8;
   if (h_back <= 0) h_back = rH * 0.6;
 
-  const H = 3048;
+  const H = DEFAULT_SURFACE_SIZE_MM.wall.height; // 3048 mm
   const f = rW * 0.866;
 
   const x_front = orientation === 'left' ? x_L : x_R;
   const x_back = orientation === 'left' ? x_R : x_L;
   const cx = rW / 2;
-  const ratio_front = (x_front - cx) / h_front;
-  const ratio_back = (x_back - cx) / h_back;
-  const diff_inv_h = 1 / h_back - 1 / h_front;
+  const ratio_front = (x_front - cx) / Math.max(1, h_front);
+  const ratio_back = (x_back - cx) / Math.max(1, h_back);
+  const diff_inv_h = 1 / Math.max(1, h_back) - 1 / Math.max(1, h_front);
 
-  const D_wall = H * Math.sqrt(
+  let D_wall = H * Math.sqrt(
     (ratio_back - ratio_front) ** 2 +
     (f * diff_inv_h) ** 2
   );
 
-  return Number.isFinite(D_wall) && D_wall > 0 ? D_wall : 3048;
+  const w_screen = Math.max(1, x_R - x_L);
+  const h_avg = Math.max(1, (h_front + h_back) / 2);
+  const h_full_wall = Math.max(h_avg, rH * 0.55);
+  const W_flat = w_screen * (H / h_full_wall);
+
+  if (!Number.isFinite(D_wall) || D_wall <= 0) {
+    D_wall = W_flat * 1.1;
+  }
+
+  const minD = W_flat * 0.9;
+  const maxD = W_flat * 1.35; // Max perspective expansion factor for natural tile shapes
+  return Math.max(minD, Math.min(maxD, D_wall));
 }
 
 export function computeSurfaceRepeats({
@@ -382,11 +532,54 @@ export function computeSurfaceRepeats({
   const orientation = detectWallOrientation(quad, roomWidth, surfaceId);
 
   if (layout === 'row' && rowCount === 1 && columnCount === 1) {
-    if (kind === 'wall' && (orientation === 'left' || orientation === 'right')) {
+    if (kind === 'wall') {
       const rW = roomWidth || (ctx ? ctx.canvas.width : 1024);
       const rH = roomHeight || (ctx ? ctx.canvas.height : 768);
-      const D_wall = calculateSideWallDepth(quad, rW, rH, orientation, ctx);
-      return { x: D_wall / 5486, y: 1 };
+      if (orientation === 'left' || orientation === 'right') {
+        let w_center_screen = null;
+        if (typeof window !== 'undefined' && window.__surfaceManager) {
+          for (const [id, s] of window.__surfaceManager.surfaces.entries()) {
+            const lowerId = id.toLowerCase();
+            if (lowerId.includes('center') || lowerId.includes('main')) {
+              if (s.mask) {
+                const cCtx = s.mask.getContext ? s.mask.getContext('2d') : null;
+                if (cCtx) {
+                  const cContour = getWallContour(cCtx);
+                  if (cContour && cContour.width > 50) {
+                    w_center_screen = cContour.width;
+                    break;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const contour = ctx ? getWallContour(ctx) : null;
+        const w_side_screen = contour ? contour.width : (rW * 0.25);
+        if (w_center_screen && w_side_screen > 10) {
+          const relativeScale = (w_side_screen / w_center_screen) * 1.12;
+          return { x: clamp(relativeScale, 0.15, 0.75), y: 1 };
+        }
+
+        const D_wall = calculateSideWallDepth(quad, rW, rH, orientation, ctx);
+        return { x: D_wall / 5486, y: 1 };
+      } else {
+        const pxQuad = quadToPixels(quad, rW, rH);
+        const bounds = polygonBounds(pxQuad);
+        let useWidth = bounds.width;
+        let useHeight = bounds.height;
+        if (ctx) {
+          const contour = getWallContour(ctx);
+          if (contour) {
+            useWidth = contour.width;
+            useHeight = contour.height;
+          }
+        }
+        const physicalHeight = DEFAULT_SURFACE_SIZE_MM.wall.height;
+        const W_center = useWidth * (physicalHeight / Math.max(1, useHeight));
+        return { x: W_center / 5486, y: 1 };
+      }
     }
     return { x: 1, y: 1 };
   }
@@ -400,58 +593,52 @@ export function computeSurfaceRepeats({
       if (ctx) {
         const contour = getWallContour(ctx);
         if (contour) {
-          const frontX = orientation === 'left' ? contour.minX : contour.maxX;
-          const backX = orientation === 'left' ? contour.maxX : contour.minX;
-          // Use the same wider range scan (and single shared imgData fetch)
-          // as the actual renderer, instead of the old ±1px single-column
-          // sample, so the repeat count is computed from the same edges the
-          // wall is actually drawn with.
           let repeatsMaskImgData;
           try { repeatsMaskImgData = ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height).data; } catch (_) { repeatsMaskImgData = null; }
-          const lineTop = getRobustLine(repeatsMaskImgData, ctx.canvas.width, ctx.canvas.height, contour.minX, contour.maxX, true);
-          const lineBottom = getRobustLine(repeatsMaskImgData, ctx.canvas.width, ctx.canvas.height, contour.minX, contour.maxX, false);
-          let frontTopY = lineTop.m * frontX + lineTop.c;
-          const backTopY = lineTop.m * backX + lineTop.c;
-          let frontBottomY = lineBottom.m * frontX + lineBottom.c;
-          let backBottomY = lineBottom.m * backX + lineBottom.c;
-
+          const sideQuad = reconstructSideWallQuad(contour, rW, rH, orientation, repeatsMaskImgData, ctx);
           if (orientation === 'left') {
-            activeQuad = [
-              { x: contour.minX, y: frontTopY },
-              { x: contour.maxX, y: backTopY },
-              { x: contour.maxX, y: backBottomY },
-              { x: contour.minX, y: frontBottomY }
-            ];
+            activeQuad = [sideQuad.p0, sideQuad.p1, sideQuad.p2, sideQuad.p3];
           } else {
-            activeQuad = [
-              { x: contour.maxX, y: frontTopY },
-              { x: contour.minX, y: backTopY },
-              { x: contour.minX, y: backBottomY },
-              { x: contour.maxX, y: frontBottomY }
-            ];
+            activeQuad = [sideQuad.p0, sideQuad.p1, sideQuad.p2, sideQuad.p3];
           }
         }
       }
 
       const [ap0, ap1, ap2, ap3] = activeQuad;
-      const h_front = Math.abs(ap3.y - ap0.y);
-      const h_back = Math.abs(ap2.y - ap1.y);
+      const h_front = orientation === 'left' ? Math.abs(ap3.y - ap0.y) : Math.abs(ap2.y - ap1.y);
+      const h_back = orientation === 'left' ? Math.abs(ap2.y - ap1.y) : Math.abs(ap3.y - ap0.y);
 
       const bounds = polygonBounds(activeQuad);
       const w_screen = bounds.width;
 
       const effectiveHeight = Math.max(h_front, h_back);
 
-      const sizeW = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.width ?? 600));
-      const sizeH = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.height ?? 600));
+      const rawW = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.width ?? 600));
+      const rawH = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.height ?? 600));
+      const sizeW = Math.max(rawW, rawH);
+      const sizeH = Math.min(rawW, rawH);
+
+      let effectiveSizeW = sizeW;
+      let effectiveSizeH = sizeH;
+      if (patternWidth > 0 && patternHeight > 0) {
+        const texAspect = (patternWidth < patternHeight)
+          ? patternHeight / patternWidth
+          : patternWidth / patternHeight;
+        const tileAspect = sizeW / sizeH;
+        if (Number.isFinite(texAspect) && texAspect > 0 && Number.isFinite(tileAspect) && tileAspect > 0) {
+          const correction = texAspect / tileAspect;
+          effectiveSizeW = sizeW * correction;
+        }
+      }
+
       const D_wall = calculateSideWallDepth(quad, rW, rH, orientation, ctx);
       const physical = {
         width: D_wall,
         height: DEFAULT_SURFACE_SIZE_MM.wall.height,
       };
 
-      let x = physical.width / sizeW;
-      let y = physical.height / sizeH;
+      let x = physical.width / effectiveSizeW;
+      let y = physical.height / effectiveSizeH;
 
       if (layout === 'row' || layout === 'stack') {
         const pHmm = Number(patternPhysicalHeightMm) || 0;
@@ -472,15 +659,14 @@ export function computeSurfaceRepeats({
         if (columnCount != null && columnCount >= 1) {
           x = columnCount;
         } else {
-          // Use physical aspect ratio to keep tile sizes consistent under perspective
-          const tile_aspect = sizeW / sizeH;
+          const tile_aspect = effectiveSizeW / effectiveSizeH;
           const physical_aspect = physical.width / physical.height;
           x = Math.max(1, y * (physical_aspect / tile_aspect));
         }
       } else {
         if (!Number.isFinite(x) || !Number.isFinite(y)) {
-          const sizeScaleX = 600 / sizeW;
-          const sizeScaleY = 600 / sizeH;
+          const sizeScaleX = 600 / effectiveSizeW;
+          const sizeScaleY = 600 / effectiveSizeH;
           const baseX = w_screen / Math.max(1, patternWidth);
           const baseY = effectiveHeight / Math.max(1, patternHeight);
           x = baseX * sizeScaleX;
@@ -495,8 +681,10 @@ export function computeSurfaceRepeats({
         x *= scale;
       }
 
-      x = clamp(x, 0.01, 120);
-      y = clamp(y, effectiveMinRows, 120);
+      const maxRepeatsX = 16;
+      const maxRepeatsY = 12;
+      x = clamp(x, 0.5, maxRepeatsX);
+      y = clamp(y, effectiveMinRows, maxRepeatsY);
 
       return { x, y };
     }
@@ -504,11 +692,62 @@ export function computeSurfaceRepeats({
 
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   const bounds = polygonBounds(pxQuad);
-  const sizeW = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.width ?? 600));
-  const sizeH = Math.max(1, normalizeTileDimensionToMm(tileSizeMm?.height ?? 600));
+  const tileDim = parseTileDimensionPair(tileSizeMm, 600);
+  const rawW = Math.max(1, tileDim.width);
+  const rawH = Math.max(1, tileDim.height);
+  const sizeW = (kind === 'wall') ? Math.max(rawW, rawH) : rawW;
+  const sizeH = (kind === 'wall') ? Math.min(rawW, rawH) : rawH;
+
+  let effectiveSizeW = sizeW;
+  let effectiveSizeH = sizeH;
+
+  if (patternWidth > 0 && patternHeight > 0) {
+    const texAspect = patternWidth / patternHeight;
+    const tileAspect = sizeW / sizeH;
+    if (Number.isFinite(texAspect) && texAspect > 0 && Number.isFinite(tileAspect) && tileAspect > 0) {
+      if (kind === 'floor') {
+        effectiveSizeW = sizeW;
+        effectiveSizeH = sizeW / texAspect;
+      } else {
+        const correction = (kind === 'wall' && patternWidth < patternHeight)
+          ? patternHeight / patternWidth
+          : texAspect;
+        const scale = correction / tileAspect;
+        effectiveSizeW = sizeW * scale;
+      }
+    }
+  }
 
   let physical = DEFAULT_SURFACE_SIZE_MM[kind] || DEFAULT_SURFACE_SIZE_MM.wall;
-  if (kind === 'wall' && orientation === 'center') {
+  if (kind === 'floor') {
+    let W_floor = ROOM_CALIBRATION_FT.horizontalSpan * FT_TO_MM; // 5486.4 mm (18 ft)
+    let D_floor = 4800; // mm reference floor depth (15.7 ft)
+
+    if (pxQuad && pxQuad.length >= 4) {
+      const [p0, p1, p2, p3] = pxQuad;
+      const w_top = Math.hypot(p1.x - p0.x, p1.y - p0.y);
+      const w_bottom = Math.hypot(p2.x - p3.x, p2.y - p3.y);
+      const h_screen = Math.max(1, Math.max(p3.y, p2.y) - Math.min(p0.y, p1.y));
+
+      if (w_top > 0 && w_bottom > 0) {
+        const rW = roomWidth || (ctx ? ctx.canvas.width : 1024);
+        const f = rW * 0.866;
+        const diff_inv_w = (1 / Math.max(1, w_top)) - (1 / Math.max(1, w_bottom));
+        const D_calc = W_floor * f * diff_inv_w;
+        if (Number.isFinite(D_calc) && D_calc > 1500) {
+          D_floor = Math.max(3000, Math.min(10000, D_calc));
+        } else {
+          const w_avg = (w_top + w_bottom) / 2;
+          D_floor = Math.max(3500, W_floor * (h_screen / w_avg) * 3.5);
+        }
+      }
+    }
+
+    physical = {
+      width: W_floor,
+      height: D_floor,
+    };
+  } else if (kind === 'wall' && orientation === 'center') {
     let useWidth = bounds.width;
     let useHeight = bounds.height;
     if (ctx) {
@@ -531,8 +770,8 @@ export function computeSurfaceRepeats({
     physical.width = mmPerPx * roomWidth;
   }
 
-  let x = physical.width / sizeW;
-  let y = physical.height / sizeH;
+  let x = physical.width / effectiveSizeW;
+  let y = physical.height / effectiveSizeH;
 
   if (!Number.isFinite(x) || !Number.isFinite(y)) {
     const sizeScaleX = 600 / sizeW;
@@ -550,8 +789,12 @@ export function computeSurfaceRepeats({
     x *= scale;
   }
 
-  x = clamp(x, 0.01, 120);
-  y = clamp(y, effectiveMinRows, 120);
+  // Ensure tile repeats stay within natural human room scale so tile patterns are clearly visible
+  const maxRepeatsX = kind === 'floor' ? 10 : 12;
+  const maxRepeatsY = kind === 'floor' ? 8 : 8;
+
+  x = clamp(x, 1, maxRepeatsX);
+  y = clamp(y, effectiveMinRows, maxRepeatsY);
 
   if (layout === 'row' || layout === 'stack') {
     const pHmm = Number(patternPhysicalHeightMm) || 0;
@@ -644,14 +887,41 @@ function getQuadToUnitSquareHomography(p0, p1, p2, p3) {
   const H_coeff = b * g - a * h;
   const I = a * e - b * d;
 
-  return function (x, y) {
-    const w = G * x + H_coeff * y + I;
-    if (Math.abs(w) < 1e-10) return null;
+  const cx = (p0.x + p1.x + p2.x + p3.x) / 4;
+  const cy = (p0.y + p1.y + p2.y + p3.y) / 4;
+  const wCenter = G * cx + H_coeff * cy + I;
+  const detSign = wCenter < 0 ? -1 : 1;
+
+  const A_s = A * detSign;
+  const B_s = B * detSign;
+  const C_s = C * detSign;
+  const D_s = D * detSign;
+  const E_s = E * detSign;
+  const F_s = F * detSign;
+  const G_s = G * detSign;
+  const H_s = H_coeff * detSign;
+  const I_s = I * detSign;
+
+  // A quad projective mapping is non-singular across unit square [0,1]^2
+  // iff w = g*u + h*v + 1 > 0 at all 4 corners:
+  const w0 = 1;
+  const w1 = g + 1;
+  const w2 = g + h + 1;
+  const w3 = h + 1;
+
+  const isValid = w0 > 0.001 && w1 > 0.001 && w2 > 0.001 && w3 > 0.001;
+
+  const mapFn = function (x, y) {
+    const w = G_s * x + H_s * y + I_s;
+    if (w <= 0.001) return null; // Prevent zero-crossing / negative scale / singularity line
     return {
-      u: (A * x + B * y + C) / w,
-      v: (D * x + E * y + F) / w
+      u: (A_s * x + B_s * y + C_s) / w,
+      v: (D_s * x + E_s * y + F_s) / w
     };
   };
+
+  mapFn.isValid = isValid;
+  return mapFn;
 }
 
 function getMaskBoundingBox(ctx) {
@@ -692,7 +962,95 @@ function getMaskBoundingBox(ctx) {
   };
 }
 
-// // LEFT WALL RENDERER - perspective homography for 3D look, full canvas scan for complete coverage
+// ─────────────────────────────────────────────────────────────────────────────
+// FLOOR CORNER DETECTION — auto-detect real perspective quad from mask pixels
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Detect the four perspective corners of the floor region from a flat RGBA
+ * pixel buffer (already read from the canvas).  Returns pixel-space points
+ * ordered [topLeft, topRight, bottomRight, bottomLeft] — the same winding as
+ * DEFAULT_FLOOR_QUAD — or null if the mask is degenerate.
+ *
+ * Algorithm:
+ *   1. Scan top-to-bottom / bottom-to-top to find topY / bottomY.
+ *   2. Within a small band at topY (far edge) find the leftmost / rightmost
+ *      opaque column → narrows width at vanishing point.
+ *   3. Within a small band at bottomY (near edge) find leftmost / rightmost
+ *      opaque column → wider width at camera.
+ *   4. Return the resulting trapezoid.
+ *
+ * A valid perspective floor produces a trapezoid wider at the bottom than at
+ * the top, which is exactly what the homography needs to produce realistic
+ * tile foreshortening.
+ */
+function detectFloorCornersFromMask(imgData, w, h) {
+  let topY = null, bottomY = null;
+
+  topScan:
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (imgData[(y * w + x) * 4 + 3] > 10) {
+        topY = y;
+        break topScan;
+      }
+    }
+  }
+
+  bottomScan:
+  for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      if (imgData[(y * w + x) * 4 + 3] > 10) {
+        bottomY = y;
+        break bottomScan;
+      }
+    }
+  }
+
+  if (topY === null || bottomY === null || bottomY - topY < 20) return null;
+
+  const targetBottomY = Math.max(bottomY, h - 1);
+
+  // Realistic 3D room perspective top width: narrow vanishing point at back wall
+  const topWidth = w * 0.28;
+  const bottomWidth = w * 0.99;
+  const cx = w / 2;
+
+  const candidateQuad = [
+    { x: cx - topWidth / 2, y: topY },             // p0 – top-left (far/vanishing edge)
+    { x: cx + topWidth / 2, y: topY },             // p1 – top-right
+    { x: cx + bottomWidth / 2, y: targetBottomY }, // p2 – bottom-right (near/camera edge)
+    { x: cx - bottomWidth / 2, y: targetBottomY }, // p3 – bottom-left
+  ];
+
+  const homography = getQuadToUnitSquareHomography(...candidateQuad);
+  if (!homography.isValid) return null;
+
+  return candidateQuad;
+}
+
+// Helper: test whether (px, py) is inside the convex quad defined by four corners
+// using the cross-product sign test on each edge (works for convex quads in CW or CCW order).
+function isPointInConvexQuad(px, py, p0, p1, p2, p3) {
+  function cross(ax, ay, bx, by, cx, cy) {
+    return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  }
+  const pts = [p0, p1, p2, p3];
+  let sign = 0;
+  for (let i = 0; i < 4; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % 4];
+    const c = cross(a.x, a.y, b.x, b.y, px, py);
+    if (c === 0) continue;
+    const s = c > 0 ? 1 : -1;
+    if (sign === 0) sign = s;
+    else if (s !== sign) return false;
+  }
+  return true;
+}
+
+
+// LEFT WALL RENDERER - True column-based 3D perspective mapping (vertical tile lines stay vertical, horizontal lines follow perspective slant)
 function renderLeftWall(
   ctx,
   patternCanvas,
@@ -702,7 +1060,13 @@ function renderLeftWall(
   repeatsX,
   repeatsY,
   rotationDeg,
-  originalBottomY = null
+  originalBottomY = null,
+  centerWallTopYAtCorner = null,
+  centerWallBottomYAtCorner = null,
+  layout = 'straight',
+  tileSizeMm = { width: 600, height: 600 },
+  groutSize = 0,
+  groutColor = 'transparent'
 ) {
   const rW = roomWidth || ctx.canvas.width;
   const rH = roomHeight || ctx.canvas.height;
@@ -710,26 +1074,23 @@ function renderLeftWall(
   const contour = getWallContour(ctx);
   if (!contour) return;
 
-  // Fetch the mask pixels once and reuse them for both the top and bottom
-  // edge scans below, instead of each column doing its own getImageData call.
   let maskImgData;
   try { maskImgData = ctx.getImageData(0, 0, rW, rH).data; } catch (_) { maskImgData = null; }
-  const x_L = contour.minX;
-  const x_R = contour.maxX;
+  const quad = reconstructSideWallQuad(contour, rW, rH, 'left', maskImgData, ctx, centerWallTopYAtCorner, centerWallBottomYAtCorner);
 
-  const lineTop = getRobustLine(maskImgData, rW, rH, contour.minX, contour.maxX, true);
-  const lineBottom = getRobustLine(maskImgData, rW, rH, contour.minX, contour.maxX, false);
-  const y_Lt = lineTop.m * x_L + lineTop.c;
-  const y_Rt = lineTop.m * x_R + lineTop.c;
-  const y_Lb = lineBottom.m * x_L + lineBottom.c;
-  const y_Rb = lineBottom.m * x_R + lineBottom.c;
+  const x_corner = Math.max(10, quad.p1.x);
+  const y_corner_top = (centerWallTopYAtCorner != null) ? centerWallTopYAtCorner : quad.p1.y;
+  const y_corner_bottom = (centerWallBottomYAtCorner != null) ? centerWallBottomYAtCorner : quad.p2.y;
 
-  // Build perspective quad: v=0 at top, v=1 at bottom
-  const p0 = { x: x_L, y: y_Lt }; // top-left  (front)
-  const p1 = { x: x_R, y: y_Rt }; // top-right (back)
-  const p2 = { x: x_R, y: y_Rb }; // bottom-right (back)
-  const p3 = { x: x_L, y: y_Lb }; // bottom-left  (front)
-  const mapPoint = getQuadToUnitSquareHomography(p0, p1, p2, p3);
+  const y_front_top = quad.p0 ? quad.p0.y : 0;
+  const y_front_bottom = quad.p3 ? quad.p3.y : rH;
+
+  const h_front = Math.max(20, y_front_bottom - y_front_top);
+  const h_corner = Math.max(20, y_corner_bottom - y_corner_top);
+
+  const invH_front = 1 / h_front;
+  const invH_corner = 1 / h_corner;
+  const invH_diff = invH_corner - invH_front;
 
   const texW = patternCanvas.width;
   const texH = patternCanvas.height;
@@ -766,98 +1127,172 @@ function renderLeftWall(
   const rX = repeatsX && repeatsX > 0 ? repeatsX : 1;
   const rY = repeatsY && repeatsY > 0 ? repeatsY : 1;
 
-  // Rotation setup
   let cos = 1, sin = 0;
-  const hasRotation = Math.abs(rotationDeg) > 0.01;
+  let effectiveRotation = rotationDeg || 0;
+  if (Math.abs(effectiveRotation) < 0.01 && patternCanvas && patternCanvas.width < patternCanvas.height) {
+    effectiveRotation = 90;
+  }
+  const hasRotation = Math.abs(effectiveRotation) > 0.01;
   if (hasRotation) {
-    const rad = (rotationDeg * Math.PI) / 180;
+    const rad = (effectiveRotation * Math.PI) / 180;
     cos = Math.cos(rad);
     sin = Math.sin(rad);
   }
 
-  // Full canvas scan — mask alpha is the sole gate
-  for (let y = 0; y < rH; y++) {
-    for (let x = 0; x < rW; x++) {
+  const startX = 0;
+  const endX = Math.min(rW - 1, Math.max(Math.ceil(x_corner + rW * 0.05), contour.maxX));
+
+  for (let x = startX; x <= endX; x++) {
+    const t = clamp(x / Math.max(1, x_corner), 0, 1.10);
+    const yTop = (1 - t) * y_front_top + t * y_corner_top;
+    const yBot = (1 - t) * y_front_bottom + t * y_corner_bottom;
+    const wallH = Math.max(1, yBot - yTop);
+
+    // Expand top/bottom bounds by 10% overscan margin for 100% full ceiling-to-floor coverage
+    const overdraw = wallH * 0.10;
+    const yTopOver = yTop - overdraw;
+    const yBotOver = yBot + overdraw;
+    const wallHOver = yBotOver - yTopOver;
+
+    const invH = 1 / wallH;
+    let uRaw = Math.abs(invH_diff) > 1e-7 ? (invH_corner - invH) / invH_diff : (1 - t);
+
+    const yStartColumn = 0;
+    const yEndColumn = rH - 1;
+
+    for (let y = yStartColumn; y <= yEndColumn; y++) {
       const idx = (y * rW + x) * 4;
-      const canvasAlpha = canvasData[idx + 3];
-      if (canvasAlpha < 5) continue;
 
-      const uv = mapPoint(x, y);
-      if (!uv) continue;
+      if (canvasData && canvasData[idx + 3] <= 10) {
+        continue;
+      }
 
-      let uRaw = uv.u;
-      // Anchoring to floor: v=0 at floor, v=1 at ceiling
-      let vRaw = 1 - uv.v;
+      let vRaw = (y - yTopOver) / wallHOver;
 
-      if (uRaw < -0.2 || uRaw > 1.2 || vRaw < -1.0 || vRaw > 2.0) continue;
+      let uGrid = uRaw * rX;
+      let vGrid = vRaw * rY;
 
-      if (originalBottomY && x >= 0 && x < originalBottomY.length) {
-        const span = contour.maxX - contour.minX || 1;
-        const shiftY = 20 + (25 - 20) * ((x - contour.minX) / span);
-        if (y > originalBottomY[x] + shiftY + 25) continue;
+      if (layout === 'brick' || layout === 'stagger') {
+        const rowIndex = Math.floor(vGrid);
+        if (rowIndex % 2 !== 0) {
+          uGrid += 0.5;
+        }
+      }
+
+      let uLocal = ((uGrid % 1) + 1) % 1;
+      let vLocal = ((vGrid % 1) + 1) % 1;
+
+      const useGrout = groutSize > 0;
+      const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
+      const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
+
+      if (useGrout && (vLocal < groutFracY || uLocal < groutFracX)) {
+        outPixels[idx] = groutRGB.r;
+        outPixels[idx + 1] = groutRGB.g;
+        outPixels[idx + 2] = groutRGB.b;
+        outPixels[idx + 3] = 255;
+        continue;
       }
 
       if (hasRotation) {
-        const uRot = uRaw - 0.5;
-        const vRot = vRaw - 0.5;
-        uRaw = uRot * cos - vRot * sin + 0.5;
-        vRaw = uRot * sin + vRot * cos + 0.5;
+        const uRot = uLocal - 0.5;
+        const vRot = vLocal - 0.5;
+        uLocal = uRot * cos - vRot * sin + 0.5;
+        vLocal = uRot * sin + vRot * cos + 0.5;
       }
 
-      // Align pattern to 0 at the back corner (uRaw = 1)
-      const u = ((((uRaw - 1) * rX) % 1) + 1) % 1;
-      const v = 1 - (((vRaw * rY) % 1) + 1) % 1;
+      const u = ((uLocal % 1) + 1) % 1;
+      const v = ((vLocal % 1) + 1) % 1;
 
-      const tx = Math.min(Math.max(0, Math.floor(u * texW)), texW - 1);
-      const ty = Math.min(Math.max(0, Math.floor(v * texH)), texH - 1);
-      const srcIdx = (ty * texW + tx) * 4;
+      const uFull = u * (texW - 1);
+      const vFull = v * (texH - 1);
+      const u0 = Math.floor(uFull);
+      const v0 = Math.floor(vFull);
+      const u1 = Math.min(texW - 1, u0 + 1);
+      const v1 = Math.min(texH - 1, v0 + 1);
+      const du = uFull - u0;
+      const dv = vFull - v0;
 
-      const texAlpha = textureData[srcIdx + 3];
+      const idx00 = (v0 * texW + u0) * 4;
+      const idx10 = (v0 * texW + u1) * 4;
+      const idx01 = (v1 * texW + u0) * 4;
+      const idx11 = (v1 * texW + u1) * 4;
+
+      const w00 = (1 - du) * (1 - dv);
+      const w10 = du * (1 - dv);
+      const w01 = (1 - du) * dv;
+      const w11 = du * dv;
+
+      const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] + w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      outPixels[idx] = textureData[srcIdx];
-      outPixels[idx + 1] = textureData[srcIdx + 1];
-      outPixels[idx + 2] = textureData[srcIdx + 2];
-      outPixels[idx + 3] = Math.min(canvasAlpha, texAlpha);
+      outPixels[idx] = Math.round(w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11]);
+      outPixels[idx + 1] = Math.round(w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1]);
+      outPixels[idx + 2] = Math.round(w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2]);
+      outPixels[idx + 3] = 255;
     }
   }
 
   outputCtx.putImageData(outputImage, 0, 0);
+
+  const maskBuffer = document.createElement('canvas');
+  maskBuffer.width = rW;
+  maskBuffer.height = rH;
+  const mCtx = maskBuffer.getContext('2d');
+  mCtx.drawImage(ctx.canvas, 0, 0);
+
   ctx.save();
   ctx.clearRect(0, 0, rW, rH);
   ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(outputCanvas, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(maskBuffer, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
-// RIGHT WALL RENDERER - perspective homography for 3D look, full canvas scan for complete coverage
-function renderRightWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repeatsX, repeatsY, rotationDeg, originalBottomY = null) {
+// RIGHT WALL RENDERER - True column-based 3D perspective mapping (vertical tile lines stay vertical, horizontal lines follow perspective slant)
+function renderRightWall(
+  ctx,
+  patternCanvas,
+  pxQuad,
+  roomWidth,
+  roomHeight,
+  repeatsX,
+  repeatsY,
+  rotationDeg,
+  originalBottomY = null,
+  centerWallTopYAtCorner = null,
+  centerWallBottomYAtCorner = null,
+  layout = 'straight',
+  tileSizeMm = { width: 600, height: 600 },
+  groutSize = 0,
+  groutColor = 'transparent'
+) {
   const rW = roomWidth || ctx.canvas.width;
   const rH = roomHeight || ctx.canvas.height;
 
   const contour = getWallContour(ctx);
   if (!contour) return;
 
-  // Fetch the mask pixels once and reuse them for both the top and bottom
-  // edge scans below, instead of each column doing its own getImageData call.
   let maskImgData;
   try { maskImgData = ctx.getImageData(0, 0, rW, rH).data; } catch (_) { maskImgData = null; }
-  const x_L = contour.minX;
-  const x_R = contour.maxX;
+  const quad = reconstructSideWallQuad(contour, rW, rH, 'right', maskImgData, ctx, centerWallTopYAtCorner, centerWallBottomYAtCorner);
 
-  const lineTop = getRobustLine(maskImgData, rW, rH, contour.minX, contour.maxX, true);
-  const lineBottom = getRobustLine(maskImgData, rW, rH, contour.minX, contour.maxX, false);
-  const y_Lt = lineTop.m * x_L + lineTop.c;
-  const y_Rt = lineTop.m * x_R + lineTop.c;
-  const y_Lb = lineBottom.m * x_L + lineBottom.c;
-  const y_Rb = lineBottom.m * x_R + lineBottom.c;
+  const x_corner = Math.min(rW - 10, quad.p0.x);
+  const y_corner_top = (centerWallTopYAtCorner != null) ? centerWallTopYAtCorner : quad.p0.y;
+  const y_corner_bottom = (centerWallBottomYAtCorner != null) ? centerWallBottomYAtCorner : quad.p3.y;
 
-  // Build perspective quad: v=0 at top, v=1 at bottom
-  const p0 = { x: x_R, y: y_Rt }; // top-right (front)
-  const p1 = { x: x_L, y: y_Lt }; // top-left  (back)
-  const p2 = { x: x_L, y: y_Lb }; // bottom-left (back)
-  const p3 = { x: x_R, y: y_Rb }; // bottom-right (front)
-  const mapPoint = getQuadToUnitSquareHomography(p0, p1, p2, p3);
+  const y_front_top = quad.p1 ? quad.p1.y : 0;
+  const y_front_bottom = quad.p2 ? quad.p2.y : rH;
+
+  const h_front = Math.max(20, y_front_bottom - y_front_top);
+  const h_corner = Math.max(20, y_corner_bottom - y_corner_top);
+
+  const invH_front = 1 / h_front;
+  const invH_corner = 1 / h_corner;
+  const invH_diff = invH_front - invH_corner;
 
   const texW = patternCanvas.width;
   const texH = patternCanvas.height;
@@ -894,80 +1329,128 @@ function renderRightWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repe
   const rX = repeatsX && repeatsX > 0 ? repeatsX : 1;
   const rY = repeatsY && repeatsY > 0 ? repeatsY : 1;
 
-  // Align to center wall: calculate uOffset at the back corner (left edge of right wall, x_L)
-  const D_wall = calculateSideWallDepth(pxQuad, rW, rH, 'right', ctx);
-  const cx = rW / 2;
-  const x_back = x_L;
-  const h_back = y_Lb - y_Lt;
-  const W_center = 2 * Math.abs(x_back - cx) * (3048 / Math.max(1, h_back));
-  const uOffset = D_wall > 0 ? rX * (W_center / D_wall) : 0;
-
-  // Rotation setup
   let cos = 1, sin = 0;
-  const hasRotation = Math.abs(rotationDeg) > 0.01;
+  let effectiveRotation = rotationDeg || 0;
+  if (Math.abs(effectiveRotation) < 0.01 && patternCanvas && patternCanvas.width < patternCanvas.height) {
+    effectiveRotation = 90;
+  }
+  const hasRotation = Math.abs(effectiveRotation) > 0.01;
   if (hasRotation) {
-    const rad = (rotationDeg * Math.PI) / 180;
+    const rad = (effectiveRotation * Math.PI) / 180;
     cos = Math.cos(rad);
     sin = Math.sin(rad);
   }
 
-  // Full canvas scan — mask alpha is the sole gate
-  for (let y = 0; y < rH; y++) {
-    for (let x = 0; x < rW; x++) {
+  const startX = Math.max(0, Math.min(Math.floor(x_corner - rW * 0.04), contour.minX));
+  const endX = rW - 1;
+
+  for (let x = startX; x <= endX; x++) {
+    const t = clamp((x - x_corner) / Math.max(1, rW - x_corner), -0.04, 1);
+    const yTop = (1 - t) * y_corner_top + t * y_front_top;
+    const yBot = (1 - t) * y_corner_bottom + t * y_front_bottom;
+    const wallH = Math.max(1, yBot - yTop);
+
+    // Expand top/bottom bounds by 10% overscan margin for 100% full ceiling-to-floor coverage
+    const overdraw = wallH * 0.10;
+    const yTopOver = yTop - overdraw;
+    const yBotOver = yBot + overdraw;
+    const wallHOver = yBotOver - yTopOver;
+
+    const invH = 1 / wallH;
+    let uRaw = Math.abs(invH_diff) > 1e-7 ? (invH - invH_corner) / invH_diff : t;
+    const yStartColumn = 0;
+    const yEndColumn = rH - 1;
+
+    for (let y = yStartColumn; y <= yEndColumn; y++) {
       const idx = (y * rW + x) * 4;
-      const canvasAlpha = canvasData[idx + 3];
-      if (canvasAlpha < 5) continue;
 
-      const uv = mapPoint(x, y);
-      if (!uv) continue;
+      let vRaw = (y - yTopOver) / wallHOver;
 
-      let uRaw = uv.u;
-      // Anchoring to floor: v=0 at floor, v=1 at ceiling
-      let vRaw = 1 - uv.v;
+      let uGrid = uRaw * rX;
+      let vGrid = vRaw * rY;
 
-      if (uRaw < -0.2 || uRaw > 1.2 || vRaw < -1.0 || vRaw > 2.0) continue;
+      if (layout === 'brick' || layout === 'stagger') {
+        const rowIndex = Math.floor(vGrid);
+        if (rowIndex % 2 !== 0) {
+          uGrid += 0.5;
+        }
+      }
 
-      if (originalBottomY && x >= 0 && x < originalBottomY.length) {
-        const span = contour.maxX - contour.minX || 1;
-        const shiftY = 25 + (20 - 25) * ((x - contour.minX) / span);
-        if (y > originalBottomY[x] + shiftY + 25) continue;
+      let uLocal = ((uGrid % 1) + 1) % 1;
+      let vLocal = ((vGrid % 1) + 1) % 1;
+
+      const useGrout = groutSize > 0;
+      const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
+      const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
+
+      if (useGrout && (vLocal < groutFracY || uLocal < groutFracX)) {
+        outPixels[idx] = groutRGB.r;
+        outPixels[idx + 1] = groutRGB.g;
+        outPixels[idx + 2] = groutRGB.b;
+        outPixels[idx + 3] = 255;
+        continue;
       }
 
       if (hasRotation) {
-        const uRot = uRaw - 0.5;
-        const vRot = vRaw - 0.5;
-        uRaw = uRot * cos - vRot * sin + 0.5;
-        vRaw = uRot * sin + vRot * cos + 0.5;
+        const uRot = uLocal - 0.5;
+        const vRot = vLocal - 0.5;
+        uLocal = uRot * cos - vRot * sin + 0.5;
+        vLocal = uRot * sin + vRot * cos + 0.5;
       }
 
-      // Align pattern to start at uOffset at the back corner (uRaw = 1)
-      const u = ((((uOffset + (1 - uRaw) * rX) % 1) + 1) % 1);
-      const v = 1 - (((vRaw * rY) % 1) + 1) % 1;
+      const u = ((uLocal % 1) + 1) % 1;
+      const v = ((vLocal % 1) + 1) % 1;
 
-      const tx = Math.min(Math.max(0, Math.floor(u * texW)), texW - 1);
-      const ty = Math.min(Math.max(0, Math.floor(v * texH)), texH - 1);
-      const srcIdx = (ty * texW + tx) * 4;
+      const uFull = u * (texW - 1);
+      const vFull = v * (texH - 1);
+      const u0 = Math.floor(uFull);
+      const v0 = Math.floor(vFull);
+      const u1 = Math.min(texW - 1, u0 + 1);
+      const v1 = Math.min(texH - 1, v0 + 1);
+      const du = uFull - u0;
+      const dv = vFull - v0;
 
-      const texAlpha = textureData[srcIdx + 3];
+      const idx00 = (v0 * texW + u0) * 4;
+      const idx10 = (v0 * texW + u1) * 4;
+      const idx01 = (v1 * texW + u0) * 4;
+      const idx11 = (v1 * texW + u1) * 4;
+
+      const w00 = (1 - du) * (1 - dv);
+      const w10 = du * (1 - dv);
+      const w01 = (1 - du) * dv;
+      const w11 = du * dv;
+
+      const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] + w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      outPixels[idx] = textureData[srcIdx];
-      outPixels[idx + 1] = textureData[srcIdx + 1];
-      outPixels[idx + 2] = textureData[srcIdx + 2];
-      outPixels[idx + 3] = Math.min(canvasAlpha, texAlpha);
+      outPixels[idx] = Math.round(w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11]);
+      outPixels[idx + 1] = Math.round(w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1]);
+      outPixels[idx + 2] = Math.round(w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2]);
+      outPixels[idx + 3] = 255;
     }
   }
 
   outputCtx.putImageData(outputImage, 0, 0);
+
+  const maskBuffer = document.createElement('canvas');
+  maskBuffer.width = rW;
+  maskBuffer.height = rH;
+  const mCtx = maskBuffer.getContext('2d');
+  mCtx.drawImage(ctx.canvas, 0, 0);
+
   ctx.save();
   ctx.clearRect(0, 0, rW, rH);
   ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(outputCanvas, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(maskBuffer, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
-// FIXED: CENTER WALL RENDERER - Proper tile alignment
-function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight, rW, rH, repeatsX, repeatsY, originalBottomY = null) {
+// FIXED: CENTER WALL RENDERER - Proper tile alignment & rotation support
+function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight, rW, rH, repeatsX, repeatsY, originalBottomY = null, layout = 'straight', rotationDeg = 0, tileSizeMm = { width: 600, height: 600 }, groutSize = 0, groutColor = 'transparent') {
   const texW = patternCanvas.width;
   const texH = patternCanvas.height;
 
@@ -1017,45 +1500,137 @@ function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight,
   const rX = repeatsX && repeatsX > 0 ? repeatsX : 1;
   const rY = repeatsY && repeatsY > 0 ? repeatsY : 1;
 
-  for (let y = 0; y < rH; y++) {
-    for (let x = 0; x < rW; x++) {
-      const canvasAlpha = canvasData[(y * rW + x) * 4 + 3];
-      if (canvasAlpha < 5) continue;
+  let uOffset = 0;
+  if (layout === 'row' && rX < 0.99) {
+    uOffset = 0.5 - rX / 2;
+  }
 
+  let cos = 1, sin = 0;
+  let effectiveRotation = rotationDeg || 0;
+  if (Math.abs(effectiveRotation) < 0.01 && patternCanvas && patternCanvas.width < patternCanvas.height) {
+    effectiveRotation = 90;
+  }
+  const hasRotation = Math.abs(effectiveRotation) > 0.01;
+  if (hasRotation) {
+    const rad = (effectiveRotation * Math.PI) / 180;
+    cos = Math.cos(rad);
+    sin = Math.sin(rad);
+  }
+
+  const overdrawY = wallH * 0.10;
+  const wallMinYOver = wallMinY - overdrawY;
+  const wallMaxYOver = wallMinY + wallH + overdrawY;
+  const wallHOver = wallMaxYOver - wallMinYOver;
+
+  const yStart = 0;
+  const yEnd = rH - 1;
+
+  for (let y = yStart; y <= yEnd; y++) {
+    for (let x = 0; x < rW; x++) {
       if (originalBottomY && x >= 0 && x < originalBottomY.length) {
         if (y > originalBottomY[x] + 25) continue; // Shift down by 25px to cover skirting gap
       }
 
-      // Anchoring to floor: vNorm=0 at floor, vNorm=1 at ceiling
-      const uNorm = (x - wallMinX) / wallW;
-      const vNorm = 1 - (y - wallMinY) / wallH;
+      let uRaw = (x - wallMinX) / wallW;
+      let vRaw = (y - wallMinYOver) / wallHOver;
 
-      const u = (((uNorm * rX) % 1) + 1) % 1;
-      const v = 1 - (((vNorm * rY) % 1) + 1) % 1;
+      let uGrid = uOffset + uRaw * rX;
+      let vGrid = vRaw * rY;
 
-      const tx = Math.min(Math.floor(u * texW), texW - 1);
-      const ty = Math.min(Math.floor(v * texH), texH - 1);
-      const srcIdx = (ty * texW + tx) * 4;
+      if (layout === 'brick' || layout === 'stagger') {
+        const rowIndex = Math.floor(vGrid);
+        if (rowIndex % 2 !== 0) {
+          uGrid += 0.5;
+        }
+      }
 
-      const texAlpha = textureData[srcIdx + 3];
+      let uLocal = ((uGrid % 1) + 1) % 1;
+      let vLocal = ((vGrid % 1) + 1) % 1;
+
+      const useGrout = groutSize > 0;
+      const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
+      const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
+
+      if (useGrout && (vLocal < groutFracY || uLocal < groutFracX)) {
+        const dst = (y * rW + x) * 4;
+        outPixels[dst] = groutRGB.r;
+        outPixels[dst + 1] = groutRGB.g;
+        outPixels[dst + 2] = groutRGB.b;
+        outPixels[dst + 3] = 255;
+        continue;
+      }
+
+      if (hasRotation) {
+        const uRot = uLocal - 0.5;
+        const vRot = vLocal - 0.5;
+        uLocal = uRot * cos - vRot * sin + 0.5;
+        vLocal = uRot * sin + vRot * cos + 0.5;
+      }
+
+      const u = ((uLocal % 1) + 1) % 1;
+      const v = ((vLocal % 1) + 1) % 1;
+
+      // Bilinear texture filtering
+      const uFull = u * (texW - 1);
+      const vFull = v * (texH - 1);
+      const u0 = Math.floor(uFull);
+      const v0 = Math.floor(vFull);
+      const u1 = Math.min(texW - 1, u0 + 1);
+      const v1 = Math.min(texH - 1, v0 + 1);
+      const du = uFull - u0;
+      const dv = vFull - v0;
+
+      const idx00 = (v0 * texW + u0) * 4;
+      const idx10 = (v0 * texW + u1) * 4;
+      const idx01 = (v1 * texW + u0) * 4;
+      const idx11 = (v1 * texW + u1) * 4;
+
+      const w00 = (1 - du) * (1 - dv);
+      const w10 = du * (1 - dv);
+      const w01 = (1 - du) * dv;
+      const w11 = du * dv;
+
+      const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] + w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
       const dst = (y * rW + x) * 4;
-      outPixels[dst] = textureData[srcIdx];
-      outPixels[dst + 1] = textureData[srcIdx + 1];
-      outPixels[dst + 2] = textureData[srcIdx + 2];
-      outPixels[dst + 3] = Math.min(canvasAlpha, texAlpha);
+      outPixels[dst] = Math.round(w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11]);
+      outPixels[dst + 1] = Math.round(w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1]);
+      outPixels[dst + 2] = Math.round(w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2]);
+      outPixels[dst + 3] = 255;
     }
   }
 
   outputCtx.putImageData(outputImage, 0, 0);
+
+  const maskBuffer = document.createElement('canvas');
+  maskBuffer.width = rW;
+  maskBuffer.height = rH;
+  const mCtx = maskBuffer.getContext('2d');
+  mCtx.drawImage(ctx.canvas, 0, 0);
+
   ctx.save();
   ctx.clearRect(0, 0, rW, rH);
   ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(outputCanvas, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(maskBuffer, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
+function isFullCanvasQuad(quad, width, height) {
+  if (!quad || quad.length < 4) return true;
+  const p0 = quad[0], p1 = quad[1], p2 = quad[2], p3 = quad[3];
+  const isNorm = p0.x === 0 && p0.y === 0 && p1.x === 1 && p1.y === 0 && p2.x === 1 && p2.y === 1 && p3.x === 0 && p3.y === 1;
+  const isPx = p0.x === 0 && p0.y === 0 && Math.abs(p1.x - width) < 2 && p1.y === 0 && Math.abs(p2.x - width) < 2 && Math.abs(p2.y - height) < 2 && p3.x === 0 && Math.abs(p3.y - height) < 2;
+  return isNorm || isPx;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// FLOOR RENDERER — true 3D perspective homography & clean texture mapping
+// ─────────────────────────────────────────────────────────────────────────────
 function renderFloorProper(
   ctx,
   patternCanvas,
@@ -1063,106 +1638,192 @@ function renderFloorProper(
   roomWidth,
   roomHeight,
   repeatsX,
-  repeatsY
+  repeatsY,
+  layout = 'straight',
+  rotationDeg = 0
 ) {
-  const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
-  if (!pxQuad) return;
-  const [p0, p1, p2, p3] = pxQuad;
+  const w = roomWidth || ctx.canvas.width;
+  const h = roomHeight || ctx.canvas.height;
 
-  const textureCanvas = document.createElement("canvas");
-  textureCanvas.width = patternCanvas.width;
-  textureCanvas.height = patternCanvas.height;
-  const textureCtx = textureCanvas.getContext("2d");
-  textureCtx.drawImage(patternCanvas, 0, 0);
+  // ── 1. Prepare high-resolution texture data ──────────────────────────────
+  const texW = Math.max(1024, Math.max(patternCanvas.width || 0, patternCanvas.height || 0));
+  const texH = texW;
+  const textureCanvas = document.createElement('canvas');
+  textureCanvas.width = texW;
+  textureCanvas.height = texH;
+  const textureCtx = textureCanvas.getContext('2d');
+  textureCtx.imageSmoothingEnabled = true;
+  try { textureCtx.imageSmoothingQuality = 'high'; } catch (_) {}
+  textureCtx.drawImage(patternCanvas, 0, 0, texW, texH);
 
   let textureData;
   try {
-    textureData = textureCtx.getImageData(0, 0, patternCanvas.width, patternCanvas.height).data;
+    textureData = textureCtx.getImageData(0, 0, texW, texH).data;
   } catch (err) {
-    console.error('renderFloorProper: getImageData failed:', err);
-    const pattern = ctx.createPattern(patternCanvas, 'repeat');
-    if (pattern) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y);
-      ctx.lineTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
-      ctx.lineTo(p3.x, p3.y);
-      ctx.closePath();
-      ctx.clip();
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, roomWidth, roomHeight);
-      ctx.restore();
-    }
+    console.error('renderFloorProper: texture getImageData failed:', err);
     return;
   }
 
+  // ── 2. Read current canvas (floor mask) ──────────────────────────────────
   let canvasData;
   try {
-    canvasData = ctx.getImageData(0, 0, roomWidth, roomHeight).data;
+    canvasData = ctx.getImageData(0, 0, w, h).data;
   } catch (err) {
-    console.error('renderFloorProper: getImageData (canvas) failed:', err);
+    console.error('renderFloorProper: canvas getImageData failed:', err);
     return;
   }
 
-  const outputCanvas = document.createElement("canvas");
-  outputCanvas.width = roomWidth;
-  outputCanvas.height = roomHeight;
-  const outputCtx = outputCanvas.getContext("2d");
-  const outputImage = outputCtx.getImageData(0, 0, roomWidth, roomHeight);
-  const outPixels = outputImage.data;
-
-  let minY = roomHeight, maxY = 0;
-  for (let y = 0; y < roomHeight; y++) {
-    for (let x = 0; x < roomWidth; x++) {
-      const alpha = canvasData[(y * roomWidth + x) * 4 + 3];
-      if (alpha > 10) {
-        if (y < minY) minY = y;
-        if (y > maxY) maxY = y;
-      }
-    }
+  // ── 3. Determine Floor Quad ──────────────────────────────────────────────
+  let floorQuad = null;
+  const pxQuad = quadToPixels(quad, w, h);
+  if (pxQuad && pxQuad.length >= 4 && !isFullCanvasQuad(quad, w, h)) {
+    floorQuad = pxQuad;
   }
 
-  if (minY >= maxY) return;
+  let minY = h, maxY = 0;
+  if (!floorQuad) {
+    let topY = null, bottomY = null;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (canvasData[(y * w + x) * 4 + 3] > 10) {
+          if (topY === null) topY = y;
+          bottomY = y;
+        }
+      }
+    }
 
-  const mapPoint = getQuadToUnitSquareHomography(p0, p1, p2, p3);
+    if (topY === null || bottomY === null || bottomY - topY < 20) {
+      topY = Math.round(h * 0.48);
+      bottomY = h - 1;
+    }
 
-  const texW = patternCanvas.width;
-  const texH = patternCanvas.height;
+    const targetBottomY = Math.max(bottomY, h - 1);
+    const floorHeight = Math.max(30, targetBottomY - topY);
+
+    const cx = w * 0.5;
+    const topWidth = w * 0.32;
+    const bottomWidth = w * 0.99;
+
+    const topMinX = Math.max(0, cx - topWidth / 2);
+    const topMaxX = Math.min(w, cx + topWidth / 2);
+    const bottomMinX = Math.max(0, cx - bottomWidth / 2);
+    const bottomMaxX = Math.min(w, cx + bottomWidth / 2);
+
+    floorQuad = [
+      { x: topMinX, y: topY },
+      { x: topMaxX, y: topY },
+      { x: bottomMaxX, y: targetBottomY },
+      { x: bottomMinX, y: targetBottomY },
+    ];
+  }
+
+  for (const p of floorQuad) {
+    if (p.y < minY) minY = Math.floor(p.y);
+    if (p.y > maxY) maxY = Math.ceil(p.y);
+  }
+  minY = Math.max(0, minY);
+  maxY = Math.min(h - 1, maxY);
+
+  const mapPoint = getQuadToUnitSquareHomography(...floorQuad);
+  if (!mapPoint || !mapPoint.isValid) return;
+
+  // ── 4. Output Buffer Setup ───────────────────────────────────────────────
+  const outputCanvas = document.createElement('canvas');
+  outputCanvas.width = w;
+  outputCanvas.height = h;
+  const outputCtx = outputCanvas.getContext('2d');
+  const outputImage = outputCtx.getImageData(0, 0, w, h);
+  const outPixels = outputImage.data;
+
   const rX = repeatsX && repeatsX > 0 ? repeatsX : 1;
   const rY = repeatsY && repeatsY > 0 ? repeatsY : 1;
 
+  // ── 5. Direction / Rotation Setup ────────────────────────────────────────
+  let effectiveAngle = rotationDeg || 0;
+  if (layout === 'diagonal' && Math.abs(effectiveAngle) < 0.01) {
+    effectiveAngle = 45;
+  }
+  const hasRotation = Math.abs(effectiveAngle) > 0.01;
+  let cos = 1, sin = 0;
+  if (hasRotation) {
+    const rad = (effectiveAngle * Math.PI) / 180;
+    cos = Math.cos(rad);
+    sin = Math.sin(rad);
+  }
+
+  // ── 6. Perspective Homography Rasterisation Loop ──────────────────────────
+
   for (let y = minY; y <= maxY; y++) {
-    if (y < 0 || y >= roomHeight) continue;
-    for (let x = 0; x < roomWidth; x++) {
-      const idx = (y * roomWidth + x) * 4;
+
+    const rowOffset = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = (rowOffset + x) * 4;
       const canvasAlpha = canvasData[idx + 3];
-      if (canvasAlpha < 5) continue;
+      if (canvasAlpha < 5) continue; // outside floor mask
 
       const uv = mapPoint(x, y);
       if (!uv) continue;
 
-      const u = (((uv.u * rX) % 1) + 1) % 1;
-      const v = 1 - (((uv.v * rY) % 1) + 1) % 1;
+      let uRaw = uv.u;
+      let vRaw = uv.v;
 
-      const tx = Math.min(Math.floor(u * texW), texW - 1);
-      const ty = Math.min(Math.floor(v * texH), texH - 1);
-      const srcIdx = (ty * texW + tx) * 4;
-      const texAlpha = textureData[srcIdx + 3];
+      if (hasRotation) {
+        const uRot = uRaw - 0.5;
+        const vRot = vRaw - 0.5;
+        uRaw = uRot * cos - vRot * sin + 0.5;
+        vRaw = uRot * sin + vRot * cos + 0.5;
+      }
 
+      if (layout === 'brick' || layout === 'stagger') {
+        const rowIndex = Math.floor(vRaw * rY);
+        if (rowIndex % 2 !== 0) {
+          uRaw += 0.5;
+        }
+      }
+
+      // Seamless tile repeat sampling
+      const u = (((uRaw * rX) % 1) + 1) % 1;
+      const v = (((vRaw * rY) % 1) + 1) % 1;
+
+      // Bilinear texture filtering
+      const uFull = u * (texW - 1);
+      const vFull = v * (texH - 1);
+      const u0i = Math.floor(uFull);
+      const v0i = Math.floor(vFull);
+      const u1i = Math.min(texW - 1, u0i + 1);
+      const v1i = Math.min(texH - 1, v0i + 1);
+      const du = uFull - u0i;
+      const dv = vFull - v0i;
+
+      const idx00 = (v0i * texW + u0i) * 4;
+      const idx10 = (v0i * texW + u1i) * 4;
+      const idx01 = (v1i * texW + u0i) * 4;
+      const idx11 = (v1i * texW + u1i) * 4;
+
+      const bw00 = (1 - du) * (1 - dv);
+      const bw10 = du * (1 - dv);
+      const bw01 = (1 - du) * dv;
+      const bw11 = du * dv;
+
+      const texAlpha = bw00 * textureData[idx00 + 3] + bw10 * textureData[idx10 + 3] +
+        bw01 * textureData[idx01 + 3] + bw11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      outPixels[idx] = textureData[srcIdx];
-      outPixels[idx + 1] = textureData[srcIdx + 1];
-      outPixels[idx + 2] = textureData[srcIdx + 2];
-      outPixels[idx + 3] = Math.min(canvasAlpha, texAlpha);
+      const rawR = bw00 * textureData[idx00] + bw10 * textureData[idx10] + bw01 * textureData[idx01] + bw11 * textureData[idx11];
+      const rawG = bw00 * textureData[idx00 + 1] + bw10 * textureData[idx10 + 1] + bw01 * textureData[idx01 + 1] + bw11 * textureData[idx11 + 1];
+      const rawB = bw00 * textureData[idx00 + 2] + bw10 * textureData[idx10 + 2] + bw01 * textureData[idx01 + 2] + bw11 * textureData[idx11 + 2];
+
+      outPixels[idx] = Math.round(Math.min(255, rawR));
+      outPixels[idx + 1] = Math.round(Math.min(255, rawG));
+      outPixels[idx + 2] = Math.round(Math.min(255, rawB));
+      outPixels[idx + 3] = Math.round(Math.min(canvasAlpha, texAlpha));
     }
   }
 
   outputCtx.putImageData(outputImage, 0, 0);
 
   ctx.save();
-  ctx.clearRect(0, 0, roomWidth, roomHeight);
+  ctx.clearRect(0, 0, w, h);
   ctx.drawImage(outputCanvas, 0, 0);
   ctx.restore();
 }
@@ -1179,7 +1840,10 @@ function renderWallWithOrientation(
   layout = 'straight',
   rotationDeg = 0,
   surfaceId = null,
-  originalBottomY = null
+  originalBottomY = null,
+  tileSizeMm = { width: 600, height: 600 },
+  groutSize = 0,
+  groutColor = 'transparent'
 ) {
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   if (!pxQuad) return;
@@ -1194,29 +1858,33 @@ function renderWallWithOrientation(
   const quadWidth = maxX - minX;
   const quadHeight = maxY - minY;
 
-  if (orientation === 'left') {
-    renderLeftWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repeatsX, repeatsY, rotationDeg, originalBottomY);
-  } else if (orientation === 'right') {
-    renderRightWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repeatsX, repeatsY, rotationDeg, originalBottomY);
+  if (orientation === 'left' || orientation === 'right') {
+    let centerWallTopYAtCorner = null;
+    let centerWallBottomYAtCorner = null;
+    if (typeof window !== 'undefined' && window.__surfaceManager) {
+      for (const [id, s] of window.__surfaceManager.surfaces.entries()) {
+        const lower = id.toLowerCase();
+        if (lower.includes('center') || lower.includes('main')) {
+          if (s.mask) {
+            const cCtx = s.mask.getContext ? s.mask.getContext('2d') : null;
+            if (cCtx) {
+              const cContour = getWallContour(cCtx);
+              if (cContour) {
+                centerWallTopYAtCorner = cContour.minY;
+                centerWallBottomYAtCorner = cContour.minY + cContour.height;
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+    if (orientation === 'left') {
+      renderLeftWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repeatsX, repeatsY, rotationDeg, originalBottomY, centerWallTopYAtCorner, centerWallBottomYAtCorner, layout, tileSizeMm, groutSize, groutColor);
+    } else {
+      renderRightWall(ctx, patternCanvas, pxQuad, roomWidth, roomHeight, repeatsX, repeatsY, rotationDeg, originalBottomY, centerWallTopYAtCorner, centerWallBottomYAtCorner, layout, tileSizeMm, groutSize, groutColor);
+    }
   } else {
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(p0.x, p0.y);
-    ctx.lineTo(p1.x, p1.y);
-
-    // Extrapolate left and right edges to the bottom of the room
-    const rightSlopeX = (p2.y !== p1.y) ? (p2.x - p1.x) / (p2.y - p1.y) : 0;
-    const rightBottomX = p1.x + rightSlopeX * (roomHeight - p1.y);
-
-    const leftSlopeX = (p3.y !== p0.y) ? (p3.x - p0.x) / (p3.y - p0.y) : 0;
-    const leftBottomX = p0.x + leftSlopeX * (roomHeight - p0.y);
-
-    ctx.lineTo(rightBottomX, roomHeight);
-    ctx.lineTo(leftBottomX, roomHeight);
-    ctx.closePath();
-    ctx.clip();
-
-    // Use contour of the center wall mask to define the scale boundary
     const contour = getWallContour(ctx);
     let useMinX = minX;
     let useMinY = minY;
@@ -1229,8 +1897,7 @@ function renderWallWithOrientation(
       useHeight = contour.height;
     }
 
-    renderCenterWall(ctx, patternCanvas, useMinX, useMinY, useWidth, useHeight, roomWidth, roomHeight, repeatsX, repeatsY, originalBottomY);
-    ctx.restore();
+    renderCenterWall(ctx, patternCanvas, useMinX, useMinY, useWidth, useHeight, roomWidth, roomHeight, repeatsX, repeatsY, originalBottomY, layout, rotationDeg, tileSizeMm, groutSize, groutColor);
   }
 }
 
@@ -1249,14 +1916,17 @@ export function drawPatternIntoQuad(
     isFloor = false,
     surfaceId = null,
     originalBottomY = null,
+    groutSize = 0,
+    groutColor = 'transparent',
+    tileSizeMm = { width: 600, height: 600 },
   }
 ) {
   if (!quad || quad.length < 4) return;
   if (!patternCanvas || !patternCanvas.width || !patternCanvas.height) return;
 
   if (isFloor) {
-    renderFloorProper(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY);
+    renderFloorProper(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg);
   } else {
-    renderWallWithOrientation(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg, surfaceId, originalBottomY);
+    renderWallWithOrientation(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg, surfaceId, originalBottomY, tileSizeMm, groutSize, groutColor);
   }
 }

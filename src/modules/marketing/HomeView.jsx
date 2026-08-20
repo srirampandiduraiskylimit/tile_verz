@@ -93,10 +93,10 @@ const HomeView = () => {
                 </Link>
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <Link to="/features" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Features</Link>
-                    <Link to="/demo" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Visualizer</Link>
+                    {/* <Link to="/demo" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Visualizer</Link> */}
                     <Link to="/contact" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem', letterSpacing: '0.01em' }}>Contact</Link>
                     <Link to="/login" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.9rem' }}>Login</Link>
-                        <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', padding: '11px 24px', borderRadius: '10px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem', letterSpacing: '0.02em', boxShadow: '0 4px 14px rgba(185,28,28,0.35)' }}>
+                    <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', padding: '11px 24px', borderRadius: '10px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem', letterSpacing: '0.02em', boxShadow: '0 4px 14px rgba(185,28,28,0.35)' }}>
                         Get Started
                     </Link>
                 </div>
@@ -470,7 +470,7 @@ const HomeView = () => {
                     </div>
                     <div>
                         <h4 style={{ color: '#f8fafc', fontSize: '0.85rem', fontWeight: 900, marginBottom: '14px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Product</h4>
-                        <Link to="/demo" style={{ display: 'block', color: 'rgba(248,250,252,0.75)', fontSize: '0.9rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Visualizer</Link>
+                        {/* <Link to="/demo" style={{ display: 'block', color: 'rgba(248,250,252,0.75)', fontSize: '0.9rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Visualizer</Link> */}
                         <Link to="/contact" style={{ display: 'block', color: 'rgba(248,250,252,0.75)', fontSize: '0.9rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Contact</Link>
                     </div>
                     <div>

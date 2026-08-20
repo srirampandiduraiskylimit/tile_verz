@@ -86,12 +86,12 @@ function DesignModal({
     onApply,
     floorArea,
     persistedDesigns = [],
-    persistedSettings = { layout: 'straight', groutSize: 0, groutColor: '#808080' }
+    persistedSettings = { layout: 'straight', groutSize: 0, groutColor: 'transparent' }
 }) {
     const [selectedDesigns, setSelectedDesigns] = useState(persistedDesigns);
     const [layout, setLayout] = useState(persistedSettings?.layout || 'straight');
     const [groutSize, setGroutSize] = useState(persistedSettings?.groutSize ?? 0);
-    const [groutColor, setGroutColor] = useState(persistedSettings?.groutColor || '#808080');
+    const [groutColor, setGroutColor] = useState(persistedSettings?.groutColor || 'transparent');
     const [solidColor, setSolidColor] = useState(persistedSettings?.solidColor || null);
     const [rowCount, setRowCount] = useState(persistedSettings?.rowCount ?? (meshType === 'floor' ? 4 : 1));
     const [columnCount, setColumnCount] = useState(persistedSettings?.columnCount ?? 1);

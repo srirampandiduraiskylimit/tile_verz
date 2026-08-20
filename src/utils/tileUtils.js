@@ -17,8 +17,8 @@ function rasterizeTextureToCanvas(mapTexture, pixelW, pixelH) {
     const maxDim = 2048;
     const w = Math.min(maxDim, Math.max(1, Math.round(Number(pixelW) || 1024)));
     const h = Math.min(maxDim, Math.max(1, Math.round(Number(pixelH) || 1024)));
-    const renderer = new WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(1);
+    const renderer = new WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(window.devicePixelRatio || 1);
     renderer.setSize(w, h, false);
     renderer.outputColorSpace = SRGBColorSpace;
     if (mapTexture.colorSpace !== undefined) mapTexture.colorSpace = SRGBColorSpace;
@@ -36,7 +36,10 @@ function rasterizeTextureToCanvas(mapTexture, pixelW, pixelH) {
     const out = document.createElement("canvas");
     out.width = w;
     out.height = h;
-    out.getContext("2d").drawImage(renderer.domElement, 0, 0);
+    const ctx = out.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
+    ctx.drawImage(renderer.domElement, 0, 0);
     renderer.dispose();
     material.dispose();
     geometry.dispose();
@@ -54,29 +57,72 @@ function groutXY(g) {
 
 /** Legacy catalog used whole/half feet (1–4 ft). Values like 20 were wrongly treated as 20 ft; 200×200 mm must stay mm. */
 export function toTileDimensionMm(value) {
+    if (value == null) return null;
+    if (typeof value === 'string') {
+        const match = value.match(/^(\d+(?:\.\d+)?)/);
+        if (match) value = match[1];
+    }
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0) return null;
     const legacyFeet = [1, 1.5, 2, 2.5, 3, 3.5, 4];
     if (legacyFeet.some((f) => Math.abs(f - n) < 1e-9)) return n * 304.8;
+    // Dimensions between 4 and 48 are inches (e.g., 6", 8", 12", 16", 18", 24", 30", 36", 48") -> convert to mm
+    if (n >= 4 && n <= 48) return n * 25.4;
     return n;
 }
 
-/** Rectangular tiles on wall or floor: long catalog side along pattern X, short side along Y. */
+/** Parse tile size from string (e.g. "300x450", "300 x 450 MM", "400x400", "200x200"), object ({width, height}), or tile object. */
+export function parseTileSizeMm(value) {
+    if (value == null) return null;
+    if (typeof value === 'object') {
+        const strVal = value.dimensions ?? value.tileSizeMm ?? value.size ?? value.tileSize ?? value.sizeMm ?? value.label ?? value.name ?? value.description;
+        if (strVal && (typeof strVal === 'string' || (typeof strVal === 'object' && strVal !== value))) {
+            const inner = parseTileSizeMm(strVal);
+            if (inner) return inner;
+        }
+        const w = toTileDimensionMm(value.width ?? value.w ?? value.x);
+        const h = toTileDimensionMm(value.height ?? value.h ?? value.y);
+        if (w != null && h != null) return { width: w, height: h };
+        if (w != null) return { width: w, height: w };
+        if (h != null) return { width: h, height: h };
+    }
+    if (typeof value === 'string') {
+        const match = value.match(/(\d+(?:\.\d+)?)\s*[:xX*,\/]\s*(\d+(?:\.\d+)?)/);
+        if (match) {
+            const w = toTileDimensionMm(match[1]);
+            const h = toTileDimensionMm(match[2]);
+            if (w != null && h != null) return { width: w, height: h };
+        }
+    }
+    const single = toTileDimensionMm(value);
+    if (single != null && single > 0) {
+        return { width: single, height: single };
+    }
+    return null;
+}
+
+/** Tile extents on wall or floor maintaining true catalog specified aspect ratio and orientation. */
 function wallExtentsForHorizontalLayout(design) {
-    const rawW = toTileDimensionMm(design?.dimensions?.width);
-    const rawH = toTileDimensionMm(design?.dimensions?.height);
+    const parsed = parseTileSizeMm(design?.dimensions || design?.tileSizeMm);
+    const rawW = parsed?.width ?? toTileDimensionMm(design?.dimensions?.width);
+    const rawH = parsed?.height ?? toTileDimensionMm(design?.dimensions?.height);
     const w = rawW != null && rawW > 0 ? rawW : 300;
     const h = rawH != null && rawH > 0 ? rawH : 450;
+
+    const forceHoriz = Boolean(design?.orientHorizontal || design?.forceHorizontal);
+    const widthMm = forceHoriz ? Math.max(w, h) : w;
+    const heightMm = forceHoriz ? Math.min(w, h) : h;
+
     return {
-        widthMm: Math.max(w, h),
-        heightMm: Math.min(w, h),
-        needsImageRotate90: w < h,
+        widthMm,
+        heightMm,
+        needsImageRotate90: forceHoriz && w < h,
         rawWidthMm: w,
         rawHeightMm: h,
     };
 }
 
-/** Rotate portrait catalog bitmap 90° CW so the long side lies along pattern X (walls and floors). */
+/** Rotate portrait catalog bitmap 90° CW if requested. */
 function applyWallHorizontalTileTexture(texObj, design) {
     if (!texObj?.image || !design) return texObj;
     const { needsImageRotate90 } = wallExtentsForHorizontalLayout(design);
@@ -147,13 +193,28 @@ function buildRowJointGys(groutMm, totalRows, selectedRows, rowTextureIndex, des
     return joints;
 }
 
+function drawTileSeamless(ctx, img, dx, dy, dw, dh, isSeamless = true) {
+    if (!img) return;
+    const iw = img.naturalWidth || img.width || 512;
+    const ih = img.naturalHeight || img.height || 512;
+    if (isSeamless && iw > 10 && ih > 10) {
+        const cropX = Math.max(1, Math.round(iw * 0.02));
+        const cropY = Math.max(1, Math.round(ih * 0.02));
+        const cropW = Math.max(1, iw - 2 * cropX);
+        const cropH = Math.max(1, ih - 2 * cropY);
+        ctx.drawImage(img, cropX, cropY, cropW, cropH, dx, dy, dw + 1.0, dh + 1.0);
+    } else {
+        ctx.drawImage(img, 0, 0, iw, ih, dx, dy, dw + (isSeamless ? 1.0 : 0), dh + (isSeamless ? 1.0 : 0));
+    }
+}
+
 const LAYOUTS = {
     straight: (ctx, textures, baseWidth, baseHeight, groutSize) => {
         const { gx, gy } = groutXY(groutSize);
         textures.forEach((tex, index) => {
             if (!tex.image) return;
             const x = index * baseWidth;
-            ctx.drawImage(tex.image, x + gx / 2, gy / 2, baseWidth - gx, baseHeight - gy);
+            drawTileSeamless(ctx, tex.image, x + gx / 2, gy / 2, baseWidth - gx, baseHeight - gy, gx === 0 && gy === 0);
         });
     },
     brick: (ctx, textures, baseWidth, baseHeight, groutSize) => {
@@ -161,7 +222,7 @@ const LAYOUTS = {
         const gIso = Math.round((gx + gy) / 2);
         const drawTile = (tex, x, y, w, h) => {
             if (!tex?.image) return;
-            ctx.drawImage(tex.image, x + gIso / 2, y + gIso / 2, w - gIso, h - gIso);
+            drawTileSeamless(ctx, tex.image, x + gIso / 2, y + gIso / 2, w - gIso, h - gIso, gIso === 0);
         };
         drawTile(textures[0], 0, 0, baseWidth, baseHeight);
         const tex2 = textures[1] || textures[0];
@@ -263,7 +324,8 @@ const LAYOUTS = {
             if (tex?.image) {
                 const drawY = currentY + insetTop;
                 const drawH = Math.max(1, baseHeight - insetTop - insetBottom);
-                ctx.drawImage(tex.image, gx / 2, drawY, baseWidth - gx, drawH);
+                const isNoGrout = (groutSize?.gy === 0 || groutSize === 0) && gx === 0;
+                drawTileSeamless(ctx, tex.image, gx / 2, drawY, baseWidth - gx, drawH, isNoGrout);
             }
             if (rowFromBottom < totalRows - 1) currentY -= jointGys[rowFromBottom];
         }
@@ -290,7 +352,7 @@ const LAYOUTS = {
             for (let c = 0; c < n; c++) {
                 const texIndex = (r + c) % n;
                 const tex = textures[texIndex];
-                if (tex?.image) ctx.drawImage(tex.image, c * baseWidth + gx / 2, r * baseHeight + gy / 2, baseWidth - gx, baseHeight - gy);
+                if (tex?.image) drawTileSeamless(ctx, tex.image, c * baseWidth + gx / 2, r * baseHeight + gy / 2, baseWidth - gx, baseHeight - gy, gx === 0 && gy === 0);
             }
         }
     }
@@ -299,7 +361,7 @@ const LAYOUTS = {
 export const generateTilePattern = async (designs, settings) => {
     try {
         const {
-            layout, groutSize = 2, groutColor = '#808080', solidColor, tileSpans, progressiveRows = false, totalRows = 0,
+            layout, groutSize = 0, groutColor = 'transparent', solidColor, tileSpans, progressiveRows = false, totalRows = 0,
             wallMaxTileCourses = 0,
         } = settings || {};
         const rawList = Array.isArray(designs) ? designs : [designs];
@@ -427,8 +489,12 @@ export const generateTilePattern = async (designs, settings) => {
 
         canvas.width = Math.max(1, baseWidth * unitW);
         canvas.height = Math.max(1, canvasHeight);
-        ctx.fillStyle = groutColor || '#808080';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        if (groutMm > 0 && groutColor && groutColor !== 'transparent') {
+            ctx.fillStyle = groutColor;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        } else {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
 
         const drawFn = LAYOUTS[layout] || LAYOUTS.straight;
         const drawOptions = {
@@ -536,7 +602,7 @@ export function computeWallTileGrid(tileWmm, tileHmm, groutMm) {
  * including optional bottom skip courses and grout between rows. Supports mixed row heights.
  */
 export function canPlaceNextBathroomWallRow(existingDesigns, candidateTile, settings = {}) {
-    const groutMm = Math.max(0, Number(settings.groutSize) || 3);
+    const groutMm = settings?.groutSize != null ? Math.max(0, Number(settings.groutSize)) : 0;
     const rawSkip = settings.wallSkipBottomCourses;
     const skipCourses = rawSkip == null || rawSkip === ''
         ? 0
@@ -567,8 +633,8 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
     const designList = Array.isArray(designs) ? designs.filter((d) => d && (d.image || d.texture)) : [];
     if (designList.length === 0) return null;
 
-    const groutMm = Math.max(0, Number(settings.groutSize) || 3);
-    const groutColor = settings.groutColor || '#808080';
+    const groutMm = settings?.groutSize != null ? Math.max(0, Number(settings.groutSize)) : 0;
+    const groutColor = settings.groutColor || 'transparent';
     const wallWmm = ROOM_WALL_MM.width;
     const wallHmm = ROOM_WALL_MM.height;
     const rawSkip = settings.wallSkipBottomCourses;
@@ -669,14 +735,19 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
         for (let c = 0; c < tilesPerRow; c++) {
             const xPx = c * (wPx + gPx);
             if (xPx >= canvasW) break;
-            const drawW = Math.min(wPx, canvasW - xPx);
+            let drawW = Math.min(wPx, canvasW - xPx);
             if (drawW <= 0) break;
-            const srcW = (drawW / wPx) * srcFullW;
-            ctx.drawImage(drawSource, 0, 0, srcW, srcFullH, xPx, yTopPx, drawW, yH);
+            if (gPx === 0) {
+                drawW = Math.min(drawW + 1.0, canvasW - xPx);
+            }
+            const drawH = (gPx === 0) ? yH + 1.0 : yH;
+            const isNoGrout = gPx === 0;
+
+            drawTileSeamless(ctx, drawSource, xPx, yTopPx, drawW, drawH, isNoGrout);
             if (gPx > 0 && c < tilesPerRow - 1) {
                 const gx = xPx + drawW;
                 const gw = Math.min(gPx, canvasW - gx);
-                if (gw > 0) {
+                if (gw > 0 && groutColor && groutColor !== 'transparent') {
                     ctx.fillStyle = groutColor;
                     ctx.fillRect(gx, yTopPx, gw, yH);
                 }
@@ -686,8 +757,10 @@ export async function generateBathroomPlacedRowsPattern(designs, settings = {}) 
         rowBottomEdgeMm += thMm;
         if (gPx > 0 && ri < rows.length - 1) {
             const yBand = canvasH - (rowBottomEdgeMm + groutMm) * pxPerMm;
-            ctx.fillStyle = groutColor;
-            ctx.fillRect(0, yBand, canvasW, gPx);
+            if (groutColor && groutColor !== 'transparent') {
+                ctx.fillStyle = groutColor;
+                ctx.fillRect(0, yBand, canvasW, gPx);
+            }
             rowBottomEdgeMm += groutMm;
         }
     }
@@ -890,6 +963,8 @@ export function renderMaskBasedPipeline(destCtx, options) {
     offscreenCanvas = ensureSize(offscreenCanvas, width, height);
     const ctx = offscreenCanvas.getContext("2d");
     ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(roomImage, 0, 0, width, height);
     if (tileLayerCanvas) ctx.drawImage(tileLayerCanvas, 0, 0, width, height);
 

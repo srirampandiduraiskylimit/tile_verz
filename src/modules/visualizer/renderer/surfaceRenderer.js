@@ -1,12 +1,12 @@
-// SurfaceRenderer.js - WITH BETTER DEBUGGING & SURFACE ID PASSING
+// SurfaceRenderer.js - WITH FLOOR PERSPECTIVE QUAD AUTO-DETECTION
 
-import { computeSurfaceRepeats, drawPatternIntoQuad } from './textureMapper';
+import { computeSurfaceRepeats, drawPatternIntoQuad } from './textureMapper.js';
 
 const DEFAULT_FLOOR_QUAD = [
-  { x: 0.10, y: 0.62 },
-  { x: 0.90, y: 0.62 },
-  { x: 0.97, y: 0.90 },
-  { x: 0.03, y: 0.90 },
+  { x: 0.36, y: 0.55 },
+  { x: 0.64, y: 0.55 },
+  { x: 0.995, y: 1.0 },
+  { x: 0.005, y: 1.0 },
 ];
 
 function isFullCanvasQuad(quad, width, height) {
@@ -127,6 +127,56 @@ function hasAnyOpaquePixels(canvas, sampleStep = 8) {
   }
 }
 
+/**
+ * Detect the actual floor perspective corners from a mask canvas (already
+ * drawn to ctx).  Returns normalised [0..1] quad points or null.
+ *
+ * This is used to pass a real quad to computeSurfaceRepeats so the repeat
+ * count is computed from the ACTUAL room geometry instead of the generic
+ * DEFAULT_FLOOR_QUAD, ensuring tile counts look natural.
+ */
+function detectFloorQuadFromMaskCtx(ctx, w, h) {
+  let imgData;
+  try {
+    imgData = ctx.getImageData(0, 0, w, h).data;
+  } catch (_) {
+    return null;
+  }
+
+  let topY = null, bottomY = null;
+
+  topScan: for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (imgData[(y * w + x) * 4 + 3] > 10) { topY = y; break topScan; }
+    }
+  }
+  bottomScan: for (let y = h - 1; y >= 0; y--) {
+    for (let x = 0; x < w; x++) {
+      if (imgData[(y * w + x) * 4 + 3] > 10) { bottomY = y; break bottomScan; }
+    }
+  }
+
+  if (topY === null || bottomY === null || bottomY - topY < 20) return null;
+
+  const targetBottomY = Math.max(bottomY, h - 1);
+  const cx = w * 0.5;
+  const topWidth = w * 0.32;
+  const bottomWidth = w * 0.99;
+
+  const topMinX = Math.max(0, cx - topWidth / 2);
+  const topMaxX = Math.min(w, cx + topWidth / 2);
+  const bottomMinX = Math.max(0, cx - bottomWidth / 2);
+  const bottomMaxX = Math.min(w, cx + bottomWidth / 2);
+
+  // Return normalised quad [0..1]
+  return [
+    { x: topMinX / w, y: topY / h },
+    { x: topMaxX / w, y: topY / h },
+    { x: bottomMaxX / w, y: targetBottomY / h },
+    { x: bottomMinX / w, y: targetBottomY / h },
+  ];
+}
+
 export default class SurfaceRenderer {
   cache = new Map();
   pendingLoads = new WeakSet();
@@ -155,15 +205,6 @@ export default class SurfaceRenderer {
 
   renderSurface(surface, patternSource, roomWidth, roomHeight, options = {}, onReady) {
     if (!surface?.mask) return null;
-
-    console.log('renderSurface called:', {
-      surfaceId: surface.id,
-      surfaceType: surface.type,
-      roomWidth,
-      roomHeight,
-      hasPatternSource: !!patternSource,
-      hasMask: !!surface.mask
-    });
 
     if (!isSourceReady(surface.mask)) {
       console.warn('SurfaceRenderer: surface.mask is not loaded yet');
@@ -218,22 +259,17 @@ export default class SurfaceRenderer {
       }
     }
 
-    console.log('Pattern canvas ready:', {
-      width: patternCanvas.width,
-      height: patternCanvas.height
-    });
-
     const out = ensureCanvas(prev?.canvas, roomWidth, roomHeight);
     const ctx = out.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     try { ctx.imageSmoothingQuality = 'high'; } catch (_) { }
 
-    // Clear and draw mask
+    // ── Draw mask to ctx so we can read it for corner detection ─────────────
     ctx.clearRect(0, 0, roomWidth, roomHeight);
     ctx.globalCompositeOperation = 'source-over';
     ctx.drawImage(surface.mask, 0, 0, roomWidth, roomHeight);
 
-    // Determine surface type
+    // ── Determine surface type ───────────────────────────────────────────────
     let isFloor = false;
     const surfaceType = (surface.type || '').toLowerCase();
     const surfaceId = (surface.id || '').toLowerCase();
@@ -244,13 +280,26 @@ export default class SurfaceRenderer {
       isFloor = true;
     }
 
-    console.log('Surface type:', { isFloor, surfaceType, surfaceId });
-
-    // Get quad
+    // ── Determine the render quad ────────────────────────────────────────────
+    //
+    // For floors:
+    //   • If the surface has an explicit polygon quad, use it.
+    //   • Otherwise auto-detect corners from the freshly drawn mask so that
+    //     computeSurfaceRepeats (and the renderer itself) work from the real
+    //     room geometry rather than the generic DEFAULT_FLOOR_QUAD.
+    //
+    // For walls:
+    //   • Keep existing behaviour (use surface.quad or a full-canvas fallback).
     let renderQuad = surface.quad;
-    if (isFloor && isFullCanvasQuad(renderQuad, roomWidth, roomHeight)) {
-      renderQuad = DEFAULT_FLOOR_QUAD;
-    } else if (!renderQuad || renderQuad.length < 4) {
+
+    if (isFloor) {
+      if (!renderQuad || renderQuad.length < 4 || isFullCanvasQuad(renderQuad, roomWidth, roomHeight)) {
+        // Try to detect the real floor corners from the mask we just drew
+        const detectedQuad = detectFloorQuadFromMaskCtx(ctx, roomWidth, roomHeight);
+        renderQuad = detectedQuad || DEFAULT_FLOOR_QUAD;
+      }
+    } else {
+      // For walls, use full canvas quad so texture mapping covers top ceiling to bottom floor
       renderQuad = [
         { x: 0, y: 0 },
         { x: roomWidth, y: 0 },
@@ -259,12 +308,6 @@ export default class SurfaceRenderer {
       ];
     }
 
-    console.log('Render quad:', renderQuad);
-
-    // Use source-atop for compositing
-    // Note: renderPerspectiveWall reads canvas alpha and builds output natively,
-    // so we switch to source-over before calling drawPatternIntoQuad to avoid
-    // double-masking with source-atop clipping the outputCanvas draw.
     ctx.globalCompositeOperation = 'source-over';
 
     const layout = usingBands ? 'straight' : (options.layout || 'straight');
@@ -293,11 +336,9 @@ export default class SurfaceRenderer {
         originalBottomY: surface.originalBottomY,
       });
 
-    console.log('Computed repeats:', repeats);
-
     // Ensure repeats are valid
-    const finalRepeatsX = Math.max(1, repeats.x);
-    const finalRepeatsY = Math.max(1, repeats.y);
+    const finalRepeatsX = Math.max(0.1, repeats.x);
+    const finalRepeatsY = Math.max(0.1, repeats.y);
 
     // Draw pattern – pass surface.id so left/right walls are identified correctly.
     // renderPerspectiveWall reads mask alpha from ctx and writes texels only on
@@ -315,16 +356,12 @@ export default class SurfaceRenderer {
       isFloor,
       surfaceId: surface.id,
       originalBottomY: surface.originalBottomY,
-      groutSize: options.groutSize,
-      groutColor: options.groutColor,
+      groutSize: options.groutSize ?? 0,
+      groutColor: options.groutColor || 'transparent',
       tileSizeMm: options.tileSizeMm,
     });
 
     ctx.globalCompositeOperation = 'source-over';
-
-    // Verify the result
-    const hasPixels = hasAnyOpaquePixels(out);
-    console.log('Render result:', { hasPixels, isFloor });
 
     this.cache.set(surface.id, { cacheKey, canvas: out });
     return out;

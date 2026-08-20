@@ -46,7 +46,7 @@ const Layout = () => {
     const handleLogout = () => {
         try {
             localStorage.setItem('tv_manual_logout_at', String(Date.now()));
-        } catch (_) {}
+        } catch (_) { }
         dispatch(logoutAction());
         contextLogout();
         toastSuccess(`Signed out. See you soon!`);
@@ -60,9 +60,9 @@ const Layout = () => {
         if (isAdminOrSuper) {
             items.unshift({ path: '/dashboard', label: 'Dashboard' });
         }
-        if (isSuperAdmin) {
-            items.splice(1, 0, { path: '/visualizer', label: 'Visualizer' });
-        }
+        // if (isSuperAdmin) {
+        //     items.splice(1, 0, { path: '/visualizer', label: 'Visualizer' });
+        // }
         if (isAdminOrSuper) {
             items.push({ path: '/admin', label: 'Admin' });
             items.push({ path: '/settings', label: 'Settings' });
@@ -75,7 +75,7 @@ const Layout = () => {
     return (
         <div className="app-container">
             <div className="app-bg" aria-hidden="true" />
-            
+
             {authUser && (
                 <header className="global-header">
                     <div className="header-left">
@@ -132,25 +132,25 @@ const Layout = () => {
                     overflow: hidden;
                 }
                 .global-header {
-                    height: 64px;
+                    height: 48px;
                     background: #ffffff;
                     border-bottom: 1px solid #e2e8f0;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    padding: 0 1.5rem;
+                    padding: 0 1.25rem;
                     z-index: 100;
                     flex-shrink: 0;
                 }
                 .header-left {
                     display: flex;
                     align-items: center;
-                    gap: 2rem;
+                    gap: 1.75rem;
                 }
                 .logo h2 {
                     margin: 0;
                     letter-spacing: -0.025em;
-                    font-size: 1.25rem;
+                    font-size: 1.2rem;
                     font-weight: 900;
                     font-family: 'DM Sans', system-ui, sans-serif;
                 }
@@ -166,12 +166,12 @@ const Layout = () => {
                     gap: 1.5rem;
                 }
                 .nav-link {
-                    font-size: 0.9375rem;
+                    font-size: 0.9rem;
                     font-weight: 600;
                     color: #64748b;
                     text-decoration: none;
                     transition: all 0.2s;
-                    padding: 0.5rem 0;
+                    padding: 0.4rem 0;
                     border-bottom: 2px solid transparent;
                 }
                 .nav-link:hover {
@@ -184,20 +184,20 @@ const Layout = () => {
                 .header-right {
                     display: flex;
                     align-items: center;
-                    gap: 1.5rem;
+                    gap: 1.25rem;
                 }
                 .user-info {
                     display: flex;
                     align-items: center;
                     gap: 0.5rem;
                     color: #64748b;
-                    font-size: 0.875rem;
+                    font-size: 0.85rem;
                     font-weight: 500;
                 }
                 .logout-header-btn {
                     display: flex;
                     align-items: center;
-                    gap: 0.5rem;
+                    gap: 0.4rem;
                     padding: 0.5rem 0.75rem;
                     background: transparent;
                     border: 1px solid #e2e8f0;

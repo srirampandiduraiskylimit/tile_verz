@@ -588,7 +588,7 @@ export default function AdminView() {
                         type="button"
                         className={activeModule === 'assets' ? 'active' : ''}
                         onClick={() => setActiveModule('assets')}
-                >
+                    >
                         <FolderOpen size={18} /> Room Assets
                     </button>
                 )}
@@ -618,14 +618,14 @@ export default function AdminView() {
                                 >
                                     <Cloud size={20} /> Cloudinary
                                 </button>
-                                <button
+                                {/* <button
                                     type="button"
                                     className={imageCloudStorage === 's3' ? 'active' : ''}
                                     onClick={() => handleSaveStorage('s3')}
                                     disabled={appSettingsSaving}
                                 >
                                     <Database size={20} /> AWS S3
-                                </button>
+                                </button> */}
                             </div>
                             {appSettingsError && <p className="admin-error">{appSettingsError}</p>}
                             {appSettingsSaved && <p className="admin-success">Storage updated.</p>}
@@ -700,7 +700,7 @@ export default function AdminView() {
                                 </label>
                             </div>
                             <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 1rem', background: '#f8fafc' }}>
-                                <div style={{ fontWeight: 700, color: '#6b21a8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>User</div>
+                                <div style={{ fontWeight: 700, color: '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>User</div>
                                 <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', cursor: 'pointer', fontSize: '0.85rem' }}>
                                     <input type="checkbox" checked={roleFeatures.user.canUploadTiles} onChange={(e) => setRoleFeatures((r) => ({ ...r, user: { ...r.user, canUploadTiles: e.target.checked } }))} />
                                     Can upload tiles
@@ -874,150 +874,150 @@ export default function AdminView() {
                     ) : null}
                     {isSuperAdmin && (
                         <div className="admin-tile-form">
-                        <div
-                            ref={tileDropzoneRef}
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => tileFileInputRef.current?.click?.()}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') tileFileInputRef.current?.click?.();
-                            }}
-                            onDragOver={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setTileDropActive(true);
-                            }}
-                            onDragEnter={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setTileDropActive(true);
-                            }}
-                            onDragLeave={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setTileDropActive(false);
-                            }}
-                            onDrop={handleTileDrop}
-                            onPaste={handleTilePaste}
-                            style={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 6,
-                                alignItems: 'flex-start',
-                                justifyContent: 'center',
-                                padding: '12px 14px',
-                                borderRadius: 10,
-                                border: `2px dashed ${tileDropActive ? '#dc2626' : '#e2e8f0'}`,
-                                background: tileDropActive ? '#fff1f2' : '#f8fafc',
-                                color: '#0f172a',
-                                cursor: 'pointer',
-                                userSelect: 'none',
-                                gridColumn: '1 / -1',
-                                outline: 'none',
-                            }}
-                            title="Click to select, drag & drop, or paste an image"
-                        >
-                            <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>
-                                Tile image
-                            </div>
-                            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
-                                Click to select • Drag & drop • Paste (Ctrl+V)
-                            </div>
-                            {selectedTileFile ? (
-                                <div style={{ fontSize: '0.8125rem', color: '#334155' }}>
-                                    Selected: {selectedTileFile.name}
+                            <div
+                                ref={tileDropzoneRef}
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => tileFileInputRef.current?.click?.()}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') tileFileInputRef.current?.click?.();
+                                }}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setTileDropActive(true);
+                                }}
+                                onDragEnter={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setTileDropActive(true);
+                                }}
+                                onDragLeave={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setTileDropActive(false);
+                                }}
+                                onDrop={handleTileDrop}
+                                onPaste={handleTilePaste}
+                                style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 6,
+                                    alignItems: 'flex-start',
+                                    justifyContent: 'center',
+                                    padding: '12px 14px',
+                                    borderRadius: 10,
+                                    border: `2px dashed ${tileDropActive ? '#dc2626' : '#e2e8f0'}`,
+                                    background: tileDropActive ? '#fff1f2' : '#f8fafc',
+                                    color: '#0f172a',
+                                    cursor: 'pointer',
+                                    userSelect: 'none',
+                                    gridColumn: '1 / -1',
+                                    outline: 'none',
+                                }}
+                                title="Click to select, drag & drop, or paste an image"
+                            >
+                                <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>
+                                    Tile image
                                 </div>
-                            ) : null}
-                            <input
-                                ref={tileFileInputRef}
-                                type="file"
-                                accept="image/*"
-                                onChange={handleSelectTileFile}
-                                style={{ display: 'none' }}
-                            />
-                        </div>
-                        <input type="text" placeholder="Tile name" value={tileForm.name} onChange={(e) => setTileForm((p) => ({ ...p, name: e.target.value }))} className="admin-input" />
-                        <input type="text" placeholder="Category" value={tileForm.category} onChange={(e) => setTileForm((p) => ({ ...p, category: e.target.value }))} className="admin-input" />
-                        <select value={tileForm.surfaceType} onChange={(e) => setTileForm((p) => ({ ...p, surfaceType: e.target.value }))} className="admin-select">
-                            <option value="floor">Floor</option>
-                            <option value="wall">Wall</option>
-                            <option value="both">Floor &amp; Wall</option>
-                        </select>
-                        <div className="admin-tile-visibility" style={{ gridColumn: '1 / -1', border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#f8fafc' }}>
-                            <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>Who can use this tile</div>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                                    Click to select • Drag & drop • Paste (Ctrl+V)
+                                </div>
+                                {selectedTileFile ? (
+                                    <div style={{ fontSize: '0.8125rem', color: '#334155' }}>
+                                        Selected: {selectedTileFile.name}
+                                    </div>
+                                ) : null}
                                 <input
-                                    type="radio"
-                                    name="tileVis"
-                                    checked={tileVisibilityMode === 'default'}
-                                    onChange={() => { setTileVisibilityMode('default'); setTileAssignedAdminId(''); }}
+                                    ref={tileFileInputRef}
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handleSelectTileFile}
+                                    style={{ display: 'none' }}
                                 />
-                                Default — show to all admins and users
-                            </label>
-                            <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer', fontSize: '0.875rem' }}>
-                                <input
-                                    type="radio"
-                                    name="tileVis"
-                                    checked={tileVisibilityMode === 'particular'}
-                                    onChange={() => { setTileVisibilityMode('particular'); }}
-                                />
-                                Particular — choose user in the list below
-                            </label>
-                            {tileVisibilityMode === 'particular' && (
+                            </div>
+                            <input type="text" placeholder="Tile name" value={tileForm.name} onChange={(e) => setTileForm((p) => ({ ...p, name: e.target.value }))} className="admin-input" />
+                            <input type="text" placeholder="Category" value={tileForm.category} onChange={(e) => setTileForm((p) => ({ ...p, category: e.target.value }))} className="admin-input" />
+                            <select value={tileForm.surfaceType} onChange={(e) => setTileForm((p) => ({ ...p, surfaceType: e.target.value }))} className="admin-select">
+                                <option value="floor">Floor</option>
+                                <option value="wall">Wall</option>
+                                <option value="both">Floor &amp; Wall</option>
+                            </select>
+                            <div className="admin-tile-visibility" style={{ gridColumn: '1 / -1', border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#f8fafc' }}>
+                                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>Who can use this tile</div>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                    <input
+                                        type="radio"
+                                        name="tileVis"
+                                        checked={tileVisibilityMode === 'default'}
+                                        onChange={() => { setTileVisibilityMode('default'); setTileAssignedAdminId(''); }}
+                                    />
+                                    Default — show to all admins and users
+                                </label>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                    <input
+                                        type="radio"
+                                        name="tileVis"
+                                        checked={tileVisibilityMode === 'particular'}
+                                        onChange={() => { setTileVisibilityMode('particular'); }}
+                                    />
+                                    Particular — choose user in the list below
+                                </label>
+                                {tileVisibilityMode === 'particular' && (
+                                    <>
+                                        {usersLoading ? (
+                                            <p className="admin-loading-text" style={{ margin: 0 }}>Loading users…</p>
+                                        ) : assignableTileAccounts.length === 0 ? (
+                                            <p className="admin-card__hint" style={{ margin: 0 }}>No user accounts yet. Create a user under User Module.</p>
+                                        ) : (
+                                            <div style={{ marginTop: 4 }}>
+                                                <select
+                                                    value={tileAssignedAdminId}
+                                                    onChange={(e) => setTileAssignedAdminId(e.target.value)}
+                                                    className="admin-select"
+                                                    style={{ width: '100%' }}
+                                                >
+                                                    <option value="">Select user…</option>
+                                                    {assignableTileAccounts.map((u) => {
+                                                        const uid = String(u._id || u.id);
+                                                        return (
+                                                            <option key={uid} value={uid}>
+                                                                {u.name || u.email} — {u.email}
+                                                            </option>
+                                                        );
+                                                    })}
+                                                </select>
+                                                <p className="admin-card__hint" style={{ margin: '6px 0 0', fontSize: '0.75rem' }}>
+                                                    This is single-select (like Floor/Wall and Size dropdowns). Tile will be visible only to this user (and super admin).
+                                                </p>
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </div>
+                            <select value={tileForm.sizeKey} onChange={(e) => setTileForm((p) => ({ ...p, sizeKey: e.target.value }))} className="admin-select">
+                                {TILE_SIZE_OPTIONS.map((opt) => (
+                                    <option key={opt.label} value={opt.label}>{opt.label}</option>
+                                ))}
+                                <option value={CUSTOM_SIZE_VALUE}>Custom size</option>
+                            </select>
+                            {isCustomSize(tileForm.sizeKey) && (
                                 <>
-                                    {usersLoading ? (
-                                        <p className="admin-loading-text" style={{ margin: 0 }}>Loading users…</p>
-                                    ) : assignableTileAccounts.length === 0 ? (
-                                        <p className="admin-card__hint" style={{ margin: 0 }}>No user accounts yet. Create a user under User Module.</p>
-                                    ) : (
-                                        <div style={{ marginTop: 4 }}>
-                                            <select
-                                                value={tileAssignedAdminId}
-                                                onChange={(e) => setTileAssignedAdminId(e.target.value)}
-                                                className="admin-select"
-                                                style={{ width: '100%' }}
-                                            >
-                                                <option value="">Select user…</option>
-                                                {assignableTileAccounts.map((u) => {
-                                                    const uid = String(u._id || u.id);
-                                                    return (
-                                                        <option key={uid} value={uid}>
-                                                            {u.name || u.email} — {u.email}
-                                                        </option>
-                                                    );
-                                                })}
-                                            </select>
-                                            <p className="admin-card__hint" style={{ margin: '6px 0 0', fontSize: '0.75rem' }}>
-                                                This is single-select (like Floor/Wall and Size dropdowns). Tile will be visible only to this user (and super admin).
-                                            </p>
-                                        </div>
-                                    )}
+                                    <input type="number" min={1} placeholder="Width" value={tileForm.customWidth} onChange={(e) => setTileForm((p) => ({ ...p, customWidth: e.target.value }))} className="admin-input num" />
+                                    <input type="number" min={1} placeholder="Height" value={tileForm.customHeight} onChange={(e) => setTileForm((p) => ({ ...p, customHeight: e.target.value }))} className="admin-input num" />
                                 </>
                             )}
-                        </div>
-                        <select value={tileForm.sizeKey} onChange={(e) => setTileForm((p) => ({ ...p, sizeKey: e.target.value }))} className="admin-select">
-                            {TILE_SIZE_OPTIONS.map((opt) => (
-                                <option key={opt.label} value={opt.label}>{opt.label}</option>
-                            ))}
-                            <option value={CUSTOM_SIZE_VALUE}>Custom size</option>
-                        </select>
-                        {isCustomSize(tileForm.sizeKey) && (
-                            <>
-                                <input type="number" min={1} placeholder="Width" value={tileForm.customWidth} onChange={(e) => setTileForm((p) => ({ ...p, customWidth: e.target.value }))} className="admin-input num" />
-                                <input type="number" min={1} placeholder="Height" value={tileForm.customHeight} onChange={(e) => setTileForm((p) => ({ ...p, customHeight: e.target.value }))} className="admin-input num" />
-                            </>
-                        )}
-                        <button
-                            type="button"
-                            onClick={handleTileAssetUpload}
-                            disabled={
-                                assetUploading
-                                || (tileVisibilityMode === 'particular' && usersLoading)
-                            }
-                            className="admin-btn-upload primary"
-                        >
-                            {assetUploading ? 'Uploading…' : 'Upload tile'}
-                        </button>
+                            <button
+                                type="button"
+                                onClick={handleTileAssetUpload}
+                                disabled={
+                                    assetUploading
+                                    || (tileVisibilityMode === 'particular' && usersLoading)
+                                }
+                                className="admin-btn-upload primary"
+                            >
+                                {assetUploading ? 'Uploading…' : 'Upload tile'}
+                            </button>
                         </div>
                     )}
                     <div className="admin-table-wrap">

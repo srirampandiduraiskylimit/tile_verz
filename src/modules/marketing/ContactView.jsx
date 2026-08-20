@@ -62,7 +62,7 @@ const ContactView = () => {
                 </Link>
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <Link to="/features" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Features</Link>
-                    <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Visualizer</Link>
+                    {/* <Link to="/demo" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Visualizer</Link> */}
                     <Link to="/contact" style={{ color: '#dc2626', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>Contact</Link>
                     <Link to="/login" style={{ color: '#64748b', textDecoration: 'none', fontWeight: 700, fontSize: '0.95rem' }}>Login</Link>
                     <Link to="/room-canvas" style={{ background: '#dc2626', padding: '10px 22px', borderRadius: '8px', color: 'white', textDecoration: 'none', fontWeight: 800, fontSize: '0.95rem' }}>
@@ -96,9 +96,9 @@ const ContactView = () => {
                         </p>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-                            <ContactInfo icon={<Mail color="#dc2626" size={22} />} title="Email Us" detail="hello@tilesviz.com" />
-                            <ContactInfo icon={<Phone color="#dc2626" size={22} />} title="Call Us" detail="+1 (555) 000-0000" />
-                            <ContactInfo icon={<MapPin color="#dc2626" size={22} />} title="Visit Us" detail="123 Studio St, Design District" />
+                            <ContactInfo icon={<Mail color="#dc2626" size={22} />} title="Email Us" detail="tileverz.25@gmail.com" />
+                            <ContactInfo icon={<Phone color="#dc2626" size={22} />} title="Call Us" detail="+91 9789227222" />
+                            <ContactInfo icon={<MapPin color="#dc2626" size={22} />} title="Visit Us" detail="Bangalore,Karnataka India" />
                         </div>
                     </motion.div>
 
@@ -137,21 +137,96 @@ const ContactView = () => {
                                 </button>
                             </div>
                         ) : (
-                            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                            <form
+                                onSubmit={handleSubmit}
+                                style={{
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: '22px'
+                                }}
+                            >
                                 {error && (
-                                    <p style={{ margin: 0, color: '#dc2626', fontSize: '0.9rem', padding: '10px 14px', background: '#fef2f2', borderRadius: '10px' }}>{error}</p>
+                                    <p
+                                        style={{
+                                            margin: 0,
+                                            color: '#dc2626',
+                                            fontSize: '0.9rem',
+                                            padding: '10px 14px',
+                                            background: '#fef2f2',
+                                            borderRadius: '10px'
+                                        }}
+                                    >
+                                        {error}
+                                    </p>
                                 )}
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                                    <InputGroup label="First name" type="text" placeholder="John" value={form.firstName} onChange={(v) => setForm(f => ({ ...f, firstName: v }))} />
-                                    <InputGroup label="Last name" type="text" placeholder="Doe" value={form.lastName} onChange={(v) => setForm(f => ({ ...f, lastName: v }))} />
+
+                                <div
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: '1fr 1fr',
+                                        gap: '16px'
+                                    }}
+                                >
+                                    <InputGroup
+                                        label="First name"
+                                        type="text"
+                                        placeholder=""
+                                        value={form.firstName}
+                                        onChange={(v) =>
+                                            setForm((f) => ({ ...f, firstName: v }))
+                                        }
+                                        required
+                                    />
+
+                                    <InputGroup
+                                        label="Last name"
+                                        type="text"
+                                        placeholder=""
+                                        value={form.lastName}
+                                        onChange={(v) =>
+                                            setForm((f) => ({ ...f, lastName: v }))
+                                        }
+                                        required
+                                    />
                                 </div>
-                                <InputGroup label="Email" type="email" placeholder="john@example.com" value={form.email} onChange={(v) => setForm(f => ({ ...f, email: v }))} required />
-                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                                    <label style={{ fontSize: '14px', fontWeight: '600', color: '#475569' }}>Message</label>
+
+                                <InputGroup
+                                    label="Email"
+                                    type="email"
+                                    placeholder=""
+                                    value={form.email}
+                                    onChange={(v) =>
+                                        setForm((f) => ({ ...f, email: v }))
+                                    }
+                                    required
+                                />
+
+                                <div
+                                    style={{
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        gap: '8px'
+                                    }}
+                                >
+                                    <label
+                                        style={{
+                                            fontSize: '14px',
+                                            fontWeight: '600',
+                                            color: '#475569'
+                                        }}
+                                    >
+                                        Message
+                                    </label>
+
                                     <textarea
                                         placeholder="Tell us about your space or project..."
                                         value={form.message}
-                                        onChange={(e) => setForm(f => ({ ...f, message: e.target.value }))}
+                                        onChange={(e) =>
+                                            setForm((f) => ({
+                                                ...f,
+                                                message: e.target.value
+                                            }))
+                                        }
                                         required
                                         style={{
                                             padding: '16px',
@@ -161,12 +236,17 @@ const ContactView = () => {
                                             outline: 'none',
                                             fontSize: '16px',
                                             resize: 'vertical',
-                                            transition: 'border-color 0.2s',
+                                            transition: 'border-color 0.2s'
                                         }}
-                                        onFocus={(e) => { e.target.style.borderColor = '#dc2626'; }}
-                                        onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; }}
+                                        onFocus={(e) => {
+                                            e.target.style.borderColor = '#dc2626';
+                                        }}
+                                        onBlur={(e) => {
+                                            e.target.style.borderColor = '#e2e8f0';
+                                        }}
                                     />
                                 </div>
+
                                 <button
                                     type="submit"
                                     disabled={loading}
@@ -184,11 +264,14 @@ const ContactView = () => {
                                         justifyContent: 'center',
                                         gap: '10px',
                                         marginTop: '8px',
-                                        boxShadow: loading ? 'none' : '0 2px 8px rgba(220,38,38,0.35)',
-                                        transition: 'background 0.2s, box-shadow 0.2s',
+                                        boxShadow: loading
+                                            ? 'none'
+                                            : '0 2px 8px rgba(220,38,38,0.35)',
+                                        transition: 'background 0.2s, box-shadow 0.2s'
                                     }}
                                 >
-                                    {loading ? 'Sending…' : 'Send message'} <Send size={18} />
+                                    {loading ? 'Sending…' : 'Send message'}
+                                    <Send size={18} />
                                 </button>
                             </form>
                         )}

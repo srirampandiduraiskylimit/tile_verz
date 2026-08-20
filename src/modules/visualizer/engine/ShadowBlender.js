@@ -51,6 +51,8 @@ export default class ShadowBlender {
     this.luminanceCanvas = ensureCanvas(this.luminanceCanvas, w, h);
 
     const ctx = this.luminanceCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
     ctx.drawImage(roomImage, 0, 0, w, h);
 
     const imageData = ctx.getImageData(0, 0, w, h);
@@ -64,7 +66,7 @@ export default class ShadowBlender {
       d[i] = L;
       d[i + 1] = L;
       d[i + 2] = L;
-      // Keep alpha as-is
+      d[i + 3] = 255;
 
       const pxIndex = i / 4;
       const x = pxIndex % w;
@@ -80,13 +82,13 @@ export default class ShadowBlender {
     const avg = samples ? (sum / samples) : 128;
     if (avg < 105) {
       this.multiplyStrength = 0.22;
-      this.overlayStrength = 0.24;
+      this.overlayStrength = 0.20;
     } else if (avg < 140) {
-      this.multiplyStrength = 0.3;
-      this.overlayStrength = 0.2;
+      this.multiplyStrength = 0.28;
+      this.overlayStrength = 0.16;
     } else {
-      this.multiplyStrength = 0.45;
-      this.overlayStrength = 0.15;
+      this.multiplyStrength = 0.32;
+      this.overlayStrength = 0.12;
     }
   }
 

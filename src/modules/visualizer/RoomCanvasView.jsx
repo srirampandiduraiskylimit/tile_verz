@@ -18,14 +18,14 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { getRoomImageList, getRoomImageUrl, uploadRoomImage, deleteRoomImage, exportRoomDesign } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Sparkles, Trash2, ChevronDown, Download, Layers } from 'lucide-react';
-import { generateTilePattern, normalizeWallTileExtentsMm } from '../../utils/tileUtils';
+import { generateTilePattern, normalizeWallTileExtentsMm, parseTileSizeMm } from '../../utils/tileUtils';
 import { isPsdFile, extractPsdLayersFromFile } from '../../utils/psdToImage';
 import RoomCanvasEngine from './RoomCanvasEngine';
 import SurfaceIndicator from './components/SurfaceIndicator';
 
 // ── Default settings ────────────────────────────────────────────────────────
 
-const INITIAL_SETTINGS = { layout: 'straight', groutSize: 0, groutColor: '#808080', rowCount: 4, columnCount: 4 };
+const INITIAL_SETTINGS = { layout: 'straight', groutSize: 0, groutColor: 'transparent' };
 
 const TILE_OPTIONS = [
   { name: "Calacatta Marble", image: "/designs/marble_tile_premium.png", size: "2\u00d72 ft", dimensions: { width: 2, height: 2 } },
@@ -251,17 +251,20 @@ const RoomCanvasView = () => {
     if (requestId !== patternRequestIdRef.current) return;
     if (res?.canvas && engineRef.current) {
       const primary = designs?.[0];
+      const parsedSize = primary ? parseTileSizeMm(primary) : null;
       const wallExtentsPrimary = primary ? normalizeWallTileExtentsMm(primary) : null;
-      const tileSizeMm = wallExtentsPrimary
-        ? { width: wallExtentsPrimary.widthMm, height: wallExtentsPrimary.heightMm }
-        : { width: 600, height: 600 };
-      const cacheKey = `${designs.map((d) => d.name).join('-')}-${settings.layout}-${settings.groutSize}-${surfaceId}-horiz`;
+      const tileSizeMm = parsedSize
+        ? { width: parsedSize.width, height: parsedSize.height }
+        : wallExtentsPrimary
+          ? { width: wallExtentsPrimary.widthMm, height: wallExtentsPrimary.heightMm }
+          : { width: 600, height: 600 };
+      const cacheKey = `${designs.map((d) => d.name || d.id || 'tile').join('-')}-${settings.layout}-${settings.groutSize}-${surfaceId}-horiz`;
       engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
         tileSizeMm,
         layout: settings.layout || 'straight',
         rotationDeg: settings.rotationDeg || 0,
-        rowCount: settings.rowCount ?? 4,
-        columnCount: settings.columnCount ?? 4,
+        rowCount: settings.rowCount != null && settings.rowCount >= 1 ? settings.rowCount : undefined,
+        columnCount: settings.columnCount != null && settings.columnCount >= 1 ? settings.columnCount : undefined,
         groutSize: settings.groutSize,
         groutColor: settings.groutColor,
       });
@@ -271,15 +274,15 @@ const RoomCanvasView = () => {
   // ── Handlers: surface selection (via indicators) ──────────────────────
 
   const handleIndicatorClick = useCallback((surfaceId) => {
-    const newId = selectedSurfaceId === surfaceId ? null : surfaceId;
-    setSelectedSurfaceId(newId);
-    engineRef.current?.selectSurface(newId);
+    if (!surfaceId) return;
+    setSelectedSurfaceId(surfaceId);
+    engineRef.current?.selectSurface(surfaceId);
 
-    // If user has a tile selected and switches to a new surface, apply tile there too
-    if (newId && selectedTile) {
-      applyTileToEngine([selectedTile], tileSettings, newId);
+    // If user has a tile selected, apply tile to selected surface
+    if (selectedTile) {
+      applyTileToEngine([selectedTile], tileSettings, surfaceId);
     }
-  }, [selectedSurfaceId, selectedTile, tileSettings, applyTileToEngine]);
+  }, [selectedTile, tileSettings, applyTileToEngine]);
 
   const handleIndicatorHover = useCallback((surfaceId) => {
     setHoveredSurfaceId(surfaceId);
@@ -534,6 +537,7 @@ const RoomCanvasView = () => {
                   roomImageUrl={displayImageUrl}
                   psdBuffer={psdBuffer}
                   onSurfacesReady={handleSurfacesReady}
+                  onSurfaceClick={handleIndicatorClick}
                   onError={handleEngineError}
                 />
 
@@ -550,6 +554,8 @@ const RoomCanvasView = () => {
                     onClick={handleIndicatorClick}
                   />
                 )}
+
+
               </div>
 
               {/* ── Bottom action bar ── */}

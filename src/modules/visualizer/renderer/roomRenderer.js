@@ -15,6 +15,8 @@ export function renderRoomLayers(ctx, {
 }) {
   if (!ctx || !roomImage || !width || !height) return;
   ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, width, height);
   ctx.drawImage(roomImage, 0, 0, width, height);
 
   const activeMasks = [];

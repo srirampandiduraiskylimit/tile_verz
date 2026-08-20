@@ -151,7 +151,12 @@ export default class RenderCompositor {
     // Offscreen composite buffer
     this._compositeBuffer = ensureCanvas(this._compositeBuffer, w, h);
     const bCtx = this._compositeBuffer.getContext('2d');
+    bCtx.imageSmoothingEnabled = true;
+    try { bCtx.imageSmoothingQuality = 'high'; } catch (_) {}
     bCtx.clearRect(0, 0, w, h);
+
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = 'high'; } catch (_) {}
 
     // Ensure combined mask buffer is correctly sized
     this._combinedMaskBuffer = ensureCanvas(this._combinedMaskBuffer, w, h);

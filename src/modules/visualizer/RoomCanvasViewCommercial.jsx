@@ -38,6 +38,7 @@ import {
   generateBathroomPlacedRowsPattern,
   canPlaceNextBathroomWallRow,
   normalizeWallTileExtentsMm,
+  parseTileSizeMm,
 } from "../../utils/tileUtils";
 import { isPsdFile, extractPsdLayersFromFile } from "../../utils/psdToImage";
 import {
@@ -60,7 +61,7 @@ import { filterVisualizerTilesForUser } from "../../utils/tileVisibility";
 const INITIAL_SETTINGS = {
   layout: "straight",
   groutSize: 0,
-  groutColor: "#6b6b6b",
+  groutColor: "transparent",
   rotationDeg: 0,
   solidColor: null,
   rowCount: 0,
@@ -78,12 +79,12 @@ const DEFAULT_CATEGORIES = [
   "bedroom",
   "bathroom",
   "commercial",
-  "elevation",
+  // "elevation",
   "portico",
   "staircase",
-  "outdoor",
+  // "outdoor",
 ];
-const HIDDEN_ROOM_CATEGORIES = new Set(["hall", "balcony"]);
+const HIDDEN_ROOM_CATEGORIES = new Set(["hall", "balcony", "outdoor"]);
 const LAYOUT_PRESETS = [
   {
     id: "stack",
@@ -211,7 +212,7 @@ const DEFAULT_TILE_PICKER_MODE = /** @type {'dropdown'|'fullList'} */ (
 const LOCAL_ROOM_CATEGORY_PATHS = {
   "living-room": {
     folder: "livingroom",
-    rooms: ["living-1", "living-2", "livingroom-6", "living-7"],
+    rooms: ["living-1", "living-2", "livingroom-6", "living-7", "living-8"],
   },
   kitchen: {
     folder: "kitchen",
@@ -240,13 +241,13 @@ const LOCAL_ROOM_CATEGORY_PATHS = {
     ],
   },
   commercial: { folder: "commercial", rooms: ["commercial-1", "commercial-2"] },
-  elevation: { folder: "elevation", rooms: ["elevation-1", "elevation-2"] },
+  // elevation: { folder: "elevation", rooms: ["elevation-1", "elevation-2"] },
   portico: {
     folder: "portico",
     rooms: ["portico-1", "portico-2", "portico-6", "portico-7"],
   },
   staircase: { folder: "staircase", rooms: ["staircase-1", "staircase-2"] },
-  outdoor: { folder: "outdoor", rooms: ["outdoor-1", "outdoor-2"] },
+  // outdoor: { folder: "outdoor", rooms: ["outdoor-1", "outdoor-2"] },
 };
 const LOCAL_JSON_ROOMS_CACHE = new Map();
 // const LOCAL_ROOM_CONFIGS = {
@@ -375,27 +376,27 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
-    {
-      id: "local-bedroom-2",
-      filename: "Bedroom-1",
-      key: "local-bedroom-2",
-      category: "bedroom",
-      url: "/rooms/bedroom/bedroom-3/bedroom-3-original.png",
-      roomConfig: {
-        background: "/rooms/bedroom/bedroom-3/bedroom-3-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bedroom/bedroom-3/bedroom-3-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bedroom/bedroom-3/bedroom-3-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bedroom-2",
+    //   filename: "Bedroom-1",
+    //   key: "local-bedroom-2",
+    //   category: "bedroom",
+    //   url: "/rooms/bedroom/bedroom-3/bedroom-3-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bedroom/bedroom-3/bedroom-3-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bedroom/bedroom-3/bedroom-3-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bedroom/bedroom-3/bedroom-3-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: 'local-bedroom-3',
     //   filename: 'Bedroom-3',
@@ -413,7 +414,7 @@ const LOCAL_ROOM_CONFIGS = {
     // },
     {
       id: "local-bedroom-5",
-      filename: "Bedroom-2",
+      filename: "Bedroom-1",
       key: "local-bedroom-5",
       category: "bedroom",
       url: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
@@ -421,7 +422,7 @@ const LOCAL_ROOM_CONFIGS = {
         background: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
         surfaces: {
           floor: {
-            mask: "/rooms/bedroom/bedroom-5/bed-room-5-floor-bg.png",
+            mask: "/rooms/bedroom/bedroom-5/floor.png",
             label: "Floor",
           },
           wall: {
@@ -434,7 +435,7 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-bedroom-6",
-      filename: "Bedroom-3",
+      filename: "Bedroom-2",
       key: "local-bedroom-6",
       category: "bedroom",
       url: "/rooms/bedroom/bedroom-6/bed-room-6-original.png",
@@ -455,17 +456,93 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-bedroom-7",
-      filename: "Bedroom 4",
+      filename: "Bedroom-3",
       key: "local-bedroom-7",
       category: "bedroom",
-      url: "/rooms/bedroom/bedroom-7/bedroom-7-original.png",
+      url: "/rooms/bedroom/bedroom-7/org.png",
       roomConfig: {
-        background: "/rooms/bedroom/bedroom-7/bedroom-7-original.png",
+        background: "/rooms/bedroom/bedroom-7/org.png",
         surfaces: {
           floor: {
             mask: "/rooms/bedroom/bedroom-7/bedroom-7-floor-bg.png",
             label: "Floor",
           },
+          // wall: {
+          //   mask: "/rooms/bedroom/bedroom-6/bed-room-6-wall-bg.png",
+          //   label: "Wall",
+          // },
+        },
+      },
+      source: "local",
+    },
+
+    // {
+    //   id: "local-bedroom-8",
+    //   filename: "Bedroom-5",
+    //   key: "local-bedroom-8",
+    //   category: "bedroom",
+    //   url: "/rooms/bedroom/bedroom-8/org.png",
+    //   roomConfig: {
+    //     background: "/rooms/bedroom/bedroom-8/org.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bedroom/bedroom-8/floor.jpeg",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bedroom/bedroom-8/center.jpeg",
+    //         label: "Wall",
+    //       },
+    //       // wallLeft: {
+    //       //   mask: "/rooms/bedroom/bedroom-8/left.png",
+    //       //   label: "Left Wall",
+    //       // },
+    //       wall: {
+    //         mask: "/rooms/bedroom/bedroom-8/right_1.jpeg",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    {
+      id: "local-bedroom-10",
+      filename: "Bedroom-4",
+      key: "local-bedroom-10",
+      category: "bedroom",
+      url: "/rooms/bedroom/bedroom-10/org.png",
+      roomConfig: {
+        background: "/rooms/bedroom/bedroom-10/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/bedroom/bedroom-10/floor.jpeg",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/bedroom/bedroom-10/center.jpeg",
+            label: "Wall",
+          }
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-bedroom-11",
+      filename: "Bedroom-5",
+      key: "local-bedroom-11",
+      category: "bedroom",
+      url: "/rooms/bedroom/bedroom-11/org.jpeg",
+      roomConfig: {
+        background: "/rooms/bedroom/bedroom-11/org.jpeg",
+        surfaces: {
+          floor: {
+            mask: "/rooms/bedroom/bedroom-11/floor.jpeg",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/bedroom/bedroom-11/center.jpeg",
+            label: "Wall",
+          }
         },
       },
       source: "local",
@@ -507,71 +584,71 @@ const LOCAL_ROOM_CONFIGS = {
       filename: "Living-1",
       key: "local-living-3",
       category: "living-room",
-      url: "/rooms/livingroom/living-3/download-org.png",
+      url: "/rooms/livingroom/living-3/org.png",
       roomConfig: {
-        background: "/rooms/livingroom/living-3/download-org.png",
+        background: "/rooms/livingroom/living-3/org.png",
         surfaces: {
           floor: {
-            mask: "/rooms/livingroom/living-3/download-floor-2.png",
+            mask: "/rooms/livingroom/living-3/floor-1.png",
             label: "Floor",
           },
           wall: {
-            mask: "/rooms/livingroom/living-3/download-wall-1.png",
+            mask: "/rooms/livingroom/living-3/centre.png",
             label: "wall",
           },
         },
       },
       source: "local",
     },
-    {
-      id: "local-living-4",
-      filename: "Living-2",
-      key: "local-living-4",
-      category: "living-room",
-      url: "/rooms/livingroom/living-4/living-room-4-original.png",
-      roomConfig: {
-        background: "/rooms/livingroom/living-4/living-room-4-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/livingroom/living-4/living-room-4-floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/livingroom/living-4/living-room-4-wall.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-living-5",
-      filename: "Living-3 ",
-      key: "local-living-5",
-      category: "living-room",
-      url: "/rooms/livingroom/living-5/living-room-5-original.png",
-      roomConfig: {
-        background: "/rooms/livingroom/living-5/living-room-5-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/livingroom/living-5/living-room-5-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/livingroom/living-5/living-room-5-wall-right.png",
-            label: "Wall",
-          },
-          rightwall: {
-            mask: "/rooms/livingroom/living-5/living-room-5-wall-left-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-living-4",
+    //   filename: "Living-2",
+    //   key: "local-living-4",
+    //   category: "living-room",
+    //   url: "/rooms/livingroom/living-4/living-room-4-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/livingroom/living-4/living-room-4-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/livingroom/living-4/living-room-4-floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/livingroom/living-4/living-room-4-wall.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-living-5",
+    //   filename: "Living-3 ",
+    //   key: "local-living-5",
+    //   category: "living-room",
+    //   url: "/rooms/livingroom/living-5/living-room-5-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/livingroom/living-5/living-room-5-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/livingroom/living-5/living-room-5-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/livingroom/living-5/living-room-5-wall-right.png",
+    //         label: "Wall",
+    //       },
+    //       rightwall: {
+    //         mask: "/rooms/livingroom/living-5/living-room-5-wall-left-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-living-6",
-      filename: "Living Room 4",
+      filename: "Living-2",
       key: "local-living-6",
       category: "living-room",
       url: "/rooms/livingroom/livingroom-6/livingroom-6-orginal-bg.png",
@@ -593,7 +670,7 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-living-7",
-      filename: "Living-7",
+      filename: "Living-3",
       key: "local-living-7",
       category: "living-7",
       url: "/rooms/livingroom/living-7/org.png",
@@ -606,6 +683,94 @@ const LOCAL_ROOM_CONFIGS = {
           },
           wall: {
             mask: "/rooms/livingroom/living-7/wall-1.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-living-8",
+      filename: "Living-4",
+      key: "local-living-8",
+      category: "living-8",
+      url: "/rooms/livingroom/living-8/org.jpg",
+      roomConfig: {
+        background: "/rooms/livingroom/living-8/org.jpg",
+        surfaces: {
+          floor: {
+            mask: "/rooms/livingroom/living-8/floor.jpeg",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/livingroom/living-8/wall.jpeg",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+
+    {
+      id: "local-living-9",
+      filename: "Living-5",
+      key: "local-living-9",
+      category: "living-9",
+      url: "/rooms/livingroom/living-9/org.png",
+      roomConfig: {
+        background: "/rooms/livingroom/living-9/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/livingroom/living-9/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/livingroom/living-9/center.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-living-10",
+      filename: "Living-6",
+      key: "local-living-10",
+      category: "living-10",
+      url: "/rooms/livingroom/living-10/org.jpeg",
+      roomConfig: {
+        background: "/rooms/livingroom/living-10/org.jpeg",
+        surfaces: {
+          floor: {
+            mask: "/rooms/livingroom/living-10/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/livingroom/living-10/center.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-living-11",
+      filename: "Living-7",
+      key: "local-living-11",
+      category: "living-11",
+      url: "/rooms/livingroom/living-11/org.png",
+      roomConfig: {
+        background: "/rooms/livingroom/living-11/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/livingroom/living-11/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/livingroom/living-11/left.png",
             label: "Wall",
           },
         },
@@ -644,27 +809,27 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
-    {
-      id: "local-bathroom-3",
-      filename: "Bathroom 1",
-      key: "local-bathroom-3",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-3/bathroom-3-original.png",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-3/bathroom-3-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-3/bathroom-3-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bathoom/bathroom-3/bathroom-3-wall-bg1.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bathroom-3",
+    //   filename: "Bathroom 1",
+    //   key: "local-bathroom-3",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-3/bathroom-3-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-3/bathroom-3-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-3/bathroom-3-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bathoom/bathroom-3/bathroom-3-wall-bg1.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: 'local-bathroom-4',
     //   filename: 'Bathroom 4',
@@ -680,48 +845,48 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
-    {
-      id: "local-bathroom-5",
-      filename: "Bathroom 2",
-      key: "local-bathroom-5",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-5/bathroom-5-original.png",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-5/bathroom-5-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-5/bathroom-5-floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bathoom/bathroom-5/bathroom-5-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-bathroom-6",
-      filename: "Bathroom 3",
-      key: "local-bathroom-6",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-6/bathroom-original.png",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-6/bathroom-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-6/bathroom-floor_mask.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bathoom/bathroom-6/bathroom-wall_mask.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bathroom-5",
+    //   filename: "Bathroom 2",
+    //   key: "local-bathroom-5",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-5/bathroom-5-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-5/bathroom-5-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-5/bathroom-5-floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bathoom/bathroom-5/bathroom-5-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-bathroom-6",
+    //   filename: "Bathroom 3",
+    //   key: "local-bathroom-6",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-6/bathroom-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-6/bathroom-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-6/bathroom-floor_mask.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bathoom/bathroom-6/bathroom-wall_mask.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: 'local-bathroom-7',
     //   filename: 'Bathroom 4',
@@ -772,51 +937,198 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
+    // {
+    //   id: "local-bathroom-11",
+    //   filename: "Bathroom 4",
+    //   key: "local-bathroom-11",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-11/bathroom-11-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/bathoom/bathroom-11/bathroom-11-wall-bg.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-11/bathroom-11-left-bg.png",
+    //         label: "Left Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-bathroom-10",
+    //   filename: "Bathroom 5",
+    //   key: "local-bathroom-10",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-10/bathroom-10-orginal.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-10/bathroom-10-orginal.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-10/bathroom-10-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bathoom/bathroom-10/bathroom-10-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-10/bathroom-10-left-wall.png",
+    //         label: "Left Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+
+    // {
+    //   id: "local-bathroom-12",
+    //   filename: "bathroom-12",
+    //   key: "bathroom-12",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-12/org.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-12/org.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-12/floor_1.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/bathoom/bathroom-12/center.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-12/left.png",
+    //         label: "Left Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/bathoom/bathroom-12/right-1.png",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-bathroom-13",
+    //   filename: "bathroom-13",
+    //   key: "bathroom-13",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-13/org.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-13/org.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-13/floor_1.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/bathoom/bathroom-13/center_2.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-13/left.png",
+    //         label: "Left Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/bathoom/bathroom-13/right-1.png",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-bathroom-14",
+    //   filename: "bathroom-14",
+    //   key: "bathroom-14",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-14/org.jpeg",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-14/org.jpeg",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-14/floor-1.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/bathoom/bathroom-14/center-1.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-14/left.png",
+    //         label: "Left Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/bathoom/bathroom-14/right.png",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+
+    // {
+    //   id: "local-bathroom-15",
+    //   filename: "bathroom-15",
+    //   key: "bathroom-15",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-15/1.png",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-15/1.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-15/Floor.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/bathoom/bathroom-15/Centre.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-15/Left_Side.png",
+    //         label: "Left Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/bathoom/bathroom-15/Right_Side.png",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
-      id: "local-bathroom-11",
-      filename: "Bathroom 4",
-      key: "local-bathroom-11",
+      id: "local-bathroom-16",
+      filename: "bathroom-1",
+      key: "bathroom-16",
       category: "bathroom",
-      url: "/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png",
+      url: "/rooms/bathoom/bathroom-16/org.png",
       roomConfig: {
-        background: "/rooms/bathoom/bathroom-11/bathroom-11-orginal-bg.png",
+        background: "/rooms/bathoom/bathroom-16/org.png",
         surfaces: {
           floor: {
-            mask: "/rooms/bathoom/bathroom-11/bathroom-11-floor-bg.png",
+            mask: "/rooms/bathoom/bathroom-16/floor.png",
             label: "Floor",
           },
           wallCenter: {
-            mask: "/rooms/bathoom/bathroom-11/bathroom-11-wall-bg.png",
+            mask: "/rooms/bathoom/bathroom-16/center.png",
             label: "Center Wall",
           },
           wallLeft: {
-            mask: "/rooms/bathoom/bathroom-11/bathroom-11-left-bg.png",
+            mask: "/rooms/bathoom/bathroom-16/left.png",
             label: "Left Wall",
           },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-bathroom-10",
-      filename: "Bathroom 5",
-      key: "local-bathroom-10",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-10/bathroom-10-orginal.png",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-10/bathroom-10-orginal.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-10/bathroom-10-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bathoom/bathroom-10/bathroom-10-wall-bg.png",
-            label: "Wall",
-          },
-          wallLeft: {
-            mask: "/rooms/bathoom/bathroom-10/bathroom-10-left-wall.png",
-            label: "Left Wall",
+          wallRight: {
+            mask: "/rooms/bathoom/bathroom-16/right.png",
+            label: "Right Wall",
           },
         },
       },
@@ -824,86 +1136,54 @@ const LOCAL_ROOM_CONFIGS = {
     },
 
     {
-      id: "local-bathroom-12",
-      filename: "bathroom-12",
-      key: "bathroom-12",
+      id: "local-bathroom-17",
+      filename: "bathroom-2",
+      key: "bathroom-17",
       category: "bathroom",
-      url: "/rooms/bathoom/bathroom-12/org.png",
+      url: "/rooms/bathoom/bathroom-17/org.png",
       roomConfig: {
-        background: "/rooms/bathoom/bathroom-12/org.png",
+        background: "/rooms/bathoom/bathroom-17/org.png",
         surfaces: {
           floor: {
-            mask: "/rooms/bathoom/bathroom-12/floor_1.png",
+            mask: "/rooms/bathoom/bathroom-17/floor.png",
             label: "Floor",
           },
           wallCenter: {
-            mask: "/rooms/bathoom/bathroom-12/center.png",
+            mask: "/rooms/bathoom/bathroom-17/center.jpeg",
             label: "Center Wall",
           },
           wallLeft: {
-            mask: "/rooms/bathoom/bathroom-12/left.png",
+            mask: "/rooms/bathoom/bathroom-17/left.png",
             label: "Left Wall",
           },
           wallRight: {
-            mask: "/rooms/bathoom/bathroom-12/right-1.png",
+            mask: "/rooms/bathoom/bathroom-17/right.png",
             label: "Right Wall",
           },
         },
       },
       source: "local",
     },
+
     {
-      id: "local-bathroom-13",
-      filename: "bathroom-13",
-      key: "bathroom-13",
+      id: "local-bathroom-18",
+      filename: "bathroom-3",
+      key: "bathroom-18",
       category: "bathroom",
-      url: "/rooms/bathoom/bathroom-13/org.png",
+      url: "/rooms/bathoom/bathroom-18/org.jpeg",
       roomConfig: {
-        background: "/rooms/bathoom/bathroom-13/org.png",
+        background: "/rooms/bathoom/bathroom-18/org.jpeg",
         surfaces: {
           floor: {
-            mask: "/rooms/bathoom/bathroom-13/floor_1.png",
+            mask: "/rooms/bathoom/bathroom-18/floor.png",
             label: "Floor",
           },
-          wallCenter: {
-            mask: "/rooms/bathoom/bathroom-13/center_2.png",
-            label: "Center Wall",
-          },
           wallLeft: {
-            mask: "/rooms/bathoom/bathroom-13/left.png",
+            mask: "/rooms/bathoom/bathroom-18/leftwall.jpeg",
             label: "Left Wall",
           },
           wallRight: {
-            mask: "/rooms/bathoom/bathroom-13/right-1.png",
-            label: "Right Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-bathroom-14",
-      filename: "bathroom-14",
-      key: "bathroom-14",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-14/org.jpeg",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-14/org.jpeg",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-14/floor-1.png",
-            label: "Floor",
-          },
-          wallCenter: {
-            mask: "/rooms/bathoom/bathroom-14/center-1.png",
-            label: "Center Wall",
-          },
-          wallLeft: {
-            mask: "/rooms/bathoom/bathroom-14/left.png",
-            label: "Left Wall",
-          },
-          wallRight: {
-            mask: "/rooms/bathoom/bathroom-14/right.png",
+            mask: "/rooms/bathoom/bathroom-18/rightwall.jpeg",
             label: "Right Wall",
           },
         },
@@ -912,60 +1192,60 @@ const LOCAL_ROOM_CONFIGS = {
     },
   ],
   commercial: [
-    {
-      id: "local-commercial-1",
-      filename: "Commercial-1",
-      key: "local-commercial-1",
-      category: "commercial",
-      url: "/rooms/commercial/commercial-1/commerical-1-original.png",
-      roomConfig: {
-        background: "/rooms/commercial/commercial-1/commerical-1-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/commercial/commercial-1/commerical-1-floor-bg.png",
-            label: "Floor",
-          },
-          wallCenter: {
-            mask: "/rooms/commercial/commercial-1/commerical-1-wall-center.png",
-            label: "Center Wall",
-          },
-          wallRight: {
-            mask: "/rooms/commercial/commercial-1/commerical-1-wall-right.png",
-            label: "Right Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-commercial-2",
-      filename: "Commercial-2",
-      key: "local-commercial-2",
-      category: "commercial",
-      url: "/rooms/commercial/commercial-2/commerical-2-original.png",
-      roomConfig: {
-        background: "/rooms/commercial/commercial-2/commerical-2-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/commercial/commercial-2/commerical-2-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/commercial/commercial-2/commerical-2-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-commercial-1",
+    //   filename: "Commercial-1",
+    //   key: "local-commercial-1",
+    //   category: "commercial",
+    //   url: "/rooms/commercial/commercial-1/commerical-1-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/commercial/commercial-1/commerical-1-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/commercial/commercial-1/commerical-1-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wallCenter: {
+    //         mask: "/rooms/commercial/commercial-1/commerical-1-wall-center.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/commercial/commercial-1/commerical-1-wall-right.png",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-commercial-2",
+    //   filename: "Commercial-2",
+    //   key: "local-commercial-2",
+    //   category: "commercial",
+    //   url: "/rooms/commercial/commercial-2/commerical-2-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/commercial/commercial-2/commerical-2-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/commercial/commercial-2/commerical-2-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/commercial/commercial-2/commerical-2-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-commercial-3",
-      filename: "Commercial-3",
+      filename: "Commercial-1",
       key: "local-commercial-3",
       category: "commercial",
-      url: "/rooms/commercial/commercial-3/commercial-3-original.png",
+      url: "/rooms/commercial/commercial-3/org_7.jpeg",
       roomConfig: {
-        background: "/rooms/commercial/commercial-3/commercial-3-original.png",
+        background: "/rooms/commercial/commercial-3/org_7.jpeg",
         surfaces: {
           floor: {
             mask: "/rooms/commercial/commercial-3/commercial-3-floor-bg.png",
@@ -981,7 +1261,7 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-commercial-4",
-      filename: "Commercial-4",
+      filename: "Commercial-2",
       key: "local-commercial-4",
       category: "commercial",
       url: "/rooms/commercial/commercial-4/commercial-4-original.png",
@@ -1002,12 +1282,12 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-commercial-5",
-      filename: "Commercial-5",
+      filename: "Commercial-3",
       key: "local-commercial-5",
       category: "commercial",
-      url: "/rooms/commercial/commercial-5/commercial-5-original.png",
+      url: "/rooms/commercial/commercial-5/org.png",
       roomConfig: {
-        background: "/rooms/commercial/commercial-5/commercial-5-original.png",
+        background: "/rooms/commercial/commercial-5/org.png",
         surfaces: {
           floor: {
             mask: "/rooms/commercial/commercial-5/commercial-5-floor-bg.png",
@@ -1022,87 +1302,87 @@ const LOCAL_ROOM_CONFIGS = {
       source: "local",
     },
   ],
-  elevation: [
-    {
-      id: "local-elevation-1",
-      filename: "Elevation-1",
-      key: "local-elevation-1",
-      category: "elevation",
-      url: "/rooms/elevation/elevation-1/elevation-1-original.png",
-      roomConfig: {
-        background: "/rooms/elevation/elevation-1/elevation-1-original.png",
-        surfaces: {
-          wall: {
-            mask: "/rooms/elevation/elevation-1/elevation-1-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    // {
-    //   id: 'local-elevation-2',
-    //   filename: 'Elevation-2',
-    //   key: 'local-elevation-2',
-    //   category: 'elevation',
-    //   url: '/rooms/elevation/elevation-2/elevation-2-original.png',
-    //   roomConfig: {
-    //     background: '/rooms/elevation/elevation-2/elevation-2-original.png',
-    //     surfaces: {
-    //       wall: { mask: '/rooms/elevation/elevation-2/elevation-2-wall-bg.png', label: 'Wall' },
-    //     },
-    //   },
-    //   source: 'local',
-    // },
-    // {
-    //   id: 'local-elevation-3',
-    //   filename: 'Elevation-3',
-    //   key: 'local-elevation-3',
-    //   category: 'elevation',
-    //   url: '/rooms/elevation/elevation-3/elevation-3-original.png',
-    //   roomConfig: {
-    //     background: '/rooms/elevation/elevation-3/elevation-3-original.png',
-    //     surfaces: {
-    //       wall: { mask: '/rooms/elevation/elevation-3/elevation-3-wall-bg.png', label: 'Wall' },
-    //     },
-    //   },
-    //   source: 'local',
-    // },
-    {
-      id: "local-elevation-4",
-      filename: "Elevation-4",
-      key: "local-elevation-4",
-      category: "elevation",
-      url: "/rooms/elevation/elevation-4/elevation-4-original.png",
-      roomConfig: {
-        background: "/rooms/elevation/elevation-4/elevation-4-original.png",
-        surfaces: {
-          wall: {
-            mask: "/rooms/elevation/elevation-4/elevation-4-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-elevation-5",
-      filename: "Elevation-5",
-      key: "local-elevation-5",
-      category: "elevation",
-      url: "/rooms/elevation/elevation-5/elevation-5-original.png",
-      roomConfig: {
-        background: "/rooms/elevation/elevation-5/elevation-5-original.png",
-        surfaces: {
-          wall: {
-            mask: "/rooms/elevation/elevation-5/elevation-5-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-  ],
+  // elevation: [
+  //   {
+  //     id: "local-elevation-1",
+  //     filename: "Elevation-1",
+  //     key: "local-elevation-1",
+  //     category: "elevation",
+  //     url: "/rooms/elevation/elevation-1/elevation-1-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/elevation/elevation-1/elevation-1-original.png",
+  //       surfaces: {
+  //         wall: {
+  //           mask: "/rooms/elevation/elevation-1/elevation-1-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  //   // {
+  //   //   id: 'local-elevation-2',
+  //   //   filename: 'Elevation-2',
+  //   //   key: 'local-elevation-2',
+  //   //   category: 'elevation',
+  //   //   url: '/rooms/elevation/elevation-2/elevation-2-original.png',
+  //   //   roomConfig: {
+  //   //     background: '/rooms/elevation/elevation-2/elevation-2-original.png',
+  //   //     surfaces: {
+  //   //       wall: { mask: '/rooms/elevation/elevation-2/elevation-2-wall-bg.png', label: 'Wall' },
+  //   //     },
+  //   //   },
+  //   //   source: 'local',
+  //   // },
+  //   // {
+  //   //   id: 'local-elevation-3',
+  //   //   filename: 'Elevation-3',
+  //   //   key: 'local-elevation-3',
+  //   //   category: 'elevation',
+  //   //   url: '/rooms/elevation/elevation-3/elevation-3-original.png',
+  //   //   roomConfig: {
+  //   //     background: '/rooms/elevation/elevation-3/elevation-3-original.png',
+  //   //     surfaces: {
+  //   //       wall: { mask: '/rooms/elevation/elevation-3/elevation-3-wall-bg.png', label: 'Wall' },
+  //   //     },
+  //   //   },
+  //   //   source: 'local',
+  //   // },
+  //   {
+  //     id: "local-elevation-4",
+  //     filename: "Elevation-4",
+  //     key: "local-elevation-4",
+  //     category: "elevation",
+  //     url: "/rooms/elevation/elevation-4/elevation-4-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/elevation/elevation-4/elevation-4-original.png",
+  //       surfaces: {
+  //         wall: {
+  //           mask: "/rooms/elevation/elevation-4/elevation-4-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  //   {
+  //     id: "local-elevation-5",
+  //     filename: "Elevation-5",
+  //     key: "local-elevation-5",
+  //     category: "elevation",
+  //     url: "/rooms/elevation/elevation-5/elevation-5-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/elevation/elevation-5/elevation-5-original.png",
+  //       surfaces: {
+  //         wall: {
+  //           mask: "/rooms/elevation/elevation-5/elevation-5-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  // ],
   kitchen: [
     {
       id: "local-kitchen-1",
@@ -1203,30 +1483,30 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
-    {
-      id: "local-kitchen-6",
-      filename: "Kitchen 6",
-      key: "local-kitchen-6",
-      category: "kitchen",
-      url: "/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png",
-      roomConfig: {
-        background: "/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png",
-        surfaces: {
-          wallCenter: {
-            mask: "/rooms/kitchen/kitchen-6/kitchen-6-wall-bg.png",
-            label: "Center Wall",
-          },
-          wallLeft: {
-            mask: "/rooms/kitchen/kitchen-6/kitchen-6-left-wall-bg.png",
-            label: "Left Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-kitchen-6",
+    //   filename: "Kitchen 6",
+    //   key: "local-kitchen-6",
+    //   category: "kitchen",
+    //   url: "/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png",
+    //   roomConfig: {
+    //     background: "/rooms/kitchen/kitchen-6/kitchen-6-orginall-bg.png",
+    //     surfaces: {
+    //       wallCenter: {
+    //         mask: "/rooms/kitchen/kitchen-6/kitchen-6-wall-bg.png",
+    //         label: "Center Wall",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/kitchen/kitchen-6/kitchen-6-left-wall-bg.png",
+    //         label: "Left Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-kitchen-7",
-      filename: "Kitchen 7",
+      filename: "Kitchen-5",
       key: "local-kitchen-7",
       category: "kitchen",
       url: "/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png",
@@ -1245,160 +1525,204 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
+
+    {
+      id: "local-kitchen-8",
+      filename: "Kitchen-6",
+      key: "local-kitchen-8",
+      category: "kitchen",
+      url: "/rooms/kitchen/kitchen-8/org_1.png",
+      roomConfig: {
+        background: "/rooms/kitchen/kitchen-8/org_1.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/kitchen/kitchen-8/floor.jpeg",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/kitchen/kitchen-8/wall.jpeg",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-kitchen-9",
+      filename: "Kitchen-7",
+      key: "local-kitchen-9",
+      category: "kitchen",
+      url: "/rooms/kitchen/kitchen-9/org.png",
+      roomConfig: {
+        background: "/rooms/kitchen/kitchen-9/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/kitchen/kitchen-9/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/kitchen/kitchen-9/wall.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
   ],
-  outdoor: [
-    {
-      id: "local-outdoor-1",
-      filename: "Outdoor-1",
-      key: "local-outdoor-1",
-      category: "outdoor",
-      url: "/rooms/outdoor/outdoor-1/outdoor-1-original.png",
-      roomConfig: {
-        background: "/rooms/outdoor/outdoor-1/outdoor-1-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/outdoor/outdoor-1/outdoor-1-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/outdoor/outdoor-1/outdoor-1-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-outdoor-2",
-      filename: "Outdoor-2",
-      key: "local-outdoor-2",
-      category: "outdoor",
-      url: "/rooms/outdoor/outdoor-2/outdoor-2-original.png",
-      roomConfig: {
-        background: "/rooms/outdoor/outdoor-2/outdoor-2-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/outdoor/outdoor-2/outdoor-2-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/outdoor/outdoor-2/outdoor-2-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-outdoor-3",
-      filename: "Outdoor-3",
-      key: "local-outdoor-3",
-      category: "outdoor",
-      url: "/rooms/outdoor/outdoor-3/outdoor-3-original.png",
-      roomConfig: {
-        background: "/rooms/outdoor/outdoor-3/outdoor-3-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/outdoor/outdoor-3/outdoor-3-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/outdoor/outdoor-3/outdoor-3-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+  // outdoor: [
+  //   {
+  //     id: "local-outdoor-1",
+  //     filename: "Outdoor-1",
+  //     key: "local-outdoor-1",
+  //     category: "outdoor",
+  //     url: "/rooms/outdoor/outdoor-1/outdoor-1-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/outdoor/outdoor-1/outdoor-1-original.png",
+  //       surfaces: {
+  //         floor: {
+  //           mask: "/rooms/outdoor/outdoor-1/outdoor-1-floor-bg.png",
+  //           label: "Floor",
+  //         },
+  //         wall: {
+  //           mask: "/rooms/outdoor/outdoor-1/outdoor-1-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  //   {
+  //     id: "local-outdoor-2",
+  //     filename: "Outdoor-2",
+  //     key: "local-outdoor-2",
+  //     category: "outdoor",
+  //     url: "/rooms/outdoor/outdoor-2/outdoor-2-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/outdoor/outdoor-2/outdoor-2-original.png",
+  //       surfaces: {
+  //         floor: {
+  //           mask: "/rooms/outdoor/outdoor-2/outdoor-2-floor-bg.png",
+  //           label: "Floor",
+  //         },
+  //         wall: {
+  //           mask: "/rooms/outdoor/outdoor-2/outdoor-2-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  //   {
+  //     id: "local-outdoor-3",
+  //     filename: "Outdoor-3",
+  //     key: "local-outdoor-3",
+  //     category: "outdoor",
+  //     url: "/rooms/outdoor/outdoor-3/outdoor-3-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/outdoor/outdoor-3/outdoor-3-original.png",
+  //       surfaces: {
+  //         floor: {
+  //           mask: "/rooms/outdoor/outdoor-3/outdoor-3-floor-bg.png",
+  //           label: "Floor",
+  //         },
+  //         wall: {
+  //           mask: "/rooms/outdoor/outdoor-3/outdoor-3-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  //   // {
+  //   //   id: 'local-outdoor-4',
+  //   //   filename: 'Outdoor-4',
+  //   //   key: 'local-outdoor-4',
+  //   //   category: 'outdoor',
+  //   //   url: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+  //   //   roomConfig: {
+  //   //     background: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+  //   //     surfaces: {
+  //   //       floor: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-floor-bg.png', label: 'Floor' },
+  //   //       wall: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-wall-bg.png', label: 'Wall' },
+  //   //     },
+  //   //   },
+  //   //   source: 'local',
+  //   // },
+  //   {
+  //     id: "local-outdoor-5",
+  //     filename: "Outdoor-5",
+  //     key: "local-outdoor-5",
+  //     category: "outdoor",
+  //     url: "/rooms/outdoor/outdoor-5/outdoor-5-original.png",
+  //     roomConfig: {
+  //       background: "/rooms/outdoor/outdoor-5/outdoor-5-original.png",
+  //       surfaces: {
+  //         floor: {
+  //           mask: "/rooms/outdoor/outdoor-5/outdoor-5-floor-bg.png",
+  //           label: "Floor",
+  //         },
+  //         wall: {
+  //           mask: "/rooms/outdoor/outdoor-5/outdoor-5-wall-bg.png",
+  //           label: "Wall",
+  //         },
+  //       },
+  //     },
+  //     source: "local",
+  //   },
+  // ],
+  portico: [
     // {
-    //   id: 'local-outdoor-4',
-    //   filename: 'Outdoor-4',
-    //   key: 'local-outdoor-4',
-    //   category: 'outdoor',
-    //   url: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+    //   id: "local-portico-1",
+    //   filename: "Portico-1",
+    //   key: "local-portico-1",
+    //   category: "portico",
+    //   url: "/rooms/portico/portico-1/portico-1-original.png",
     //   roomConfig: {
-    //     background: '/rooms/outdoor/outdoor-4/outdoor-4-original.png',
+    //     background: "/rooms/portico/portico-1/portico-1-original.png",
     //     surfaces: {
-    //       floor: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-floor-bg.png', label: 'Floor' },
-    //       wall: { mask: '/rooms/outdoor/outdoor-4/outdoor-4-wall-bg.png', label: 'Wall' },
+    //       floor: {
+    //         mask: "/rooms/portico/portico-1/portico-1-floor-bg.png",
+    //         label: "Floor",
+    //       },
     //     },
     //   },
-    //   source: 'local',
+    //   source: "local",
     // },
-    {
-      id: "local-outdoor-5",
-      filename: "Outdoor-5",
-      key: "local-outdoor-5",
-      category: "outdoor",
-      url: "/rooms/outdoor/outdoor-5/outdoor-5-original.png",
-      roomConfig: {
-        background: "/rooms/outdoor/outdoor-5/outdoor-5-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/outdoor/outdoor-5/outdoor-5-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/outdoor/outdoor-5/outdoor-5-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-  ],
-  portico: [
-    {
-      id: "local-portico-1",
-      filename: "Portico-1",
-      key: "local-portico-1",
-      category: "portico",
-      url: "/rooms/portico/portico-1/portico-1-original.png",
-      roomConfig: {
-        background: "/rooms/portico/portico-1/portico-1-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/portico/portico-1/portico-1-floor-bg.png",
-            label: "Floor",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-portico-2",
-      filename: "Portico-2",
-      key: "local-portico-2",
-      category: "portico",
-      url: "/rooms/portico/portico-2/portico-2-original.png",
-      roomConfig: {
-        background: "/rooms/portico/portico-2/portico-2-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/portico/portico-2/portico-2-floor-bg.png",
-            label: "Floor",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-portico-3",
-      filename: "Portico-3",
-      key: "local-portico-3",
-      category: "portico",
-      url: "/rooms/portico/portico-3/portico-3-original.png",
-      roomConfig: {
-        background: "/rooms/portico/portico-3/portico-3-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/portico/portico-3/portico-3-floor-bg.png",
-            label: "Floor",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-portico-2",
+    //   filename: "Portico-2",
+    //   key: "local-portico-2",
+    //   category: "portico",
+    //   url: "/rooms/portico/portico-2/portico-2-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/portico/portico-2/portico-2-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/portico/portico-2/portico-2-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-portico-3",
+    //   filename: "Portico-3",
+    //   key: "local-portico-3",
+    //   category: "portico",
+    //   url: "/rooms/portico/portico-3/portico-3-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/portico/portico-3/portico-3-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/portico/portico-3/portico-3-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: 'local-portico-4',
     //   filename: 'Portico-4',
@@ -1429,7 +1753,7 @@ const LOCAL_ROOM_CONFIGS = {
     // },
     {
       id: "local-portico-6",
-      filename: "Portico 6",
+      filename: "Portico-1",
       key: "local-portico-6",
       category: "portico",
       url: "/rooms/portico/portico-6/portico-6-original.png",
@@ -1446,7 +1770,7 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-portico-7",
-      filename: "Portico 7",
+      filename: "Portico-2",
       key: "local-portico-7",
       category: "portico",
       url: "/rooms/portico/portico-7/portico-7-original.png",
@@ -1465,6 +1789,106 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
+
+    {
+      id: "local-portico-8",
+      filename: "Portico-3",
+      key: "local-portico-8",
+      category: "portico",
+      url: "/rooms/portico/portico-8/org.png",
+      roomConfig: {
+        background: "/rooms/portico/portico-8/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/portico/portico-8/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/portico/portico-8/wall.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-portico-9",
+      filename: "Portico-4",
+      key: "local-portico-9",
+      category: "portico",
+      url: "/rooms/portico/portico-9/org.png",
+      roomConfig: {
+        background: "/rooms/portico/portico-9/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/portico/portico-9/floor.png",
+            label: "Floor",
+          }
+        },
+      },
+      source: "local",
+    },
+    {
+      id: "local-portico-10",
+      filename: "Portico-5",
+      key: "local-portico-10",
+      category: "portico",
+      url: "/rooms/portico/portico-10/org.png",
+      roomConfig: {
+        background: "/rooms/portico/portico-10/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/portico/portico-10/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/portico/portico-10/wall.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-portico-11",
+      filename: "Portico-6",
+      key: "local-portico-11",
+      category: "portico",
+      url: "/rooms/portico/portico-11/org.png",
+      roomConfig: {
+        background: "/rooms/portico/portico-11/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/portico/portico-11/floor.png",
+            label: "Floor",
+          },
+          wall: {
+            mask: "/rooms/portico/portico-11/wall.png",
+            label: "Wall",
+          },
+        },
+      },
+      source: "local",
+    },
+
+    {
+      id: "local-portico-12",
+      filename: "Portico-7",
+      key: "local-portico-12",
+      category: "portico",
+      url: "/rooms/portico/portico-12/org.png",
+      roomConfig: {
+        background: "/rooms/portico/portico-12/org.png",
+        surfaces: {
+          floor: {
+            mask: "/rooms/portico/portico-12/floor.png",
+            label: "Floor",
+          }
+        },
+      },
+      source: "local",
+    },
   ],
   staircase: [
     {
@@ -1472,54 +1896,54 @@ const LOCAL_ROOM_CONFIGS = {
       filename: "Staircase-1",
       key: "local-staircase-1",
       category: "staircase",
-      url: "/rooms/staircase/staircase-1/step-riser-1-original.png",
+      url: "/rooms/staircase/staircase-1/org.png",
       roomConfig: {
-        background: "/rooms/staircase/staircase-1/step-riser-1-original.png",
+        background: "/rooms/staircase/staircase-1/org.png",
         surfaces: {
           floor: {
-            mask: "/rooms/staircase/staircase-1/step-riser-1-floor-bg.png",
+            mask: "/rooms/staircase/staircase-1/floor_1.png",
             label: "Floor",
           },
           steps: {
-            mask: "/rooms/staircase/staircase-1/step-riser-1-steps.png",
+            mask: "/rooms/staircase/staircase-1/steps.png",
             label: "Steps",
           },
           riser: {
-            mask: "/rooms/staircase/staircase-1/step-riser-1-riser.png",
+            mask: "/rooms/staircase/staircase-1/riser_1.png",
             label: "Riser",
           },
         },
       },
       source: "local",
     },
-    {
-      id: "local-staircase-2",
-      filename: "Staircase-2",
-      key: "local-staircase-2",
-      category: "staircase",
-      url: "/rooms/staircase/staircase-2/step-riser-2-original.png",
-      roomConfig: {
-        background: "/rooms/staircase/staircase-2/step-riser-2-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/staircase/staircase-2/step-riser-2-floor-bg.png",
-            label: "Floor",
-          },
-          steps: {
-            mask: "/rooms/staircase/staircase-2/step-riser-2-steps.png",
-            label: "Steps",
-          },
-          riser: {
-            mask: "/rooms/staircase/staircase-2/step-riser-2-rise.png",
-            label: "Riser",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-staircase-2",
+    //   filename: "Staircase-2",
+    //   key: "local-staircase-2",
+    //   category: "staircase",
+    //   url: "/rooms/staircase/staircase-2/step-riser-2-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/staircase/staircase-2/step-riser-2-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/staircase/staircase-2/step-riser-2-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       steps: {
+    //         mask: "/rooms/staircase/staircase-2/step-riser-2-steps.png",
+    //         label: "Steps",
+    //       },
+    //       riser: {
+    //         mask: "/rooms/staircase/staircase-2/step-riser-2-rise.png",
+    //         label: "Riser",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-staircase-3",
-      filename: "Staircase-3",
+      filename: "Staircase-2",
       key: "local-staircase-3",
       category: "staircase",
       url: "/rooms/staircase/staircase-3/steps-3-original.png",
@@ -1527,49 +1951,49 @@ const LOCAL_ROOM_CONFIGS = {
         background: "/rooms/staircase/staircase-3/steps-3-original.png",
         surfaces: {
           floor: {
-            mask: "/rooms/staircase/staircase-3/steps-3-floor-bg.png",
+            mask: "/rooms/staircase/staircase-3/floor.jpeg",
             label: "Floor",
           },
           steps: {
-            mask: "/rooms/staircase/staircase-3/steps-3-step-bg.png",
+            mask: "/rooms/staircase/staircase-3/steps.jpeg",
             label: "Steps",
           },
           riser: {
-            mask: "/rooms/staircase/staircase-3/steps-3-riser-bg.png",
+            mask: "/rooms/staircase/staircase-3/riser.jpeg",
             label: "Riser",
           },
         },
       },
       source: "local",
     },
-    {
-      id: "local-staircase-4",
-      filename: "Staircase-4",
-      key: "local-staircase-4",
-      category: "staircase",
-      url: "/rooms/staircase/staircase-4/steps-4-original.png",
-      roomConfig: {
-        background: "/rooms/staircase/staircase-4/steps-4-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/staircase/staircase-4/steps-4-floor-bg.png",
-            label: "Floor",
-          },
-          steps: {
-            mask: "/rooms/staircase/staircase-4/steps-4-step-bg.png",
-            label: "Steps",
-          },
-          riser: {
-            mask: "/rooms/staircase/staircase-4/steps-4-rise-bg.png",
-            label: "Riser",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-staircase-4",
+    //   filename: "Staircase-4",
+    //   key: "local-staircase-4",
+    //   category: "staircase",
+    //   url: "/rooms/staircase/staircase-4/steps-4-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/staircase/staircase-4/steps-4-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/staircase/staircase-4/steps-4-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       steps: {
+    //         mask: "/rooms/staircase/staircase-4/steps-4-step-bg.png",
+    //         label: "Steps",
+    //       },
+    //       riser: {
+    //         mask: "/rooms/staircase/staircase-4/steps-4-rise-bg.png",
+    //         label: "Riser",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-staircase-5",
-      filename: "Staircase-5",
+      filename: "Staircase-3",
       key: "local-staircase-5",
       category: "staircase",
       url: "/rooms/staircase/staircase-5/steps-5-original.png",
@@ -1760,6 +2184,19 @@ const RoomCanvasViewCommercial = () => {
   const [uploadTileCustomHeight, setUploadTileCustomHeight] = useState(450);
   const [uploadTileSizeKey, setUploadTileSizeKey] = useState("300 × 450 mm");
   const [uploadingTile, setUploadingTile] = useState(false);
+
+  const [windowWidth, setWindowWidth] = useState(
+    typeof window !== "undefined" ? window.innerWidth : 1200
+  );
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  const isSmallScreen = windowWidth < 1024;
+  const isMobile = windowWidth < 640;
 
   const [savingExport, setSavingExport] = useState(false);
   const [exportUrl, setExportUrl] = useState(null);
@@ -2029,15 +2466,11 @@ const RoomCanvasViewCommercial = () => {
       toastSuccess("Tile uploaded");
       setUploadTileFile(null);
       setUploadTileName("");
-      setUploadTileSizeKey(
-        TILE_SIZE_OPTIONS.find((s) => s.width === 300 && s.height === 450)
-          ?.label || "",
-      );
+      setUploadTileSizeKey("300 × 450 mm");
       setUploadTileCustomWidth(300);
       setUploadTileCustomHeight(450);
       if (uploadTileFileInputRef.current)
         uploadTileFileInputRef.current.value = "";
-      setUploadTileSizeKey("300 × 450 mm");
       await refreshTiles();
     } catch (err) {
       const status = err?.response?.status;
@@ -2323,15 +2756,18 @@ const RoomCanvasViewCommercial = () => {
           }-${colC ?? "auto"}-${settings.progressiveRows ? "prog" : "full"}-${Number(settings.totalRows) || 0
           }-${wallMaxTileCourses}-${res.patternPhysicalHeightMm || 0}-${res.patternBandCount || 0
           }-${JSON.stringify(settings.tileSpans || {})}-horiz-${surfaceId}`;
+        const parsedSizePrimary = primary ? parseTileSizeMm(primary) : null;
         const wallExtentsPrimary = primary
           ? normalizeWallTileExtentsMm(primary)
           : null;
-        const tileSizeMm = wallExtentsPrimary
-          ? {
-            width: wallExtentsPrimary.widthMm,
-            height: wallExtentsPrimary.heightMm,
-          }
-          : { width: 600, height: 600 };
+        const tileSizeMm = parsedSizePrimary
+          ? { width: parsedSizePrimary.width, height: parsedSizePrimary.height }
+          : wallExtentsPrimary
+            ? {
+              width: wallExtentsPrimary.widthMm,
+              height: wallExtentsPrimary.heightMm,
+            }
+            : { width: 600, height: 600 };
         engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
           tileSizeMm,
           // Important: placed-row generator already outputs a full wall-height stack with
@@ -2386,31 +2822,18 @@ const RoomCanvasViewCommercial = () => {
 
   const handleIndicatorClick = useCallback(
     (surfaceId) => {
+      if (!surfaceId) return;
       setRoomSelectorCollapsed(true);
       setControlPanelOpen(true);
-      setSelectedSurfaceIds((prev) => {
-        const exists = prev.includes(surfaceId);
-        if (exists) {
-          setActiveSurfaceId(null);
-          setHoveredSurfaceId(null);
-          setSelectedDesigns([]);
-          setSelectedTile(null);
-          setTileSettings(INITIAL_SETTINGS);
-          engineRef.current?.selectSurface(null);
-          engineRef.current?.hoverSurface(null);
-          setControlPanelOpen(false);
-          return [];
-        }
-        const saved = surfaceDesignState[surfaceId];
-        const savedDesigns = saved?.designs || [];
-        const savedSettings = saved?.settings || INITIAL_SETTINGS;
-        setActiveSurfaceId(surfaceId);
-        setSelectedDesigns(savedDesigns);
-        setSelectedTile(savedDesigns[0] || null);
-        setTileSettings(savedSettings);
-        engineRef.current?.selectSurface(surfaceId);
-        return [surfaceId];
-      });
+      const saved = surfaceDesignState[surfaceId];
+      const savedDesigns = saved?.designs || [];
+      const savedSettings = saved?.settings || INITIAL_SETTINGS;
+      setActiveSurfaceId(surfaceId);
+      setSelectedDesigns(savedDesigns);
+      setSelectedTile(savedDesigns[0] || null);
+      setTileSettings(savedSettings);
+      engineRef.current?.selectSurface(surfaceId);
+      setSelectedSurfaceIds([surfaceId]);
     },
     [surfaceDesignState],
   );
@@ -2568,6 +2991,12 @@ const RoomCanvasViewCommercial = () => {
     },
     [activeSurfaceId, activeCategory, selectedSurfaceType, applyTileToEngine],
   );
+
+  // Automatically re-apply tiles on the surface whenever tileSettings (expandFactor, rotationDeg, grout, layout) or selectedDesigns change
+  useEffect(() => {
+    if (!activeSurfaceId || !selectedDesigns.length || !engineRef.current) return;
+    applyTileToEngine(selectedDesigns, tileSettings, activeSurfaceId);
+  }, [tileSettings, selectedDesigns, activeSurfaceId, applyTileToEngine]);
 
   const handleSwapDesign = useCallback(
     (index, direction) => {
@@ -2785,134 +3214,18 @@ const RoomCanvasViewCommercial = () => {
         flex: 1,
         display: "flex",
         flexDirection: "column",
-        height: "100%",
+        height: "100vh",
+        maxHeight: "100vh",
         background: "#f1f5f9",
         overflow: "hidden",
+        boxSizing: "border-box",
       }}
     >
-      <div
-        style={{
-          padding: "10px 16px",
-          background: "#fff",
-          borderBottom: "1px solid #e2e8f0",
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          flexWrap: "wrap",
-          justifyContent: "space-between",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <button
-            onClick={() => setRoomSelectorCollapsed((v) => !v)}
-            style={{
-              border: "1px solid #e2e8f0",
-              background: "#fff",
-              borderRadius: "8px",
-              padding: "6px 10px",
-              fontSize: "12px",
-              cursor: "pointer",
-            }}
-          >
-            Change Room
-          </button>
-          {isSuperAdmin && (
-            <label
-              style={{
-                padding: "6px 10px",
-                background: "#0f172a",
-                color: "#fff",
-                borderRadius: "8px",
-                fontSize: "12px",
-                fontWeight: 700,
-                cursor: uploading ? "wait" : "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                opacity: uploading ? 0.8 : 1,
-              }}
-            >
-              <Upload size={12} /> {uploading ? "Uploading..." : "Upload Room"}
-              <input
-                type="file"
-                accept="image/*,.psd"
-                onChange={handleUploadRoom}
-                style={{ display: "none" }}
-                disabled={uploading}
-              />
-            </label>
-          )}
-          {!isAdminOrSuper && canUploadTiles && (
-            <button
-              onClick={() => setUploadPopupOpen(true)}
-              style={{
-                padding: "6px 10px",
-                background: "#0f172a",
-                color: "#fff",
-                borderRadius: "8px",
-                fontSize: "12px",
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <Upload size={12} /> Upload Your Tile
-            </button>
-          )}
-        </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <button
-            onClick={handleToggleCompareMode}
-            style={{
-              padding: "6px 10px",
-              border: "1px solid #e2e8f0",
-              borderRadius: "8px",
-              background: isCompareMode ? "#f97316" : "#fff",
-              color: isCompareMode ? "#fff" : "#475569",
-              fontSize: "12px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-            }}
-          >
-            {isCompareMode ? "Exit" : "Compare"}
-          </button>
-          <button
-            onClick={handleDownloadPNG}
-            style={{
-              padding: "6px 10px",
-              border: "1px solid #e2e8f0",
-              borderRadius: "8px",
-              background: "#fff",
-              fontSize: "12px",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "5px",
-            }}
-          >
-            <Download size={12} /> PNG
-          </button>
-          <button
-            onClick={handleReset}
-            title="Reset visualizer"
-            style={{
-              border: "none",
-              background: "transparent",
-              color: "#64748b",
-              cursor: "pointer",
-              padding: "4px",
-              display: "flex",
-            }}
-          >
-            <RotateCcw size={14} />
-          </button>
-        </div>
-      </div>
+
+
+
+
 
       <div
         style={{
@@ -2925,11 +3238,20 @@ const RoomCanvasViewCommercial = () => {
       >
         <div
           style={{
-            width: roomSelectorCollapsed ? 0 : 280,
-            minWidth: roomSelectorCollapsed ? 0 : 280,
-            transition: "all 0.2s",
+            position: isSmallScreen ? "absolute" : "relative",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            zIndex: isSmallScreen ? 35 : 1,
+            width: roomSelectorCollapsed ? 0 : isMobile ? "100%" : 280,
+            minWidth: roomSelectorCollapsed ? 0 : isSmallScreen ? 0 : 280,
+            transition: "all 0.2s ease",
             borderRight: roomSelectorCollapsed ? "none" : "1px solid #e2e8f0",
             background: "#fff",
+            boxShadow:
+              isSmallScreen && !roomSelectorCollapsed
+                ? "4px 0 20px rgba(0,0,0,0.15)"
+                : "none",
             overflow: "hidden",
             display: "flex",
             flexDirection: "column",
@@ -3096,9 +3418,9 @@ const RoomCanvasViewCommercial = () => {
                   display: "flex",
                   alignItems: "stretch",
                   justifyContent: "stretch",
-                  padding: "clamp(8px, 2vw, 24px)",
-                  overflow: "auto",
-                  gap: "clamp(8px, 1.5vw, 16px)",
+                  padding: "4px 8px",
+                  overflow: "hidden",
+                  gap: 0,
                 }}
               >
                 {/* Engine: always mounted so we can getDataURL and measure; hidden when in compare mode */}
@@ -3107,6 +3429,8 @@ const RoomCanvasViewCommercial = () => {
                     position: "relative",
                     width: "100%",
                     height: "100%",
+                    minHeight: 0,
+                    minWidth: 0,
                     visibility: isCompareMode ? "hidden" : "visible",
 
                     display: "flex",
@@ -3114,19 +3438,18 @@ const RoomCanvasViewCommercial = () => {
                     justifyContent: "center",
                     flex: 1,
 
-                    maxWidth: "min(1500px, 100%)",
+                    maxWidth: "100%",
+                    maxHeight: "100%",
                     margin: "0 auto",
 
                     overflow: "hidden",
-                    borderRadius: "20px",
+                    borderRadius: "16px",
 
-                    // Keep image original
-                    background: "#ffffff",
+                    background: "transparent",
 
-                    border: "1px solid #e5e7eb",
+                    border: "none",
 
-                    boxShadow:
-                      "0 10px 30px rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04)",
+                    boxShadow: "none",
 
                     transition: "all .25s ease",
                   }}
@@ -3265,6 +3588,8 @@ const RoomCanvasViewCommercial = () => {
                   />
                 )}
 
+
+
                 {!isCompareMode && (
                   <div
                     style={{
@@ -3296,6 +3621,8 @@ const RoomCanvasViewCommercial = () => {
                         : "Detecting surfaces..."}
                   </div>
                 )}
+
+
               </div>
             </>
           ) : (
@@ -3323,25 +3650,143 @@ const RoomCanvasViewCommercial = () => {
         {controlPanelOpen && (
           <div
             style={{
-              width: isAdminOrSuper ? 380 : 320,
-              maxWidth: "82vw",
+              position: isSmallScreen ? "absolute" : "relative",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              zIndex: isSmallScreen ? 35 : 1,
+              width: isSmallScreen
+                ? isMobile
+                  ? "100%"
+                  : "320px"
+                : 320,
+              maxWidth: "100%",
               borderLeft: "1px solid #e2e8f0",
               background: "#fff",
+              boxShadow: isSmallScreen ? "-4px 0 20px rgba(0,0,0,0.15)" : "none",
               display: "flex",
               flexDirection: "column",
               minHeight: 0,
               height: "100%",
+              boxSizing: "border-box",
+              overflowX: "hidden",
             }}
           >
             <div
               style={{
-                padding: "12px",
+                padding: "10px 12px",
                 borderBottom: "1px solid #e2e8f0",
+                background: "#f8fafc",
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
+                flexDirection: "column",
+                gap: "10px",
               }}
             >
+              {/* Top Action Toolbar Row — Right Tile Selected Side */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "4px",
+                  flexWrap: "nowrap",
+                }}
+              >
+                <button
+                  onClick={() => setRoomSelectorCollapsed((v) => !v)}
+                  style={{
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    borderRadius: "6px",
+                    padding: "4px 8px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                  }}
+                >
+                  Change Room
+                </button>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                  <button
+                    onClick={handleToggleCompareMode}
+                    style={{
+                      padding: "4px 8px",
+                      border: isCompareMode ? "none" : "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      background: isCompareMode ? "#f97316" : "#ffffff",
+                      color: isCompareMode ? "#ffffff" : "#0f172a",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {isCompareMode ? "Exit" : "Compare"}
+                  </button>
+
+                  <button
+                    onClick={handleDownloadPNG}
+                    style={{
+                      padding: "4px 8px",
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      background: "#ffffff",
+                      color: "#0f172a",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "3px",
+                    }}
+                  >
+                    <Download size={11} /> PNG
+                  </button>
+
+                  <button
+                    onClick={handleReset}
+                    title="Reset visualizer"
+                    style={{
+                      border: "1px solid #cbd5e1",
+                      borderRadius: "6px",
+                      background: "#ffffff",
+                      color: "#475569",
+                      cursor: "pointer",
+                      padding: "4px 6px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <RotateCcw size={12} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setControlPanelOpen(false)}
+                    style={{
+                      border: "none",
+                      background: "#e2e8f0",
+                      color: "#475569",
+                      borderRadius: "6px",
+                      width: "24px",
+                      height: "24px",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Surface Title & Details */}
               <div>
                 <div
                   style={{
@@ -3356,21 +3801,6 @@ const RoomCanvasViewCommercial = () => {
                   Wall and floor are edited independently
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setControlPanelOpen(false)}
-                style={{
-                  border: "none",
-                  background: "#f8fafc",
-                  color: "#475569",
-                  borderRadius: "8px",
-                  width: "30px",
-                  height: "30px",
-                  cursor: "pointer",
-                }}
-              >
-                <X size={16} />
-              </button>
             </div>
             <div
               style={{
@@ -3419,9 +3849,13 @@ const RoomCanvasViewCommercial = () => {
                 flex: 1,
                 minHeight: 0,
                 overflowY: "auto",
-                padding: "10px 12px",
-                display: "grid",
+                overflowX: "hidden",
+                padding: "10px",
+                display: "flex",
+                flexDirection: "column",
                 gap: "10px",
+                boxSizing: "border-box",
+                width: "100%",
               }}
             >
               {sideTab === "design" && (
@@ -3501,46 +3935,12 @@ const RoomCanvasViewCommercial = () => {
                           borderRadius: "10px",
                           padding: "8px",
                           fontSize: "13px",
+                          width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
                         }}
                         disabled={uploadingTile}
                       />
-                      {/*
-                      <select
-                        value={uploadTileSizeKey}
-                        onChange={(e) => setUploadTileSizeKey(e.target.value)}
-                        style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
-                        disabled={uploadingTile}
-                      >
-                        {TILE_SIZE_OPTIONS.map((s) => (
-                          <option key={s.label} value={s.label}>{s.label}</option>
-                        ))}
-                        <option value={CUSTOM_SIZE_VALUE}>Custom size</option>
-                      </select>
-                      {isCustomSize(uploadTileSizeKey) && (
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                          <input
-                            type="number"
-                            min={1}
-                            inputMode="numeric"
-                            value={uploadTileCustomWidth}
-                            onChange={(e) => setUploadTileCustomWidth(e.target.value)}
-                            placeholder="Width (mm)"
-                            style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
-                            disabled={uploadingTile}
-                          />
-                          <input
-                            type="number"
-                            min={1}
-                            inputMode="numeric"
-                            value={uploadTileCustomHeight}
-                            onChange={(e) => setUploadTileCustomHeight(e.target.value)}
-                            placeholder="Height (mm)"
-                            style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '8px', fontSize: '13px' }}
-                            disabled={uploadingTile}
-                          />
-                        </div>
-                      )}
-                      */}
                       <select
                         value={uploadTileSurfaceType}
                         onChange={(e) =>
@@ -3551,6 +3951,9 @@ const RoomCanvasViewCommercial = () => {
                           borderRadius: "10px",
                           padding: "8px",
                           fontSize: "13px",
+                          width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
                         }}
                         disabled={uploadingTile}
                       >
@@ -3566,10 +3969,14 @@ const RoomCanvasViewCommercial = () => {
                           borderRadius: "10px",
                           padding: "8px",
                           fontSize: "13px",
+                          width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
                         }}
                         disabled={uploadingTile}
                       >
                         <option value="300 × 450 mm">300 × 450 mm</option>
+                        <option value="400 × 400 mm">400 × 400 mm</option>
                         <option value="300 × 600 mm">300 × 600 mm</option>
                         <option value="600 × 600 mm">600 × 600 mm</option>
                         <option value="600 × 1200 mm">600 × 1200 mm</option>
@@ -3615,6 +4022,9 @@ const RoomCanvasViewCommercial = () => {
                           borderRadius: "8px",
                           padding: "8px",
                           fontSize: "13px",
+                          width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
                         }}
                       >
                         <option value="all">All sizes</option>
@@ -3639,6 +4049,8 @@ const RoomCanvasViewCommercial = () => {
                           padding: "6px 8px",
                           fontSize: "13px",
                           width: "100%",
+                          maxWidth: "100%",
+                          boxSizing: "border-box",
                         }}
                       />
                     </>
@@ -3678,6 +4090,8 @@ const RoomCanvasViewCommercial = () => {
                             onClick={() => handleSelectTile(tile)}
                             style={{
                               width: "100%",
+                              maxWidth: "100%",
+                              boxSizing: "border-box",
                               display: "flex",
                               gap: "10px",
                               alignItems: "center",
@@ -3695,24 +4109,28 @@ const RoomCanvasViewCommercial = () => {
                               src={tile.image}
                               alt={tile.name}
                               style={{
-                                width: "74px",
-                                height: "74px",
+                                width: "64px",
+                                height: "64px",
                                 borderRadius: "8px",
                                 objectFit: "cover",
+                                flexShrink: 0,
                               }}
                             />
-                            <div style={{ minWidth: 0 }}>
+                            <div style={{ minWidth: 0, flex: 1, overflow: "hidden" }}>
                               <div
                                 style={{
-                                  fontSize: "13px",
+                                  fontSize: "12px",
                                   fontWeight: 800,
                                   color: "#334155",
+                                  whiteSpace: "nowrap",
+                                  overflow: "hidden",
+                                  textOverflow: "ellipsis",
                                 }}
                               >
                                 {tile.name}
                               </div>
                               <div
-                                style={{ fontSize: "12px", color: "#64748b" }}
+                                style={{ fontSize: "11px", color: "#64748b" }}
                               >
                                 {tile.sizeLabel}
                               </div>
@@ -4328,6 +4746,82 @@ const RoomCanvasViewCommercial = () => {
                     Straight / brick / grid: 0 = auto repeats from calibration;
                     2+ fixes row or column count. Stack / row: 1 = single
                     stacked band (see tile row weights).
+                  </div>
+
+                  <div
+                    style={{
+                      marginTop: "14px",
+                      fontSize: "12px",
+                      fontWeight: 800,
+                      color: "#374151",
+                    }}
+                  >
+                    Tile Direction / Rotation
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      color: "#64748b",
+                      marginBottom: "4px",
+                    }}
+                  >
+                    Angle: {tileSettings.rotationDeg || 0}°
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={360}
+                    step={15}
+                    value={tileSettings.rotationDeg || 0}
+                    onChange={(e) =>
+                      setTileSettings((prev) => ({
+                        ...prev,
+                        rotationDeg: Number(e.target.value),
+                      }))
+                    }
+                    style={{ width: "100%", marginBottom: "6px" }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "4px",
+                      flexWrap: "wrap",
+                      marginBottom: "6px",
+                    }}
+                  >
+                    {[0, 45, 90, 135, 180].map((deg) => (
+                      <button
+                        key={deg}
+                        type="button"
+                        onClick={() =>
+                          setTileSettings((prev) => ({
+                            ...prev,
+                            rotationDeg: deg,
+                          }))
+                        }
+                        style={{
+                          padding: "2px 8px",
+                          fontSize: "10px",
+                          fontWeight: 600,
+                          borderRadius: "4px",
+                          border:
+                            (tileSettings.rotationDeg || 0) === deg
+                              ? "1.5px solid #f97316"
+                              : "1px solid #d1d5db",
+                          background:
+                            (tileSettings.rotationDeg || 0) === deg
+                              ? "#fff7ed"
+                              : "#fff",
+                          color:
+                            (tileSettings.rotationDeg || 0) === deg
+                              ? "#ea580c"
+                              : "#374151",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {deg}°
+                      </button>
+                    ))}
                   </div>
                 </>
               )}

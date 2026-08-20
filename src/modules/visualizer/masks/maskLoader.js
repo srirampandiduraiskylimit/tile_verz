@@ -15,20 +15,29 @@ export async function loadMaskCanvas(maskUrl, width, height) {
   ctx.drawImage(img, 0, 0, width, height);
   const imageData = ctx.getImageData(0, 0, width, height);
   const pixels = imageData.data;
+  const totalPixels = pixels.length / 4;
+
   let transparentCount = 0;
   for (let i = 3; i < pixels.length; i += 4) {
-    if (pixels[i] < 10) transparentCount++;
+    if (pixels[i] < 128) transparentCount++;
   }
-  const usesOnlyOpaqueAlpha = transparentCount < (pixels.length / 4) * 0.01;
+  const hasAlphaChannel = transparentCount > totalPixels * 0.001;
+
   for (let i = 0; i < pixels.length; i += 4) {
     const r = pixels[i];
     const g = pixels[i + 1];
     const b = pixels[i + 2];
     const a = pixels[i + 3];
     const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-    const nextAlpha = usesOnlyOpaqueAlpha
-      ? (luminance > 30 ? 255 : 0)
-      : (a > 20 ? a : 0);
+
+    let isMaskPixel = false;
+    if (hasAlphaChannel) {
+      isMaskPixel = a > 30;
+    } else {
+      isMaskPixel = luminance > 20;
+    }
+
+    const nextAlpha = isMaskPixel ? 255 : 0;
     pixels[i] = 255;
     pixels[i + 1] = 255;
     pixels[i + 2] = 255;
@@ -57,4 +66,3 @@ export function combineMaskWithPolygon(maskCanvas, polygon, width, height) {
   ctx.globalCompositeOperation = 'source-over';
   return out;
 }
-
