@@ -30,10 +30,17 @@ export const TILE_SIZE_OPTIONS = [
   // Large format
   { width: 1000, height: 1000, label: '1000 × 1000 mm (100 × 100 cm)' },
   { width: 1200, height: 600, label: '1200 × 600 mm (120 × 60 cm)' },
-  { width: 1200, height: 1200, label: '1200 × 1200 mm (120 × 120 cm)' },
   { width: 1600, height: 800, label: '1600 × 800 mm (160 × 80 cm)' },
   { width: 1800, height: 900, label: '1800 × 900 mm (180 × 90 cm)' },
   { width: 2400, height: 1200, label: '2400 × 1200 mm (240 × 120 cm)' },
+];
+
+export const UPLOAD_TILE_SIZE_OPTIONS = [
+  { width: 300, height: 450, label: '300 × 450 mm' },
+  { width: 400, height: 400, label: '400 × 400 mm' },
+  { width: 300, height: 600, label: '300 × 600 mm' },
+  { width: 600, height: 600, label: '600 × 600 mm' },
+  { width: 600, height: 1200, label: '600 × 1200 mm' },
 ];
 
 export function getSizeByLabel(label, customWidth, customHeight) {
@@ -55,14 +62,15 @@ export function getSizeByLabel(label, customWidth, customHeight) {
   }
 
   // 1. Direct exact label match
-  let found = TILE_SIZE_OPTIONS.find((s) => s.label === strLabel);
+  const allOptions = [...UPLOAD_TILE_SIZE_OPTIONS, ...TILE_SIZE_OPTIONS];
+  let found = allOptions.find((s) => s.label === strLabel);
   if (found) {
     return { width: found.width, height: found.height };
   }
 
   // 2. Case-insensitive or partial match against s.label or s.width x s.height
   const lower = strLabel.toLowerCase();
-  found = TILE_SIZE_OPTIONS.find(
+  found = allOptions.find(
     (s) =>
       s.label.toLowerCase() === lower ||
       s.label.toLowerCase().startsWith(lower) ||
@@ -75,7 +83,7 @@ export function getSizeByLabel(label, customWidth, customHeight) {
   }
 
   // 3. Extract dimensions via regex (e.g. "400 × 400 mm", "400x400", "400 * 400", "400 X 400 MM")
-  const match = strLabel.match(/^(\d+(?:\.\d+)?)\s*[xX×*,\/]\s*(\d+(?:\.\d+)?)/);
+  const match = strLabel.match(/^(\d+(?:\.\d+)?)\s*[xX×*,/]\s*(\d+(?:\.\d+)?)/);
   if (match) {
     const w = Math.round(Number(match[1]));
     const h = Math.round(Number(match[2]));

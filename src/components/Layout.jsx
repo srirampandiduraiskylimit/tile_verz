@@ -45,12 +45,13 @@ const Layout = () => {
 
     const handleLogout = () => {
         try {
-            localStorage.setItem('tv_manual_logout_at', String(Date.now()));
+            localStorage.clear();
+            sessionStorage.clear();
         } catch (_) { }
         dispatch(logoutAction());
         contextLogout();
         toastSuccess(`Signed out. See you soon!`);
-        navigate('/login');
+        navigate('/login', { replace: true });
     };
 
     const navItems = useMemo(() => {
@@ -234,6 +235,50 @@ const Layout = () => {
                     display: flex;
                     flex-direction: column;
                     overflow: auto;
+                }
+                @media (max-width: 768px) {
+                    .global-header {
+                        padding: 0 0.75rem;
+                    }
+                    .header-left {
+                        gap: 1rem;
+                    }
+                    .header-nav {
+                        gap: 0.75rem;
+                        overflow-x: auto;
+                        scrollbar-width: none;
+                        -ms-overflow-style: none;
+                    }
+                    .header-nav::-webkit-scrollbar {
+                        display: none;
+                    }
+                    .nav-link {
+                        font-size: 0.825rem;
+                        white-space: nowrap;
+                    }
+                    .header-right {
+                        gap: 0.5rem;
+                    }
+                    .user-info {
+                        font-size: 0.75rem;
+                    }
+                }
+                @media (max-width: 480px) {
+                    .global-header {
+                        padding: 0 0.5rem;
+                    }
+                    .logo h2 {
+                        font-size: 1.05rem;
+                    }
+                    .user-info span {
+                        display: none;
+                    }
+                    .logout-header-btn span {
+                        display: none;
+                    }
+                    .logout-header-btn {
+                        padding: 0.4rem;
+                    }
                 }
             `}</style>
         </div>

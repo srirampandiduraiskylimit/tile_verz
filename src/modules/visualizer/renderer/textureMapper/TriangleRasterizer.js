@@ -30,24 +30,9 @@ export class TriangleRasterizer {
     const minY = Math.max(0, Math.floor(Math.min(v0.y, v1.y, v2.y)));
     const maxY = Math.min(this.height - 1, Math.ceil(Math.max(v0.y, v1.y, v2.y)));
     
-    const getUV = (v) => {
-      let bestMatch = null;
-      let bestDist = Infinity;
-      
-      for (const tc of texCoords) {
-        const dist = Math.sqrt(Math.pow(tc.x - v.x, 2) + Math.pow(tc.y - v.y, 2));
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestMatch = tc;
-        }
-      }
-      
-      return bestMatch || { u: 0, v: 0 };
-    };
-    
-    const uv0 = getUV(v0);
-    const uv1 = getUV(v1);
-    const uv2 = getUV(v2);
+    const uv0 = (texCoords && texCoords[0]) ? { u: texCoords[0].u ?? texCoords[0].x ?? v0.u ?? 0, v: texCoords[0].v ?? texCoords[0].y ?? v0.v ?? 0 } : { u: v0.u ?? 0, v: v0.v ?? 0 };
+    const uv1 = (texCoords && texCoords[1]) ? { u: texCoords[1].u ?? texCoords[1].x ?? v1.u ?? 0, v: texCoords[1].v ?? texCoords[1].y ?? v1.v ?? 0 } : { u: v1.u ?? 0, v: v1.v ?? 0 };
+    const uv2 = (texCoords && texCoords[2]) ? { u: texCoords[2].u ?? texCoords[2].x ?? v2.u ?? 0, v: texCoords[2].v ?? texCoords[2].y ?? v2.v ?? 0 } : { u: v2.u ?? 0, v: v2.v ?? 0 };
     
     const area = this._triangleArea(v0, v1, v2);
     if (Math.abs(area) < 1e-10) return;

@@ -101,11 +101,15 @@ export class TileParticles {
     const geometry = new THREE.BoxGeometry(0.35, 0.02, 0.35);
     geometry.setAttribute('instanceColor', new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
 
-    const material = new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshPhysicalMaterial({
       color: '#ffffff',
       map: this.tileTexture,
-      roughness: 0.62,
-      metalness: 0.1,
+      roughness: 0.0,
+      metalness: 0.25,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.0,
+      reflectivity: 1.0,
+      ior: 1.5,
       vertexColors: true,
     });
     this.mesh = new THREE.InstancedMesh(geometry, material, count);

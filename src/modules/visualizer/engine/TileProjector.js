@@ -73,6 +73,7 @@ export default class TileProjector {
     const tileLayer = this.surfaceRenderer.renderSurface(surface, safePattern, w, h, {
       cacheKey: fullKey,
       tileSizeMm: options.tileSizeMm,
+      category: options.category,
       layout: options.layout || 'straight',
       rotationDeg: options.rotationDeg || 0,
       subdivisions: options.subdivisions || this.subdivisions,

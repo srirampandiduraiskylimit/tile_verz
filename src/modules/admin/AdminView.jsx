@@ -16,7 +16,7 @@ import {
 } from '../../services/api';
 import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
-import { TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
+import { TILE_SIZE_OPTIONS, UPLOAD_TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
 function summarizeTileVisibility(tile, userLabelById) {
     const modeRaw = tile?.visibilityMode ?? tile?.visibility_mode ?? null;
     const key = String(tile?.key || '');
@@ -996,7 +996,7 @@ export default function AdminView() {
                                 )}
                             </div>
                             <select value={tileForm.sizeKey} onChange={(e) => setTileForm((p) => ({ ...p, sizeKey: e.target.value }))} className="admin-select">
-                                {TILE_SIZE_OPTIONS.map((opt) => (
+                                {UPLOAD_TILE_SIZE_OPTIONS.map((opt) => (
                                     <option key={opt.label} value={opt.label}>{opt.label}</option>
                                 ))}
                                 <option value={CUSTOM_SIZE_VALUE}>Custom size</option>
@@ -1091,10 +1091,10 @@ export default function AdminView() {
                                 <tbody>
                                     {filteredContacts.map((row) => (
                                         <tr key={row._id}>
-                                            <td>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}</td>
-                                            <td>{[row.firstName, row.lastName].filter(Boolean).join(' ') || '—'}</td>
+                                            <td style={{ whiteSpace: 'nowrap' }}>{row.createdAt ? new Date(row.createdAt).toLocaleString() : '—'}</td>
+                                            <td style={{ fontWeight: 600 }}>{[row.firstName, row.lastName].filter(Boolean).join(' ') || '—'}</td>
                                             <td>{row.email || '—'}</td>
-                                            <td className="admin-msg-cell">{(row.message || '').slice(0, 80)}{(row.message || '').length > 80 ? '…' : ''}</td>
+                                            <td className="admin-msg-cell" title={row.message || ''}>{row.message || '—'}</td>
                                             <td>
                                                 <button type="button" onClick={() => openReplyMail(row)} className="admin-btn-reply" title="Reply via email">
                                                     <Mail size={16} /> Reply
@@ -1347,7 +1347,7 @@ export default function AdminView() {
                 .admin-filter-row { margin-bottom: 1rem; }
                 .admin-filter-input { width: 100%; max-width: 400px; padding: 0.6rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.9rem; }
                 .admin-filter-input:focus { outline: none; border-color: #dc2626; }
-                .admin-msg-cell { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .admin-msg-cell { max-width: 500px; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: 0.875rem; color: #334155; }
                 .admin-btn-reply { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; background: #dc2626; color: #fff; border: none; border-radius: 0.375rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
                 .admin-btn-reply:hover { background: #b91c1c; }
                 .admin-tile-preview { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; }

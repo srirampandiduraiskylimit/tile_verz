@@ -30,11 +30,26 @@ export function beginNewAuthSession() {
 
 export function clearAllAuthStorage() {
   try {
-    localStorage.removeItem('token');
-    localStorage.removeItem(LS_AUTH_SESSION_ID);
-    sessionStorage.removeItem(SS_BOUND_SESSION);
-    sessionStorage.removeItem(SS_SUPERSEDED);
-  } catch (_) {}
+    localStorage.clear();
+  } catch (_) {
+    try {
+      localStorage.removeItem('token');
+      localStorage.removeItem(LS_AUTH_SESSION_ID);
+      localStorage.removeItem('guestSessionExpiry');
+      localStorage.removeItem('guestUsedAt');
+      localStorage.removeItem('guestEverUsed');
+      localStorage.removeItem('guestCooldownUntil');
+      localStorage.removeItem('tv_manual_logout_at');
+    } catch (_) {}
+  }
+  try {
+    sessionStorage.clear();
+  } catch (_) {
+    try {
+      sessionStorage.removeItem(SS_BOUND_SESSION);
+      sessionStorage.removeItem(SS_SUPERSEDED);
+    } catch (_) {}
+  }
 }
 
 export function isAuthSuperseded() {

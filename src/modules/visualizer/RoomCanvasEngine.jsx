@@ -339,6 +339,7 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
 
         const tileLayer = tp.projectTile(surface, patternCanvas, sm.width, sm.height, cacheKey, {
           tileSizeMm: options?.tileSizeMm || surface.tileSizeMm,
+          category: options?.category,
           layout: options?.layout || 'straight',
           rotationDeg: options?.rotationDeg || 0,
           subdivisions: options?.subdivisions,
@@ -385,7 +386,59 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       },
 
       /**
-       * Export current view as PNG Blob.
+       * Get native resolution dimensions of the loaded room scene.
+       * @returns {{ width: number, height: number }}
+       */
+      getDimensions() {
+        const rc = compositorRef.current;
+        return {
+          width: rc?.width || 0,
+          height: rc?.height || 0,
+        };
+      },
+
+      /**
+       * Export high definition image with custom resolution, format, and watermark options.
+       * @param {Object} [options]
+       * @returns {Promise<{ blob: Blob, dataUrl: string, width: number, height: number, format: string, scale: number }>}
+       */
+      async exportHD(options = {}) {
+        const ee = exportEngineRef.current;
+        const rc = compositorRef.current;
+        if (!ee || !rc) throw new Error('Engine not ready');
+        const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        for (let i = 0; i < 30; i++) {
+          if (rc.roomImage && rc.width > 0 && rc.height > 0) break;
+          await waitFrame();
+        }
+        if (!rc.roomImage || !(rc.width > 0) || !(rc.height > 0)) {
+          throw new Error('Room scene is still loading. Please wait a moment.');
+        }
+        return ee.exportHD(rc, options);
+      },
+
+      /**
+       * High definition download directly triggering browser file save.
+       * @param {Object} [options]
+       * @returns {Promise<{ success: boolean, width: number, height: number, filename: string }>}
+       */
+      async downloadHD(options = {}) {
+        const ee = exportEngineRef.current;
+        const rc = compositorRef.current;
+        if (!ee || !rc) throw new Error('Engine not ready');
+        const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
+        for (let i = 0; i < 30; i++) {
+          if (rc.roomImage && rc.width > 0 && rc.height > 0) break;
+          await waitFrame();
+        }
+        if (!rc.roomImage || !(rc.width > 0) || !(rc.height > 0)) {
+          throw new Error('Room scene is still loading. Please wait a moment.');
+        }
+        return ee.downloadHD(rc, options);
+      },
+
+      /**
+       * Export current view as PNG Blob (Legacy / Standard API).
        * @param {number} [scale=1]
        * @returns {Promise<Blob>}
        */
@@ -414,32 +467,12 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
        * @param {number} [scale]
        */
       async downloadPNG(filename, scale) {
-        const ee = exportEngineRef.current;
-        const rc = compositorRef.current;
-        if (!ee || !rc) return;
-        const waitFrame = () => new Promise((resolve) => requestAnimationFrame(() => resolve()));
-        for (let i = 0; i < 30; i++) {
-          if (rc.roomImage && rc.width > 0 && rc.height > 0) break;
-          await waitFrame();
-        }
-        if (!rc.roomImage || !(rc.width > 0) || !(rc.height > 0)) return;
-        let effectiveScale = Number(scale);
-        if (!Number.isFinite(effectiveScale) || effectiveScale <= 0) {
-          const targetLongSide = 3840;
-          const maxPixels = 4096 * 4096;
-          const w = Number(rc.width) || 0;
-          const h = Number(rc.height) || 0;
-          effectiveScale = 1;
-          if (w > 0 && h > 0) {
-            effectiveScale = Math.max(1, targetLongSide / Math.max(w, h));
-            const px = w * h * effectiveScale * effectiveScale;
-            if (px > maxPixels) {
-              effectiveScale = Math.sqrt(maxPixels / (w * h));
-            }
-          }
-          effectiveScale = Math.max(1, Math.min(8, Math.round(effectiveScale * 100) / 100));
-        }
-        await ee.downloadPNG(rc, filename, effectiveScale);
+        return this.downloadHD({
+          filename,
+          scale,
+          resolution: scale ? undefined : '4k',
+          format: 'image/png',
+        });
       },
 
       /**
@@ -464,6 +497,22 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
        */
       isReflectionEnabled() {
         return reflectionPassRef.current?.enabled || false;
+      },
+
+      /**
+       * Set reflection params dynamically (opacity, blurRadius, fadeLength, finishMode).
+       */
+      setReflectionParams(params = {}) {
+        reflectionPassRef.current?.setParams(params);
+        compositorRef.current?.markDirty();
+      },
+
+      /**
+       * Set reflection finish preset mode ('glossy' | 'satin' | 'matt').
+       */
+      setReflectionFinish(mode = 'glossy') {
+        reflectionPassRef.current?.setFinishMode(mode);
+        compositorRef.current?.markDirty();
       },
 
       /**
@@ -558,8 +607,14 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
       const imgW = sm.width || 1;
       const imgH = sm.height || 1;
 
-      const pxX = Math.floor(((clientX - rect.left) / rect.width) * imgW);
-      const pxY = Math.floor(((clientY - rect.top) / rect.height) * imgH);
+      const scale = Math.min(rect.width / imgW, rect.height / imgH);
+      const renderW = imgW * scale;
+      const renderH = imgH * scale;
+      const renderLeft = (rect.width - renderW) / 2;
+      const renderTop = (rect.height - renderH) / 2;
+
+      const pxX = Math.floor((clientX - rect.left - renderLeft) / scale);
+      const pxY = Math.floor((clientY - rect.top - renderTop) / scale);
 
       if (pxX < 0 || pxX >= imgW || pxY < 0 || pxY >= imgH) return;
 

@@ -243,15 +243,24 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
             const materialProps = { color: settings.solidColor };
             if (meshType === "floor") {
                 const geometry = lastSelectedMesh.current.geometry.clone();
-                const topMaterial = new THREE.MeshStandardMaterial({
+                const topMaterial = new THREE.MeshPhysicalMaterial({
                     ...materialProps,
-                    metalness: 0.7,
-                    roughness: 0.1,
+                    metalness: 0.05,
+                    roughness: 0.06,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.06,
+                    reflectivity: 1.0,
+                    envMapIntensity: 2.5,
+                    ior: 1.52,
                 });
-                const sideMaterial = new THREE.MeshStandardMaterial({
+                const sideMaterial = new THREE.MeshPhysicalMaterial({
                     color: "#aaaaaa",
-                    metalness: 0.2,
-                    roughness: 0.7,
+                    metalness: 0.05,
+                    roughness: 0.1,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0.1,
+                    reflectivity: 0.9,
+                    envMapIntensity: 2.0,
                 });
                 const newMesh = new THREE.Mesh(geometry, [topMaterial, sideMaterial]);
                 newMesh.position.copy(lastSelectedMesh.current.position);
@@ -268,13 +277,21 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
                 }
             } else {
                 let extraProps = {};
-                if (meshType === "wall") { extraProps.metalness = 0.2; extraProps.roughness = 0.5; }
+                if (meshType === "wall") {
+                    extraProps.metalness = 0.05;
+                    extraProps.roughness = 0.06;
+                    extraProps.clearcoat = 1.0;
+                    extraProps.clearcoatRoughness = 0.06;
+                    extraProps.reflectivity = 1.0;
+                    extraProps.envMapIntensity = 2.5;
+                    extraProps.ior = 1.52;
+                }
                 else if (meshType === "sofa") { extraProps.metalness = 0.1; extraProps.roughness = 0.8; }
                 else if (meshType === "curtain") {
                     extraProps.metalness = 0; extraProps.roughness = 1;
                     extraProps.transparent = true; extraProps.side = THREE.DoubleSide; extraProps.opacity = 0.95;
                 }
-                lastSelectedMesh.current.material = new THREE.MeshStandardMaterial({ ...materialProps, ...extraProps });
+                lastSelectedMesh.current.material = new THREE.MeshPhysicalMaterial({ ...materialProps, ...extraProps });
                 lastSelectedMesh.current.material.needsUpdate = true;
             }
             return;
@@ -491,16 +508,25 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
 
             if (meshType === "floor") {
                 const geometry = lastSelectedMesh.current.geometry.clone();
-                const topMaterial = new THREE.MeshStandardMaterial({
+                const topMaterial = new THREE.MeshPhysicalMaterial({
                     map: borderedTexture,
                     color: "#ffffff",
-                    metalness: 0.7,
-                    roughness: 0,
+                    metalness: 0.05,
+                    roughness: 0.06,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.06,
+                    reflectivity: 1.0,
+                    envMapIntensity: 2.5,
+                    ior: 1.52,
                 });
-                const sideMaterial = new THREE.MeshStandardMaterial({
+                const sideMaterial = new THREE.MeshPhysicalMaterial({
                     color: "#aaaaaa",
-                    metalness: 0.2,
-                    roughness: 0.7,
+                    metalness: 0.05,
+                    roughness: 0.1,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0.1,
+                    reflectivity: 0.9,
+                    envMapIntensity: 2.0,
                 });
 
                 // Ensure normals exist (e.g. for some GLB exports)
@@ -551,13 +577,21 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
                 }
             } else {
                 let materialProps = { map: borderedTexture, color: "#ffffff" };
-                if (meshType === "wall") { materialProps.metalness = 0.2; materialProps.roughness = 0; }
+                if (meshType === "wall") {
+                    materialProps.metalness = 0.05;
+                    materialProps.roughness = 0.06;
+                    materialProps.clearcoat = 1.0;
+                    materialProps.clearcoatRoughness = 0.06;
+                    materialProps.reflectivity = 1.0;
+                    materialProps.envMapIntensity = 2.5;
+                    materialProps.ior = 1.52;
+                }
                 else if (meshType === "sofa") { materialProps.metalness = 0.1; materialProps.roughness = 0.8; }
                 else if (meshType === "curtain") {
                     materialProps.metalness = 0; materialProps.roughness = 1;
                     materialProps.transparent = true; materialProps.side = THREE.DoubleSide; materialProps.opacity = 0.95;
                 }
-                lastSelectedMesh.current.material = new THREE.MeshStandardMaterial(materialProps);
+                lastSelectedMesh.current.material = new THREE.MeshPhysicalMaterial(materialProps);
                 lastSelectedMesh.current.material.needsUpdate = true;
             }
         }).catch(err => {
@@ -567,6 +601,8 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
 
     const glConfig = useMemo(() => ({
         outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.15,
         powerPreference: "high-performance",
         stencil: false,
         antialias: true,
@@ -638,10 +674,12 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
                     camera={{ position: cameraPosition, fov: 75 }}
                     style={{ flex: 1, minHeight: 0, width: "100%", height: "100%", display: "block" }}
                 >
-                    <ambientLight intensity={0.7} />
+                    <ambientLight intensity={0.8} />
+                    <directionalLight position={[10, 15, 8]} intensity={0.8} castShadow />
+                    <directionalLight position={[-8, 10, -6]} intensity={0.4} color="#e0e7ff" />
                     <Suspense fallback={<Html center><div style={{ padding: '12px 20px', background: 'rgba(255,255,255,0.95)', borderRadius: '8px', fontSize: '14px', color: '#64748b' }}>Loading model…</div></Html>}>
                         <CombinedScene modelPath={path} />
-                        <Environment preset="apartment" background />
+                        <Environment preset="apartment" environmentIntensity={2.5} />
                         <ModelLoadedNotifier onReady={onModelReady} />
                     </Suspense>
                     <SceneBoundsTracker onBoundsCalculated={(bounds) => {

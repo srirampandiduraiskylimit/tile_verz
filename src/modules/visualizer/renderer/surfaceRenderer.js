@@ -334,6 +334,7 @@ export default class SurfaceRenderer {
         surfaceId: surface.id,
         ctx,
         originalBottomY: surface.originalBottomY,
+        category: options.category,
       });
 
     // Ensure repeats are valid

@@ -15,15 +15,15 @@ function useLoadVersion(roomImageUrl, maskImageUrl, tileTextureUrl) {
     const [version, setVersion] = useState(0);
     useEffect(() => {
         if (!roomImageUrl) return;
-        loadImage(roomImageUrl).then(() => setVersion((v) => v + 1)).catch(() => {});
+        loadImage(roomImageUrl).then(() => setVersion((v) => v + 1)).catch(() => { });
     }, [roomImageUrl]);
     useEffect(() => {
         if (!maskImageUrl) return;
-        loadImage(maskImageUrl).then(() => setVersion((v) => v + 1)).catch(() => {});
+        loadImage(maskImageUrl).then(() => setVersion((v) => v + 1)).catch(() => { });
     }, [maskImageUrl]);
     useEffect(() => {
         if (!tileTextureUrl) return;
-        loadImage(tileTextureUrl).then(() => setVersion((v) => v + 1)).catch(() => {});
+        loadImage(tileTextureUrl).then(() => setVersion((v) => v + 1)).catch(() => { });
     }, [tileTextureUrl]);
     return version;
 }

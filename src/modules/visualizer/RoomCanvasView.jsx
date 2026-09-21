@@ -65,7 +65,7 @@ const RoomCanvasView = () => {
   // ── Tile state (per-surface) ──────────────────────────────────────────
   const [selectedTile, setSelectedTile] = useState(null);
   const [tileSettings, setTileSettings] = useState(INITIAL_SETTINGS);
-  const [reflectionEnabled, setReflectionEnabled] = useState(false);
+  const [reflectionEnabled, setReflectionEnabled] = useState(true);
 
   // ── Design modal ──────────────────────────────────────────────────────
   const [designModalOpen, setDesignModalOpen] = useState(false);
@@ -73,6 +73,19 @@ const RoomCanvasView = () => {
   // ── Export state ──────────────────────────────────────────────────────
   const [savingExport, setSavingExport] = useState(false);
   const [exportUrl, setExportUrl] = useState(null);
+
+  // ── Window & Sidebar Drawer state ──────────────────────────────────────
+  const [windowWidth, setWindowWidth] = useState(typeof window !== 'undefined' ? window.innerWidth : 1200);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+
+  useEffect(() => {
+    const handleResize = () => setWindowWidth(window.innerWidth);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isSmallScreen = windowWidth < 768;
+  const isMobile = windowWidth < 480;
 
   // ── Canvas rect tracking for indicator positioning ────────────────────
   const [canvasRect, setCanvasRect] = useState({ width: 1, height: 1 });
@@ -455,10 +468,43 @@ const RoomCanvasView = () => {
       </div>
 
       {/* ═══ MAIN CONTENT ═══ */}
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
+      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
+
+        {/* Backdrop overlay on small screens */}
+        {isSmallScreen && sidebarOpen && (
+          <div
+            role="presentation"
+            onClick={() => setSidebarOpen(false)}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background: 'rgba(15, 23, 42, 0.45)',
+              backdropFilter: 'blur(2px)',
+              WebkitBackdropFilter: 'blur(2px)',
+              zIndex: 30,
+            }}
+          />
+        )}
 
         {/* ── Sidebar: tile picker ── */}
-        <div style={{ width: '260px', borderRight: '1px solid #e2e8f0', background: '#fff', display: 'flex', flexDirection: 'column', flexShrink: 0, minHeight: 0 }}>
+        <div style={{
+          position: isSmallScreen ? 'absolute' : 'relative',
+          left: 0,
+          top: 0,
+          bottom: 0,
+          zIndex: isSmallScreen ? 35 : 1,
+          width: sidebarOpen ? (isMobile ? '100%' : '260px') : 0,
+          minWidth: sidebarOpen ? (isSmallScreen ? 0 : '260px') : 0,
+          borderRight: sidebarOpen ? '1px solid #e2e8f0' : 'none',
+          background: '#fff',
+          display: 'flex',
+          flexDirection: 'column',
+          flexShrink: 0,
+          minHeight: 0,
+          boxShadow: isSmallScreen && sidebarOpen ? '4px 0 20px rgba(0,0,0,0.15)' : 'none',
+          overflow: 'hidden',
+          transition: 'all 0.2s ease',
+        }}>
           {/* Active surface indicator */}
           {selectedSurfaceLabel && (
             <div style={{
@@ -476,18 +522,41 @@ const RoomCanvasView = () => {
             </div>
           )}
 
-          <p style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', marginBottom: '8px', marginTop: '12px', padding: '0 16px', flexShrink: 0 }}>
-            Pick a design
-          </p>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px 4px', flexShrink: 0 }}>
+            <p style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', margin: 0 }}>
+              Pick a design
+            </p>
+            {isSmallScreen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                style={{
+                  border: 'none',
+                  background: '#f1f5f9',
+                  color: '#475569',
+                  borderRadius: '6px',
+                  padding: '2px 6px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: '700',
+                }}
+              >
+                ✕
+              </button>
+            )}
+          </div>
 
-          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '0 16px 16px', WebkitOverflowScrolling: 'touch' }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', padding: '8px 16px 16px', WebkitOverflowScrolling: 'touch' }}>
             {TILE_OPTIONS.map((t) => {
               const isSelected = selectedTile?.name === t.name;
               return (
                 <button
                   key={t.name}
                   type="button"
-                  onClick={() => handleSelectTile(t)}
+                  onClick={() => {
+                    handleSelectTile(t);
+                    if (isSmallScreen) setSidebarOpen(false);
+                  }}
                   style={{
                     display: 'flex',
                     gap: '10px',
@@ -555,7 +624,30 @@ const RoomCanvasView = () => {
                   />
                 )}
 
-
+                {/* FAB toggle on small screens */}
+                {isSmallScreen && !sidebarOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setSidebarOpen(true)}
+                    style={{
+                      position: 'absolute',
+                      bottom: '16px',
+                      left: '16px',
+                      zIndex: 25,
+                      padding: '8px 14px',
+                      background: '#dc2626',
+                      color: '#fff',
+                      borderRadius: '20px',
+                      fontSize: '12px',
+                      fontWeight: 700,
+                      border: 'none',
+                      boxShadow: '0 4px 12px rgba(0,0,0,0.25)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Designs
+                  </button>
+                )}
               </div>
 
               {/* ── Bottom action bar ── */}

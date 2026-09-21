@@ -171,10 +171,10 @@ const Visualizer2D = ({
     const applyDesignToMesh = (mesh, meshType, designList, settings, floorDimensions) => {
         if (settings.solidColor) {
             const materialProps = { color: settings.solidColor };
-            if (meshType === "wall") Object.assign(materialProps, { metalness: 0.2, roughness: 0.5 });
+            if (meshType === "wall" || meshType === "floor") Object.assign(materialProps, { metalness: 0.05, roughness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 1.0, envMapIntensity: 2.5, ior: 1.52 });
             else if (meshType === "sofa") Object.assign(materialProps, { metalness: 0.1, roughness: 0.8 });
             else if (meshType === "curtain") Object.assign(materialProps, { metalness: 0, roughness: 1, transparent: true, side: THREE.DoubleSide, opacity: 0.95 });
-            mesh.material = new THREE.MeshStandardMaterial({ ...materialProps });
+            mesh.material = new THREE.MeshPhysicalMaterial({ ...materialProps });
             return;
         }
 
@@ -316,16 +316,18 @@ const Visualizer2D = ({
             }
 
             let materialProps = { map: borderedTexture, color: "#ffffff" };
-            if (meshType === "wall") Object.assign(materialProps, { metalness: 0.2, roughness: 0 });
+            if (meshType === "wall" || meshType === "floor") Object.assign(materialProps, { metalness: 0.05, roughness: 0.06, clearcoat: 1.0, clearcoatRoughness: 0.06, reflectivity: 1.0, envMapIntensity: 2.5, ior: 1.52 });
             else if (meshType === "sofa") Object.assign(materialProps, { metalness: 0.1, roughness: 0.8 });
             else if (meshType === "curtain") Object.assign(materialProps, { metalness: 0, roughness: 1, transparent: true, side: THREE.DoubleSide, opacity: 0.95 });
-            mesh.material = new THREE.MeshStandardMaterial(materialProps);
+            mesh.material = new THREE.MeshPhysicalMaterial(materialProps);
             mesh.material.needsUpdate = true;
         }).catch(err => console.error("Error loading textures for 2D pattern:", err));
     };
 
     const glConfig = useRef({
         outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.15,
         powerPreference: "high-performance",
         stencil: false,
         antialias: true,
@@ -336,9 +338,10 @@ const Visualizer2D = ({
         <div style={{ width: '100%', flex: 1, minHeight: 0, background: '#f1f5f9', position: 'relative', display: 'flex', flexDirection: 'column' }}>
             <ModelErrorBoundary key={modelPath} modelPath={modelPath}>
                 <Canvas gl={glConfig} shadows dpr={[1, 1.5]} camera={{ position: [0, 1.6, 5], fov: 75 }} style={{ flex: 1, minHeight: 0, display: 'block' }}>
-                    <ambientLight intensity={0.7} />
-                    <directionalLight position={[5, 10, 5]} intensity={0.5} />
-                    <Environment preset="apartment" background />
+                    <ambientLight intensity={0.8} />
+                    <directionalLight position={[10, 15, 8]} intensity={0.8} castShadow />
+                    <directionalLight position={[-8, 10, -6]} intensity={0.4} color="#e0e7ff" />
+                    <Environment preset="apartment" environmentIntensity={2.5} />
                     <Suspense fallback={<Html center><div style={{ padding: '12px 20px', background: 'rgba(255,255,255,0.95)', borderRadius: '8px', fontSize: '14px', color: '#64748b' }}>Loading model…</div></Html>}>
                         <CombinedScene modelPath={modelPath} />
                     </Suspense>

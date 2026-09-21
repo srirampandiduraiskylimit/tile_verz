@@ -39,6 +39,30 @@ function findFloorMesh(scene) {
   return floorMesh;
 }
 
+function enhanceMeshGlossiness(child) {
+  if (child.isMesh) {
+    child.castShadow = true;
+    child.receiveShadow = true;
+    const name = (child.name || "").toLowerCase();
+    if (name.includes("floor") || name.includes("ground") || name.includes("tile") || name.includes("wall") || name.includes("plane") || name.includes("cube")) {
+      if (child.material) {
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach(mat => {
+          if (mat) {
+            mat.roughness = 0.06;
+            mat.metalness = 0.05;
+            mat.envMapIntensity = 2.5;
+            if ('clearcoat' in mat) {
+              mat.clearcoat = 1.0;
+              mat.clearcoatRoughness = 0.06;
+            }
+          }
+        });
+      }
+    }
+  }
+}
+
 export function GLBModel({ glbPath, onFloorAreaCalculated }) {
   const resolvedPath = useMemo(() => assetUrl(glbPath || "/3Dmodels/room.glb"), [glbPath]);
   const { scene } = useGLTF(resolvedPath, true, false);
@@ -55,10 +79,7 @@ export function GLBModel({ glbPath, onFloorAreaCalculated }) {
   // Do NOT dispose useGLTF scene — it's cached; dispose would corrupt cache
 
   scene.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-    }
+    enhanceMeshGlossiness(child);
   });
 
   return <primitive object={scene} />;
@@ -104,10 +125,7 @@ export function FBXModel({ fbxPath, onFloorAreaCalculated }) {
   if (!scene) return null;
 
   scene.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-    }
+    enhanceMeshGlossiness(child);
   });
 
   return <primitive object={scene} />;
@@ -207,10 +225,7 @@ export function DAEModel({ daePath, onFloorAreaCalculated }) {
   if (!scene) return null;
 
   scene.traverse((child) => {
-    if (child.isMesh) {
-      child.castShadow = true;
-      child.receiveShadow = true;
-    }
+    enhanceMeshGlossiness(child);
   });
 
   return <primitive object={scene} />;

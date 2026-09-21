@@ -219,8 +219,8 @@ export function computeSurfaceRepeats(config) {
   }
 
   return {
-    x: Math.max(1, Math.round(repeatsX)),
-    y: Math.max(1, Math.round(repeatsY))
+    x: Math.max(1, Math.min(5.5, Math.round(repeatsX))),
+    y: Math.max(1, Math.min(4.5, Math.round(repeatsY)))
   };
 }
 

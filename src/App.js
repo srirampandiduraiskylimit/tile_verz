@@ -35,8 +35,8 @@ function App() {
   }));
 
   // Token-based: allow guest (no token) or logged-in user
-  const isGuest = contextUser?.role === "guest" && isGuestSessionValid?.();
-  const isAuthenticated = reduxAuth || isGuest;
+  const isGuest = contextUser?.role === "guest" && Boolean(isGuestSessionValid?.());
+  const isAuthenticated = Boolean(reduxAuth || isGuest);
 
   // Rehydrate: when token exists, load profile so user is set (skip if this tab was signed out by a newer login elsewhere)
   useEffect(() => {
@@ -88,12 +88,26 @@ function App() {
           <Route path="/dashboard" element={<PageAnimation><DashboardView /></PageAnimation>} />
           {/* <Route path="/visualizer" element={<PageAnimation><VisualizerView /></PageAnimation>} /> */}
           <Route path="/room-canvas" element={<PageAnimation><RoomCanvasView /></PageAnimation>} />
-          {(["superAdmin", "admin"].includes(user?.role)) && (
-            <>
-              <Route path="/admin" element={<PageAnimation><AdminView /></PageAnimation>} />
-              <Route path="/settings" element={<PageAnimation><SettingsView /></PageAnimation>} />
-            </>
-          )}
+          <Route
+            path="/admin"
+            element={
+              ["superAdmin", "admin"].includes(user?.role) ? (
+                <PageAnimation><AdminView /></PageAnimation>
+              ) : (
+                <Navigate to="/dashboard" replace />
+              )
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              ["superAdmin", "admin"].includes(user?.role) ? (
+                <PageAnimation><SettingsView /></PageAnimation>
+              ) : (
+                <Navigate to="/dashboard" replace />
+              )
+            }
+          />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

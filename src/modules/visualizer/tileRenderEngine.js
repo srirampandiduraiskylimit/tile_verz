@@ -200,7 +200,7 @@ export function renderMaskPipeline(destCtx, options) {
         pixelsPerMm,
         multiplyBlend = true,
         multiplyStrength = 0.5,
-        tileLayerOpacity = 0.98,
+        tileLayerOpacity = 1.0,
         bufferTileLayer,
         bufferPattern,
         bufferFinal,
@@ -297,7 +297,8 @@ export function renderMaskPipeline(destCtx, options) {
         ctx.drawImage(wallLayer, 0, 0, width, height);
         ctx.globalAlpha = 1;
     }
-    if (multiplyBlend && multiplyStrength > 0 && (tileLayer || wallLayer)) {
+    // Multiply blend disabled per user directive (remove shadows on walls and floor)
+    if (false && multiplyBlend && multiplyStrength > 0 && (tileLayer || wallLayer)) {
         // Create a combined mask of all tiled areas
         const maskCanvas = document.createElement('canvas');
         maskCanvas.width = width;

@@ -34,15 +34,15 @@ const DemoView = () => {
                     <group>
                         <mesh receiveShadow rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.5, 0]}>
                             <planeGeometry args={[5, 5]} />
-                            <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+                            <meshPhysicalMaterial color="#cbd5e1" roughness={0.0} metalness={0.25} clearcoat={1.0} clearcoatRoughness={0.0} reflectivity={1.0} />
                         </mesh>
                         <mesh receiveShadow position={[0, 1, -2.5]}>
                             <boxGeometry args={[5, 3, 0.1]} />
-                            <meshStandardMaterial color="#e2e8f0" />
+                            <meshPhysicalMaterial color="#e2e8f0" roughness={0.0} metalness={0.25} clearcoat={1.0} clearcoatRoughness={0.0} reflectivity={1.0} />
                         </mesh>
                         <mesh receiveShadow position={[-2.5, 1, 0]} rotation={[0, Math.PI / 2, 0]}>
                             <boxGeometry args={[5, 3, 0.1]} />
-                            <meshStandardMaterial color="#e2e8f0" />
+                            <meshPhysicalMaterial color="#e2e8f0" roughness={0.0} metalness={0.25} clearcoat={1.0} clearcoatRoughness={0.0} reflectivity={1.0} />
                         </mesh>
                     </group>
 

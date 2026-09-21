@@ -31,6 +31,11 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Heart,
+  Grid,
+  Sliders,
+  Maximize2,
+  Check,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -43,6 +48,7 @@ import {
 import { isPsdFile, extractPsdLayersFromFile } from "../../utils/psdToImage";
 import {
   TILE_SIZE_OPTIONS,
+  UPLOAD_TILE_SIZE_OPTIONS,
   CUSTOM_SIZE_VALUE,
   getSizeByLabel,
   isCustomSize,
@@ -220,7 +226,7 @@ const LOCAL_ROOM_CATEGORY_PATHS = {
   },
   bedroom: {
     folder: "bedroom",
-    rooms: ["bedroom-1", "bedroom-2", "bedroom-3", "bedroom-4", "bedroom-7"],
+    rooms: ["bedroom-1", "bedroom-3", "bedroom-4", "bedroom-7"],
   },
   bathroom: {
     folder: "bathroom",
@@ -433,30 +439,30 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
-    {
-      id: "local-bedroom-6",
-      filename: "Bedroom-2",
-      key: "local-bedroom-6",
-      category: "bedroom",
-      url: "/rooms/bedroom/bedroom-6/bed-room-6-original.png",
-      roomConfig: {
-        background: "/rooms/bedroom/bedroom-6/bed-room-6-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bedroom/bedroom-6/bed-room-6-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bedroom/bedroom-6/bed-room-6-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bedroom-6",
+    //   filename: "Bedroom-2",
+    //   key: "local-bedroom-6",
+    //   category: "bedroom",
+    //   url: "/rooms/bedroom/bedroom-6/bed-room-6-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bedroom/bedroom-6/bed-room-6-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bedroom/bedroom-6/bed-room-6-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bedroom/bedroom-6/bed-room-6-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-bedroom-7",
-      filename: "Bedroom-3",
+      filename: "Bedroom-2",
       key: "local-bedroom-7",
       category: "bedroom",
       url: "/rooms/bedroom/bedroom-7/org.png",
@@ -507,7 +513,7 @@ const LOCAL_ROOM_CONFIGS = {
     // },
     {
       id: "local-bedroom-10",
-      filename: "Bedroom-4",
+      filename: "Bedroom-3",
       key: "local-bedroom-10",
       category: "bedroom",
       url: "/rooms/bedroom/bedroom-10/org.png",
@@ -528,7 +534,7 @@ const LOCAL_ROOM_CONFIGS = {
     },
     {
       id: "local-bedroom-11",
-      filename: "Bedroom-5",
+      filename: "Bedroom-4",
       key: "local-bedroom-11",
       category: "bedroom",
       url: "/rooms/bedroom/bedroom-11/org.jpeg",
@@ -668,31 +674,31 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
-    {
-      id: "local-living-7",
-      filename: "Living-3",
-      key: "local-living-7",
-      category: "living-7",
-      url: "/rooms/livingroom/living-7/org.png",
-      roomConfig: {
-        background: "/rooms/livingroom/living-7/org.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/livingroom/living-7/floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/livingroom/living-7/wall-1.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-living-7",
+    //   filename: "Living-3",
+    //   key: "local-living-7",
+    //   category: "living-7",
+    //   url: "/rooms/livingroom/living-7/org.png",
+    //   roomConfig: {
+    //     background: "/rooms/livingroom/living-7/org.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/livingroom/living-7/floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/livingroom/living-7/wall.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
 
     {
       id: "local-living-8",
-      filename: "Living-4",
+      filename: "Living-3",
       key: "local-living-8",
       category: "living-8",
       url: "/rooms/livingroom/living-8/org.jpg",
@@ -713,52 +719,52 @@ const LOCAL_ROOM_CONFIGS = {
     },
 
 
-    {
-      id: "local-living-9",
-      filename: "Living-5",
-      key: "local-living-9",
-      category: "living-9",
-      url: "/rooms/livingroom/living-9/org.png",
-      roomConfig: {
-        background: "/rooms/livingroom/living-9/org.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/livingroom/living-9/floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/livingroom/living-9/center.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-living-10",
-      filename: "Living-6",
-      key: "local-living-10",
-      category: "living-10",
-      url: "/rooms/livingroom/living-10/org.jpeg",
-      roomConfig: {
-        background: "/rooms/livingroom/living-10/org.jpeg",
-        surfaces: {
-          floor: {
-            mask: "/rooms/livingroom/living-10/floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/livingroom/living-10/center.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-living-9",
+    //   filename: "Living-4",
+    //   key: "local-living-9",
+    //   category: "living-9",
+    //   url: "/rooms/livingroom/living-9/org.png",
+    //   roomConfig: {
+    //     background: "/rooms/livingroom/living-9/org.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/livingroom/living-9/floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/livingroom/living-9/center.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-living-10",
+    //   filename: "Living-5",
+    //   key: "local-living-10",
+    //   category: "living-10",
+    //   url: "/rooms/livingroom/living-10/org.jpeg",
+    //   roomConfig: {
+    //     background: "/rooms/livingroom/living-10/org.jpeg",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/livingroom/living-10/floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/livingroom/living-10/center.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
 
     {
       id: "local-living-11",
-      filename: "Living-7",
+      filename: "Living-4",
       key: "local-living-11",
       category: "living-11",
       url: "/rooms/livingroom/living-11/org.png",
@@ -1165,31 +1171,31 @@ const LOCAL_ROOM_CONFIGS = {
       source: "local",
     },
 
-    {
-      id: "local-bathroom-18",
-      filename: "bathroom-3",
-      key: "bathroom-18",
-      category: "bathroom",
-      url: "/rooms/bathoom/bathroom-18/org.jpeg",
-      roomConfig: {
-        background: "/rooms/bathoom/bathroom-18/org.jpeg",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bathoom/bathroom-18/floor.png",
-            label: "Floor",
-          },
-          wallLeft: {
-            mask: "/rooms/bathoom/bathroom-18/leftwall.jpeg",
-            label: "Left Wall",
-          },
-          wallRight: {
-            mask: "/rooms/bathoom/bathroom-18/rightwall.jpeg",
-            label: "Right Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bathroom-18",
+    //   filename: "bathroom-3",
+    //   key: "bathroom-18",
+    //   category: "bathroom",
+    //   url: "/rooms/bathoom/bathroom-18/org.jpeg",
+    //   roomConfig: {
+    //     background: "/rooms/bathoom/bathroom-18/org.jpeg",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bathoom/bathroom-18/floor.png",
+    //         label: "Floor",
+    //       },
+    //       wallLeft: {
+    //         mask: "/rooms/bathoom/bathroom-18/leftwall.jpeg",
+    //         label: "Left Wall",
+    //       },
+    //       wallRight: {
+    //         mask: "/rooms/bathoom/bathroom-18/rightwall.jpeg",
+    //         label: "Right Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
   ],
   commercial: [
     // {
@@ -1259,30 +1265,30 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
-    {
-      id: "local-commercial-4",
-      filename: "Commercial-2",
-      key: "local-commercial-4",
-      category: "commercial",
-      url: "/rooms/commercial/commercial-4/commercial-4-original.png",
-      roomConfig: {
-        background: "/rooms/commercial/commercial-4/commercial-4-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/commercial/commercial-4/commercial-4-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/commercial/commercial-4/commercial-4-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-commercial-4",
+    //   filename: "Commercial-2",
+    //   key: "local-commercial-4",
+    //   category: "commercial",
+    //   url: "/rooms/commercial/commercial-4/commercial-4-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/commercial/commercial-4/commercial-4-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/commercial/commercial-4/commercial-4-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/commercial/commercial-4/commercial-4-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-commercial-5",
-      filename: "Commercial-3",
+      filename: "Commercial-2",
       key: "local-commercial-5",
       category: "commercial",
       url: "/rooms/commercial/commercial-5/org.png",
@@ -1384,51 +1390,51 @@ const LOCAL_ROOM_CONFIGS = {
   //   },
   // ],
   kitchen: [
-    {
-      id: "local-kitchen-1",
-      filename: "Kitchen-1",
-      key: "local-kitchen-1",
-      category: "kitchen",
-      url: "/rooms/kitchen/kitchen-1/kitchen-1-original.png",
-      roomConfig: {
-        background: "/rooms/kitchen/kitchen-1/kitchen-1-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/kitchen/kitchen-1/kitchen-1-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/kitchen/kitchen-1/kitchen-1-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
-    {
-      id: "local-kitchen-2",
-      filename: "Kitchen-2",
-      key: "local-kitchen-2",
-      category: "kitchen",
-      url: "/rooms/kitchen/kitchen-2/kitchen-2-original.png",
-      roomConfig: {
-        background: "/rooms/kitchen/kitchen-2/kitchen-2-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/kitchen/kitchen-2/kitchen-2-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/kitchen/kitchen-2/kitchen-2-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-kitchen-1",
+    //   filename: "Kitchen-1",
+    //   key: "local-kitchen-1",
+    //   category: "kitchen",
+    //   url: "/rooms/kitchen/kitchen-1/kitchen-1-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/kitchen/kitchen-1/kitchen-1-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/kitchen/kitchen-1/kitchen-1-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/kitchen/kitchen-1/kitchen-1-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
+    // {
+    //   id: "local-kitchen-2",
+    //   filename: "Kitchen-2",
+    //   key: "local-kitchen-2",
+    //   category: "kitchen",
+    //   url: "/rooms/kitchen/kitchen-2/kitchen-2-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/kitchen/kitchen-2/kitchen-2-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/kitchen/kitchen-2/kitchen-2-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/kitchen/kitchen-2/kitchen-2-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     {
       id: "local-kitchen-3",
-      filename: "Kitchen-3",
+      filename: "Kitchen-1",
       key: "local-kitchen-3",
       category: "kitchen",
       url: "/rooms/kitchen/kitchen-3/kitchen-3-original.png",
@@ -1447,27 +1453,27 @@ const LOCAL_ROOM_CONFIGS = {
       },
       source: "local",
     },
-    {
-      id: "local-kitchen-4",
-      filename: "Kitchen-4",
-      key: "local-kitchen-4",
-      category: "kitchen",
-      url: "/rooms/kitchen/kitchen-4/kitchen-4-original.png",
-      roomConfig: {
-        background: "/rooms/kitchen/kitchen-4/kitchen-4-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/kitchen/kitchen-4/kitchen-4-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/kitchen/kitchen-4/kitchen-4-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-kitchen-4",
+    //   filename: "Kitchen-4",
+    //   key: "local-kitchen-4",
+    //   category: "kitchen",
+    //   url: "/rooms/kitchen/kitchen-4/kitchen-4-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/kitchen/kitchen-4/kitchen-4-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/kitchen/kitchen-4/kitchen-4-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/kitchen/kitchen-4/kitchen-4-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: 'local-kitchen-5',
     //   filename: 'Kitchen-5',
@@ -1504,31 +1510,31 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: "local",
     // },
-    {
-      id: "local-kitchen-7",
-      filename: "Kitchen-5",
-      key: "local-kitchen-7",
-      category: "kitchen",
-      url: "/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png",
-      roomConfig: {
-        background: "/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/kitchen/kitchen-7/kitchen-7-floor-bg.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/kitchen/kitchen-7/kitchen-6-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-kitchen-7",
+    //   filename: "Kitchen-5",
+    //   key: "local-kitchen-7",
+    //   category: "kitchen",
+    //   url: "/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png",
+    //   roomConfig: {
+    //     background: "/rooms/kitchen/kitchen-7/kitchen-7-orginal-bg.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/kitchen/kitchen-7/kitchen-7-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/kitchen/kitchen-7/kitchen-6-wall-bg.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
 
     {
       id: "local-kitchen-8",
-      filename: "Kitchen-6",
+      filename: "Kitchen-2",
       key: "local-kitchen-8",
       category: "kitchen",
       url: "/rooms/kitchen/kitchen-8/org_1.png",
@@ -1550,7 +1556,7 @@ const LOCAL_ROOM_CONFIGS = {
 
     {
       id: "local-kitchen-9",
-      filename: "Kitchen-7",
+      filename: "Kitchen-3",
       key: "local-kitchen-9",
       category: "kitchen",
       url: "/rooms/kitchen/kitchen-9/org.png",
@@ -1991,31 +1997,31 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: "local",
     // },
-    {
-      id: "local-staircase-5",
-      filename: "Staircase-3",
-      key: "local-staircase-5",
-      category: "staircase",
-      url: "/rooms/staircase/staircase-5/steps-5-original.png",
-      roomConfig: {
-        background: "/rooms/staircase/staircase-5/steps-5-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/staircase/staircase-5/steps-5-floor-bg.png",
-            label: "Floor",
-          },
-          steps: {
-            mask: "/rooms/staircase/staircase-5/steps-5-step-bg.png",
-            label: "Steps",
-          },
-          riser: {
-            mask: "/rooms/staircase/staircase-5/steps-5-rise-bg.png",
-            label: "Riser",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-staircase-5",
+    //   filename: "Staircase-3",
+    //   key: "local-staircase-5",
+    //   category: "staircase",
+    //   url: "/rooms/staircase/staircase-5/steps-5-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/staircase/staircase-5/steps-5-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/staircase/staircase-5/steps-5-floor-bg.png",
+    //         label: "Floor",
+    //       },
+    //       steps: {
+    //         mask: "/rooms/staircase/staircase-5/steps-5-step-bg.png",
+    //         label: "Steps",
+    //       },
+    //       riser: {
+    //         mask: "/rooms/staircase/staircase-5/steps-5-rise-bg.png",
+    //         label: "Riser",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
   ],
 };
 
@@ -2125,12 +2131,13 @@ const RoomCanvasViewCommercial = () => {
 
   const handleLogout = () => {
     try {
-      localStorage.setItem("tv_manual_logout_at", String(Date.now()));
+      localStorage.clear();
+      sessionStorage.clear();
     } catch (_) { }
     dispatch(logoutAction());
     contextLogout();
     toastSuccess(`Signed out. See you soon!`);
-    navigate("/login");
+    navigate("/login", { replace: true });
   };
 
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
@@ -2150,11 +2157,12 @@ const RoomCanvasViewCommercial = () => {
   const [hoveredSurfaceId, setHoveredSurfaceId] = useState(null);
   const [surfaceDesignState, setSurfaceDesignState] = useState({});
 
-  const [, setSelectedTile] = useState(null);
+  const [selectedTile, setSelectedTile] = useState(null);
   const [selectedDesigns, setSelectedDesigns] = useState([]);
   const [tileSettings, setTileSettings] = useState(INITIAL_SETTINGS);
-  const [reflectionEnabled, setReflectionEnabled] = useState(false);
+  const [reflectionEnabled, setReflectionEnabled] = useState(true);
   const [designModalOpen, setDesignModalOpen] = useState(false);
+  const [downloading4K, setDownloading4K] = useState(false);
   const [controlPanelOpen, setControlPanelOpen] = useState(false);
   const [uploadPopupOpen, setUploadPopupOpen] = useState(false);
   const [roomSelectorCollapsed, setRoomSelectorCollapsed] = useState(false);
@@ -2198,6 +2206,58 @@ const RoomCanvasViewCommercial = () => {
   const isSmallScreen = windowWidth < 1024;
   const isMobile = windowWidth < 640;
 
+  const [mobileModal, setMobileModal] = useState(null);
+  const [favorites, setFavorites] = useState(() => new Set());
+
+  const toggleFavorite = useCallback((id) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  // Handle two-tier back navigation:
+  // Level 2 (Tile/Surface selected & designing): Back returns to Change Room view (opens room selector)
+  // Level 1 (Change Room / Room Selector view): Back navigates to Dashboard
+  const handleBackToChangeRoomOrDashboard = useCallback(() => {
+    if (isSmallScreen) {
+      if (mobileModal === "rooms") {
+        setMobileModal(null);
+        navigate("/dashboard");
+        return;
+      }
+      if (mobileModal) {
+        setMobileModal("rooms");
+        return;
+      }
+      if (activeSurfaceId || selectedDesigns.length > 0) {
+        setMobileModal("rooms");
+        return;
+      }
+      navigate("/dashboard");
+      return;
+    }
+
+    // Desktop:
+    if (roomSelectorCollapsed || controlPanelOpen) {
+      setRoomSelectorCollapsed(false);
+      setControlPanelOpen(false);
+      return;
+    }
+
+    navigate("/dashboard");
+  }, [
+    isSmallScreen,
+    mobileModal,
+    roomSelectorCollapsed,
+    controlPanelOpen,
+    activeSurfaceId,
+    selectedDesigns.length,
+    navigate,
+  ]);
+
   const [savingExport, setSavingExport] = useState(false);
   const [exportUrl, setExportUrl] = useState(null);
 
@@ -2209,7 +2269,12 @@ const RoomCanvasViewCommercial = () => {
   const [compareDividerPercent, setCompareDividerPercent] = useState(50);
   const [compareDesignDataUrl, setCompareDesignDataUrl] = useState(null);
   const compareContainerRef = useRef(null);
+  const compareOverlayImgRef = useRef(null);
+  const compareHandleRef = useRef(null);
+  const desktopCompareOverlayImgRef = useRef(null);
+  const desktopCompareHandleRef = useRef(null);
   const isDraggingCompareRef = useRef(false);
+  const lastComparePctRef = useRef(50);
 
   const engineRef = useRef(null);
   const canvasContainerRef = useRef(null);
@@ -2770,6 +2835,7 @@ const RoomCanvasViewCommercial = () => {
             : { width: 600, height: 600 };
         engineRef.current.applyTile(res.canvas, surfaceId, cacheKey, {
           tileSizeMm,
+          category: activeCategory,
           // Important: placed-row generator already outputs a full wall-height stack with
           // cleared top region; using 'row' prevents vertical repeating in texture mapping.
           layout: wallPlacedRows ? "row" : settings.layout,
@@ -2819,6 +2885,12 @@ const RoomCanvasViewCommercial = () => {
     setRoomSelectorCollapsed(true);
     pendingFirstApplyRef.current = null;
   }, [surfaces, activeSurfaceId]);
+
+  const hasAppliedTiles = useMemo(() => {
+    return Object.keys(surfaceDesignState || {}).some(
+      (key) => surfaceDesignState[key]?.designs?.length > 0 || surfaceDesignState[key]?.selectedDesigns?.length > 0
+    ) || selectedDesigns.length > 0;
+  }, [surfaceDesignState, selectedDesigns]);
 
   const handleIndicatorClick = useCallback(
     (surfaceId) => {
@@ -3060,12 +3132,26 @@ const RoomCanvasViewCommercial = () => {
   };
 
   const handleDownloadPNG = useCallback(async () => {
+    if (downloading4K) return;
+    setDownloading4K(true);
     try {
-      await engineRef.current?.downloadPNG("room-design.png");
+      const res = await engineRef.current?.downloadHD({
+        resolution: "4k",
+        format: "image/png",
+        roomName: selectedRoom?.filename || selectedRoom?.name || "Room",
+        watermark: {
+          enabled: true,
+          brand: "TILEVERZ VISUALIZER",
+        },
+      });
+      toastSuccess(`Downloaded 4K Image (${res?.width || 3840} × ${res?.height || 2160} px)`);
     } catch (err) {
       console.warn("Download failed:", err);
+      toastError(err.message || "Download failed");
+    } finally {
+      setDownloading4K(false);
     }
-  }, []);
+  }, [downloading4K, selectedRoom]);
 
   const handleReset = useCallback(() => {
     setSelectedTile(null);
@@ -3100,19 +3186,50 @@ const RoomCanvasViewCommercial = () => {
     const container = compareContainerRef.current;
     const onMove = (e) => {
       if (!isDraggingCompareRef.current || !container) return;
+      if (e.cancelable) e.preventDefault();
+      if (e.stopPropagation) e.stopPropagation();
+
+      const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
       const rect = container.getBoundingClientRect();
-      const x = e.clientX - rect.left;
+      const x = clientX - rect.left;
       const pct = Math.max(0, Math.min(100, (x / rect.width) * 100));
-      setCompareDividerPercent(pct);
+      lastComparePctRef.current = pct;
+
+      // ⚡ DIRECT GPU DOM UPDATE FOR 120FPS ZERO-LAG DRAGGING
+      if (compareOverlayImgRef.current) {
+        compareOverlayImgRef.current.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        compareOverlayImgRef.current.style.webkitClipPath = `inset(0 0 0 ${pct}%)`;
+      }
+      if (desktopCompareOverlayImgRef.current) {
+        desktopCompareOverlayImgRef.current.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        desktopCompareOverlayImgRef.current.style.webkitClipPath = `inset(0 0 0 ${pct}%)`;
+      }
+      if (compareHandleRef.current) {
+        compareHandleRef.current.style.left = `${pct}%`;
+      }
+      if (desktopCompareHandleRef.current) {
+        desktopCompareHandleRef.current.style.left = `${pct}%`;
+      }
     };
+
     const onUp = () => {
-      isDraggingCompareRef.current = false;
+      if (isDraggingCompareRef.current) {
+        isDraggingCompareRef.current = false;
+        setCompareDividerPercent(lastComparePctRef.current);
+      }
     };
-    window.addEventListener("mousemove", onMove);
+
+    window.addEventListener("mousemove", onMove, { passive: false });
     window.addEventListener("mouseup", onUp);
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("touchend", onUp);
+    window.addEventListener("touchcancel", onUp);
     return () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
+      window.removeEventListener("touchmove", onMove);
+      window.removeEventListener("touchend", onUp);
+      window.removeEventListener("touchcancel", onUp);
     };
   }, [isCompareMode]);
 
@@ -3208,25 +3325,1292 @@ const RoomCanvasViewCommercial = () => {
     });
   }, [tileLibrary, selectedSurfaceType, tileFilter]);
 
+  if (isSmallScreen) {
+    return (
+      <div
+        style={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          height: "100%",
+          maxHeight: "100%",
+          minHeight: 0,
+          background: "#e5e7eb",
+          overflow: "hidden",
+          position: "relative",
+          boxSizing: "border-box",
+        }}
+      >
+        {/* 1. TOP ROOM CANVAS AREA */}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "#0f172a",
+            overflow: "hidden",
+          }}
+        >
+          {roomImageUrl ? (
+            <div
+              ref={canvasContainerRef}
+              style={{
+                position: "relative",
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  position: "relative",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  visibility: isCompareMode ? "hidden" : "visible",
+                }}
+              >
+                <RoomCanvasEngine
+                  ref={engineRef}
+                  key={`${roomImageUrl}-${roomConfig ? "cfg" : "plain"}-${psdBuffer ? "psd" : "nopsd"}`}
+                  roomImageUrl={roomImageUrl}
+                  roomConfig={roomConfig}
+                  psdBuffer={psdBuffer}
+                  surfaceOverlayEnabled
+                  onSurfacesReady={handleSurfacesReady}
+                  onError={(err) => console.warn("Engine error:", err)}
+                />
+
+                {/* Surface indicators overlaid on canvas */}
+                {!isCompareMode && !!surfaces.length && (
+                  <SurfaceIndicator
+                    surfaces={surfaces}
+                    selectedId={activeSurfaceId}
+                    hoveredId={hoveredSurfaceId}
+                    imageSize={imageSize}
+                    canvasRect={canvasRect}
+                    canvasOffset={canvasOffset}
+                    onHover={handleIndicatorHover}
+                    onClick={handleIndicatorClick}
+                  />
+                )}
+              </div>
+
+              {/* Compare Split View if compare active */}
+              {isCompareMode && compareDesignDataUrl && (
+                <div
+                  ref={compareContainerRef}
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    zIndex: 10,
+                    background: "rgba(30, 41, 59, 0.85)",
+                    overflow: "hidden",
+                    touchAction: "none",
+                    userSelect: "none",
+                    WebkitUserSelect: "none",
+                  }}
+                >
+                  <img
+                    src={roomImageUrl}
+                    alt="Original"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      pointerEvents: "none",
+                      userSelect: "none",
+                      WebkitUserSelect: "none",
+                    }}
+                  />
+                  <img
+                    ref={compareOverlayImgRef}
+                    src={compareDesignDataUrl}
+                    alt="With tiles"
+                    style={{
+                      position: "absolute",
+                      inset: 0,
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      pointerEvents: "none",
+                      userSelect: "none",
+                      WebkitUserSelect: "none",
+                      willChange: "clip-path",
+                      clipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
+                      WebkitClipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
+                    }}
+                  />
+                  <div
+                    ref={compareHandleRef}
+                    role="slider"
+                    aria-valuenow={compareDividerPercent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    tabIndex={0}
+                    onMouseDown={(e) => {
+                      isDraggingCompareRef.current = true;
+                      if (e.cancelable) e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onTouchStart={(e) => {
+                      isDraggingCompareRef.current = true;
+                      if (e.cancelable) e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    style={{
+                      position: "absolute",
+                      left: `${compareDividerPercent}%`,
+                      top: 0,
+                      bottom: 0,
+                      width: "12px",
+                      marginLeft: "-6px",
+                      background: "rgba(15, 23, 42, 0.9)",
+                      cursor: "col-resize",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      zIndex: 20,
+                      touchAction: "none",
+                      userSelect: "none",
+                      WebkitUserSelect: "none",
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: "36px",
+                        height: "36px",
+                        borderRadius: "50%",
+                        background: "rgba(15, 23, 42, 0.95)",
+                        border: "2px solid #fff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.3)",
+                      }}
+                    >
+                      <ChevronLeft size={14} color="#fff" />
+                      <ChevronRight size={14} color="#fff" />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Back Button for mobile / tablet view */}
+              <button
+                type="button"
+                onClick={handleBackToChangeRoomOrDashboard}
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  left: "10px",
+                  zIndex: 15,
+                  padding: "6px 12px",
+                  borderRadius: "16px",
+                  background: "rgba(15, 23, 42, 0.8)",
+                  backdropFilter: "blur(10px)",
+                  WebkitBackdropFilter: "blur(10px)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#fff",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+                }}
+              >
+                <ChevronLeft size={16} color="#fff" />
+                <span>
+                  {activeSurfaceId || selectedDesigns.length > 0
+                    ? "Change Room"
+                    : "Dashboard"}
+                </span>
+              </button>
+
+              {/* Active editing label top overlay */}
+              <div
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  left: "clamp(130px, 36vw, 155px)",
+                  zIndex: 4,
+                  padding: "6px 12px",
+                  borderRadius: "16px",
+                  background: "rgba(15, 23, 42, 0.55)",
+                  backdropFilter: "blur(10px)",
+                  WebkitBackdropFilter: "blur(10px)",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  color: "#fff",
+                  pointerEvents: "none",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  maxWidth: "calc(100% - 210px)",
+                }}
+              >
+                {activeSurfaceLabel
+                  ? `Editing ${activeSurfaceLabel}`
+                  : "Select Wall or Floor"}
+              </div>
+
+              {/* Download PNG Icon Top Right */}
+              <button
+                type="button"
+                onClick={handleDownloadPNG}
+                disabled={downloading4K}
+                title="Download PNG (4K)"
+                style={{
+                  position: "absolute",
+                  top: "10px",
+                  right: "10px",
+                  zIndex: 5,
+                  width: "32px",
+                  height: "32px",
+                  borderRadius: "50%",
+                  background: "rgba(15, 23, 42, 0.65)",
+                  backdropFilter: "blur(10px)",
+                  WebkitBackdropFilter: "blur(10px)",
+                  border: "1px solid rgba(255,255,255,0.2)",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: downloading4K ? "wait" : "pointer",
+                  opacity: downloading4K ? 0.7 : 1,
+                }}
+              >
+                <Download size={15} />
+              </button>
+            </div>
+          ) : (
+            <div style={{ color: "#94a3b8", textAlign: "center" }}>
+              <ImagePlus size={40} style={{ opacity: 0.4 }} />
+              <p style={{ fontSize: "14px", fontWeight: 700, marginTop: "8px" }}>
+                Select a room to begin
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Powered by watermark badge */}
+        <div style={{ background: "#e5e7eb", padding: "2px 10px", textAlign: "right" }}>
+          <span style={{ fontSize: "10px", color: "#64748b", fontWeight: 600 }}>
+            Powered By <strong style={{ color: "#ea580c" }}>Tileverz</strong>
+          </span>
+        </div>
+
+        {/* 2. MIDDLE HORIZONTAL CONTROL TOOLBAR (Pill buttons) */}
+        <div
+          style={{
+            flexShrink: 0,
+            padding: "8px 10px",
+            background: "#e5e7eb",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "6px",
+            overflowX: "auto",
+            WebkitOverflowScrolling: "touch",
+            scrollbarWidth: "none",
+          }}
+        >
+          {/* Surface Toggles: Wall / Floor */}
+          {surfaceSummary.wall && (
+            <button
+              type="button"
+              onClick={() => handleIndicatorClick(surfaceSummary.wall.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                border: activeSurfaceId === surfaceSummary.wall.id ? "2px solid #dc2626" : "1px solid #d1d5db",
+                background: activeSurfaceId === surfaceSummary.wall.id ? "#fef2f2" : "#ffffff",
+                color: activeSurfaceId === surfaceSummary.wall.id ? "#dc2626" : "#374151",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+              }}
+            >
+              Wall
+            </button>
+          )}
+
+          {surfaceSummary.floor && (
+            <button
+              type="button"
+              onClick={() => handleIndicatorClick(surfaceSummary.floor.id)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "4px",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                border: activeSurfaceId === surfaceSummary.floor.id ? "2px solid #0f172a" : "1px solid #d1d5db",
+                background: activeSurfaceId === surfaceSummary.floor.id ? "#f1f5f9" : "#ffffff",
+                color: activeSurfaceId === surfaceSummary.floor.id ? "#0f172a" : "#374151",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+              }}
+            >
+              Floor
+            </button>
+          )}
+
+          {/* Change Room Option */}
+          <button
+            type="button"
+            onClick={() => setMobileModal("rooms")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: mobileModal === "rooms" ? "#fff7ed" : "#ffffff",
+              color: mobileModal === "rooms" ? "#ea580c" : "#1e293b",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+          >
+            <ImagePlus size={13} /> Change Room
+          </button>
+
+          {/* Upload Tile Option for Mobile/Tablet */}
+          {canUploadTiles && (
+            <button
+              type="button"
+              onClick={() => setUploadPopupOpen(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "5px",
+                padding: "6px 12px",
+                borderRadius: "8px",
+                border: "1px solid #ea580c",
+                background: uploadPopupOpen ? "#ea580c" : "#fff7ed",
+                color: uploadPopupOpen ? "#ffffff" : "#ea580c",
+                fontSize: "12px",
+                fontWeight: 700,
+                cursor: "pointer",
+                whiteSpace: "nowrap",
+                boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+              }}
+            >
+              <Upload size={13} /> Upload
+            </button>
+          )}
+
+          {/* Filter Option */}
+          <button
+            type="button"
+            onClick={() => setMobileModal("filter")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: mobileModal === "filter" ? "#fff7ed" : "#ffffff",
+              color: mobileModal === "filter" ? "#ea580c" : "#1e293b",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+          >
+            <Filter size={13} /> Filter
+          </button>
+
+          {/* Grout Option */}
+          <button
+            type="button"
+            onClick={() => setMobileModal("grout")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: mobileModal === "grout" ? "#fff7ed" : "#ffffff",
+              color: mobileModal === "grout" ? "#ea580c" : "#1e293b",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+          >
+            <Grid size={13} /> Grout
+          </button>
+
+          {/* Layout Option */}
+          <button
+            type="button"
+            onClick={() => setMobileModal("layout")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: mobileModal === "layout" ? "#fff7ed" : "#ffffff",
+              color: mobileModal === "layout" ? "#ea580c" : "#1e293b",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+          >
+            <Sliders size={13} /> Layout
+          </button>
+
+          {/* Compare Option */}
+          <button
+            type="button"
+            onClick={handleToggleCompareMode}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "5px",
+              padding: "6px 12px",
+              borderRadius: "8px",
+              border: isCompareMode ? "none" : "1px solid #d1d5db",
+              background: isCompareMode ? "#ea580c" : "#ffffff",
+              color: isCompareMode ? "#ffffff" : "#1e293b",
+              fontSize: "12px",
+              fontWeight: 700,
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+          >
+            <Layers size={13} /> Compare
+          </button>
+
+          {/* Reset Icon */}
+          <button
+            type="button"
+            onClick={handleReset}
+            style={{
+              padding: "6px 10px",
+              borderRadius: "8px",
+              border: "1px solid #d1d5db",
+              background: "#ffffff",
+              color: "#64748b",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
+            }}
+            title="Reset"
+          >
+            <RotateCcw size={14} />
+          </button>
+        </div>
+
+        {/* 3. BOTTOM TILE CAROUSEL */}
+        <div
+          style={{
+            flexShrink: 0,
+            padding: "8px 10px",
+            background: "#e5e7eb",
+            borderTop: "1px solid #d1d5db",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              gap: "10px",
+              overflowX: "auto",
+              overflowY: "hidden",
+              paddingBottom: "2px",
+              WebkitOverflowScrolling: "touch",
+            }}
+          >
+            {/* Upload Tile Card Button for Mobile */}
+            {canUploadTiles && (
+              <div
+                onClick={() => setUploadPopupOpen(true)}
+                style={{
+                  flexShrink: 0,
+                  width: "72px",
+                  height: "72px",
+                  borderRadius: "10px",
+                  border: "2px dashed #ea580c",
+                  background: "#fff7ed",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: "#ea580c",
+                  gap: "2px",
+                }}
+              >
+                <Upload size={18} />
+                <span style={{ fontSize: "10px", fontWeight: 800 }}>Upload</span>
+              </div>
+            )}
+            {filteredTiles.map((tile) => {
+              const tileId = tile._id || tile.id;
+              const isSelected = selectedDesigns.some(
+                (d) => (d._id || d.id) === tileId
+              );
+              const isFav = favorites.has(tileId);
+
+              return (
+                <div
+                  key={tileId || tile.name}
+                  onClick={() => handleSelectTile(tile)}
+                  style={{
+                    position: "relative",
+                    flexShrink: 0,
+                    width: "72px",
+                    height: "72px",
+                    borderRadius: "10px",
+                    border: isSelected ? "3px solid #1e293b" : "1px solid #cbd5e1",
+                    overflow: "hidden",
+                    cursor: "pointer",
+                    background: "#fff",
+                    boxShadow: isSelected ? "0 4px 12px rgba(0,0,0,0.2)" : "none",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <img
+                    src={tile.image}
+                    alt={tile.name}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  {/* Favorite Heart Badge */}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleFavorite(tileId);
+                    }}
+                    style={{
+                      position: "absolute",
+                      top: "4px",
+                      right: "4px",
+                      width: "20px",
+                      height: "20px",
+                      borderRadius: "50%",
+                      background: "rgba(0,0,0,0.45)",
+                      border: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <Heart
+                      size={11}
+                      color={isFav ? "#ef4444" : "#ffffff"}
+                      fill={isFav ? "#ef4444" : "none"}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4. MOBILE / TABLET BOTTOM SHEET MODAL (Rooms, Grout, Layout) */}
+        {mobileModal && (
+          <div
+            style={{
+              position: "fixed",
+              inset: 0,
+              background: "rgba(0,0,0,0.5)",
+              zIndex: 999,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "flex-end",
+            }}
+            onClick={() => setMobileModal(null)}
+          >
+            <div
+              style={{
+                background: "#fff",
+                borderTopLeftRadius: "16px",
+                borderTopRightRadius: "16px",
+                padding: "16px",
+                maxHeight: "75vh",
+                overflowY: "auto",
+                boxShadow: "0 -10px 25px rgba(0,0,0,0.15)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: "12px",
+                  borderBottom: "1px solid #f1f5f9",
+                  paddingBottom: "8px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  {mobileModal === "rooms" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMobileModal(null);
+                        navigate("/dashboard");
+                      }}
+                      style={{
+                        border: "1px solid #e2e8f0",
+                        background: "#f8fafc",
+                        borderRadius: "6px",
+                        padding: "4px 8px",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        color: "#475569",
+                      }}
+                    >
+                      <ChevronLeft size={14} />
+                      <span>Dashboard</span>
+                    </button>
+                  )}
+                  <h3
+                    style={{
+                      margin: 0,
+                      fontSize: "15px",
+                      fontWeight: 800,
+                      color: "#0f172a",
+                      textTransform: "capitalize",
+                    }}
+                  >
+                    {mobileModal === "rooms" ? "Change Room" : `${mobileModal} Options`}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileModal(null)}
+                  style={{
+                    border: "none",
+                    background: "#f1f5f9",
+                    borderRadius: "50%",
+                    padding: "4px",
+                    cursor: "pointer",
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* ROOMS MODAL */}
+              {mobileModal === "rooms" && (
+                <div>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                    Select Category
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "12px" }}>
+                    {categories.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setActiveCategory(cat)}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: "8px",
+                          border: activeCategory === cat ? "1.5px solid #f97316" : "1px solid #e2e8f0",
+                          background: activeCategory === cat ? "#fff7ed" : "#fff",
+                          color: activeCategory === cat ? "#ea580c" : "#475569",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          whiteSpace: "nowrap",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {labelCategory(cat)}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                    Select Room Image
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "8px", maxHeight: "300px", overflowY: "auto" }}>
+                    {roomImages.map((room) => {
+                      const isSelected = selectedRoom?.filename === room.filename;
+                      return (
+                        <div
+                          key={room.filename}
+                          onClick={() => {
+                            handleSelectRoom(room);
+                            setMobileModal(null);
+                          }}
+                          style={{
+                            border: isSelected ? "2px solid #f97316" : "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            overflow: "hidden",
+                            background: "#fff",
+                            cursor: "pointer",
+                            padding: "4px",
+                          }}
+                        >
+                          <img
+                            src={room.url}
+                            alt={room.filename}
+                            style={{ width: "100%", height: "70px", objectFit: "cover", borderRadius: "6px" }}
+                          />
+                          <div style={{ fontSize: "10px", fontWeight: 700, marginTop: "4px", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {room.filename}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* FILTER MODAL */}
+              {mobileModal === "filter" && (
+                <div>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                    Search Tile Name
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Search by tile name..."
+                    value={tileFilter.search}
+                    onChange={(e) =>
+                      setTileFilter((prev) => ({ ...prev, search: e.target.value }))
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "13px",
+                      outline: "none",
+                      marginBottom: "12px",
+                    }}
+                  />
+
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                    Filter by Tile Size
+                  </div>
+                  <select
+                    value={tileFilter.size}
+                    onChange={(e) =>
+                      setTileFilter((prev) => ({ ...prev, size: e.target.value }))
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "13px",
+                      outline: "none",
+                      background: "#fff",
+                      cursor: "pointer",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <option value="all">All Sizes</option>
+                    {tileSizeOptions.map((sz) => (
+                      <option key={sz} value={sz}>
+                        {sz}
+                      </option>
+                    ))}
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setMobileModal(null)}
+                    style={{
+                      width: "100%",
+                      padding: "10px",
+                      background: "#0f172a",
+                      color: "#fff",
+                      borderRadius: "8px",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      border: "none",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Apply Filter
+                  </button>
+                </div>
+              )}
+
+              {/* GROUT MODAL */}
+              {mobileModal === "grout" && (
+                <div>
+                  <div style={{ fontSize: "12px", fontWeight: 800, color: "#374151", marginBottom: "4px" }}>
+                    Grout Size: {tileSettings.groutSize} mm
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={10}
+                    step={1}
+                    value={tileSettings.groutSize}
+                    onChange={(e) =>
+                      setTileSettings((prev) => ({
+                        ...prev,
+                        groutSize: Number(e.target.value),
+                      }))
+                    }
+                    style={{ width: "100%", marginBottom: "12px" }}
+                  />
+                  <div style={{ fontSize: "12px", fontWeight: 800, color: "#374151", marginBottom: "6px" }}>
+                    Grout Color
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: "8px" }}>
+                    {GROUT_PRESET_COLORS.map((color) => {
+                      const active = (tileSettings.groutColor || "").toLowerCase() === color.toLowerCase();
+                      return (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() =>
+                            setTileSettings((prev) => ({
+                              ...prev,
+                              groutColor: color,
+                            }))
+                          }
+                          style={{
+                            height: "36px",
+                            borderRadius: "8px",
+                            background: color,
+                            border: active ? "2px solid #f97316" : "1px solid #d1d5db",
+                            cursor: "pointer",
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* LAYOUT MODAL */}
+              {mobileModal === "layout" && (
+                <div>
+                  <div style={{ fontSize: "12px", fontWeight: 800, color: "#374151", marginBottom: "6px" }}>
+                    Layout Mode
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "12px" }}>
+                    {LAYOUT_PRESETS.map((layout) => {
+                      const active = tileSettings.layout === layout.id;
+                      return (
+                        <button
+                          key={layout.id}
+                          type="button"
+                          onClick={() =>
+                            setTileSettings((prev) => ({
+                              ...prev,
+                              layout: layout.id,
+                            }))
+                          }
+                          style={{
+                            border: active ? "2px solid #f97316" : "1px solid #d1d5db",
+                            borderRadius: "8px",
+                            background: "#fff",
+                            padding: "6px",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <div
+                            style={{
+                              height: "28px",
+                              borderRadius: "4px",
+                              background: layout.bg,
+                              backgroundSize: layout.bgSize || "24px 24px",
+                            }}
+                          />
+                          <div style={{ fontSize: "10px", fontWeight: 700, color: active ? "#ea580c" : "#6b7280", marginTop: "4px" }}>
+                            {layout.label}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div style={{ fontSize: "12px", fontWeight: 800, color: "#374151", marginBottom: "4px" }}>
+                    Tile Direction / Rotation: {tileSettings.rotationDeg || 0}°
+                  </div>
+                  <div style={{ display: "flex", gap: "6px", marginBottom: "8px" }}>
+                    {[0, 45, 90, 135, 180].map((deg) => (
+                      <button
+                        key={deg}
+                        type="button"
+                        onClick={() =>
+                          setTileSettings((prev) => ({
+                            ...prev,
+                            rotationDeg: deg,
+                          }))
+                        }
+                        style={{
+                          flex: 1,
+                          padding: "6px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          borderRadius: "6px",
+                          border: (tileSettings.rotationDeg || 0) === deg ? "1.5px solid #f97316" : "1px solid #d1d5db",
+                          background: (tileSettings.rotationDeg || 0) === deg ? "#fff7ed" : "#fff",
+                          color: (tileSettings.rotationDeg || 0) === deg ? "#ea580c" : "#374151",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {deg}°
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        <DesignModal
+          open={designModalOpen}
+          meshType={selectedSurfaceType}
+          onClose={() => setDesignModalOpen(false)}
+          onApply={handleApplyDesign}
+          persistedDesigns={selectedDesigns}
+          persistedSettings={tileSettings}
+        />
+
+        {/* User Upload Popup */}
+        {uploadPopupOpen && (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: "rgba(0,0,0,0.5)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              zIndex: 9999,
+            }}
+            onClick={() => setUploadPopupOpen(false)}
+          >
+            <div
+              style={{
+                background: "#fff",
+                borderRadius: "16px",
+                padding: "24px",
+                width: "400px",
+                maxWidth: "90vw",
+                maxHeight: "90vh",
+                overflowY: "auto",
+                position: "relative",
+                boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)",
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                onClick={() => setUploadPopupOpen(false)}
+                style={{
+                  position: "absolute",
+                  top: "16px",
+                  right: "16px",
+                  border: "none",
+                  background: "transparent",
+                  cursor: "pointer",
+                  color: "#64748b",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <X size={20} />
+              </button>
+              <h3
+                style={{
+                  margin: "0 0 16px",
+                  fontSize: "18px",
+                  fontWeight: 800,
+                  color: "#0f172a",
+                }}
+              >
+                Upload your tile
+              </h3>
+
+              <div style={{ display: "grid", gap: "12px", marginBottom: "16px" }}>
+                <div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#64748b",
+                      marginBottom: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Tile Name
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Enter tile name..."
+                    value={uploadTileName}
+                    onChange={(e) => setUploadTileName(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "13px",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#64748b",
+                      marginBottom: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Surface Type
+                  </div>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    {["wall", "floor", "both"].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setUploadTileSurfaceType(t)}
+                        style={{
+                          flex: 1,
+                          padding: "6px",
+                          borderRadius: "6px",
+                          border: "1px solid #e2e8f0",
+                          background:
+                            uploadTileSurfaceType === t ? "#0f172a" : "#fff",
+                          color: uploadTileSurfaceType === t ? "#fff" : "#64748b",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          textTransform: "capitalize",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#64748b",
+                      marginBottom: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Tile Size
+                  </div>
+                  <select
+                    value={uploadTileSizeKey}
+                    onChange={(e) => setUploadTileSizeKey(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "8px",
+                      border: "1px solid #e2e8f0",
+                      fontSize: "13px",
+                      outline: "none",
+                      background: "#fff",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {UPLOAD_TILE_SIZE_OPTIONS.map((opt) => (
+                      <option key={opt.label} value={opt.label}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      fontSize: "11px",
+                      fontWeight: 800,
+                      color: "#64748b",
+                      marginBottom: "4px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    File Selection
+                  </div>
+                  <div
+                    style={{
+                      border: "2px dashed #e2e8f0",
+                      borderRadius: "12px",
+                      padding: "20px 16px",
+                      textAlign: "center",
+                      background: "#f8fafc",
+                      cursor: "pointer",
+                      position: "relative",
+                    }}
+                  >
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => setUploadTileFile(e.target.files[0])}
+                      style={{
+                        position: "absolute",
+                        top: 0,
+                        left: 0,
+                        width: "100%",
+                        height: "100%",
+                        opacity: 0,
+                        cursor: "pointer",
+                      }}
+                    />
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        gap: "8px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "40px",
+                          height: "40px",
+                          background: "#fff",
+                          borderRadius: "50%",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
+                        }}
+                      >
+                        <Upload size={18} color="#0f172a" />
+                      </div>
+                      <div
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          color: "#0f172a",
+                        }}
+                      >
+                        {uploadTileFile
+                          ? uploadTileFile.name
+                          : "Click to select image"}
+                      </div>
+                      <div style={{ fontSize: "11px", color: "#64748b" }}>
+                        PNG, JPG or WebP supported
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleUploadTile();
+                  if (!uploadingTile) setUploadPopupOpen(false);
+                }}
+                disabled={uploadingTile || !uploadTileFile}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  background:
+                    uploadingTile || !uploadTileFile ? "#cbd5e1" : "#0f172a",
+                  color: "#fff",
+                  borderRadius: "12px",
+                  fontSize: "14px",
+                  fontWeight: 800,
+                  border: "none",
+                  cursor:
+                    uploadingTile || !uploadTileFile ? "not-allowed" : "pointer",
+                  transition: "all 0.2s",
+                }}
+              >
+                {uploadingTile ? "Uploading..." : "Confirm Upload"}
+              </button>
+
+              <div
+                style={{
+                  marginTop: "16px",
+                  fontSize: "11px",
+                  color: "#94a3b8",
+                  textAlign: "center",
+                }}
+              >
+                Uploaded tiles will appear in &quot;My Tiles&quot; section.
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
       style={{
         flex: 1,
         display: "flex",
         flexDirection: "column",
-        height: "100vh",
-        maxHeight: "100vh",
+        height: "100%",
+        maxHeight: "100%",
+        minHeight: 0,
         background: "#f1f5f9",
         overflow: "hidden",
         boxSizing: "border-box",
       }}
     >
-
-
-
-
-
-
       <div
         style={{
           flex: 1,
@@ -3236,6 +4620,36 @@ const RoomCanvasViewCommercial = () => {
           position: "relative",
         }}
       >
+        {/* Backdrop overlay on small screens when Room Selector is open */}
+        {isSmallScreen && !roomSelectorCollapsed && (
+          <div
+            role="presentation"
+            onClick={() => setRoomSelectorCollapsed(true)}
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "rgba(15, 23, 42, 0.45)",
+              backdropFilter: "blur(2px)",
+              WebkitBackdropFilter: "blur(2px)",
+              zIndex: 30,
+            }}
+          />
+        )}
+        {/* Backdrop overlay on small screens when Control Panel is open */}
+        {isSmallScreen && controlPanelOpen && (
+          <div
+            role="presentation"
+            onClick={() => setControlPanelOpen(false)}
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "rgba(15, 23, 42, 0.45)",
+              backdropFilter: "blur(2px)",
+              WebkitBackdropFilter: "blur(2px)",
+              zIndex: 30,
+            }}
+          />
+        )}
         <div
           style={{
             position: isSmallScreen ? "absolute" : "relative",
@@ -3263,15 +4677,66 @@ const RoomCanvasViewCommercial = () => {
               borderBottom: "1px solid #f1f5f9",
             }}
           >
+            <button
+              type="button"
+              onClick={() => navigate("/dashboard")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                width: "100%",
+                padding: "7px 10px",
+                marginBottom: "10px",
+                borderRadius: "8px",
+                border: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                color: "#334155",
+                fontSize: "11.5px",
+                fontWeight: 700,
+                cursor: "pointer",
+                transition: "all 0.15s ease",
+              }}
+            >
+              <ChevronLeft size={15} color="#475569" />
+              <span>Back to Dashboard</span>
+            </button>
             <div
               style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                color: "#64748b",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
                 marginBottom: "8px",
               }}
             >
-              Room category
+              <div
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  color: "#64748b",
+                }}
+              >
+                Room category
+              </div>
+              {isSmallScreen && (
+                <button
+                  type="button"
+                  onClick={() => setRoomSelectorCollapsed(true)}
+                  style={{
+                    border: "none",
+                    background: "#f1f5f9",
+                    color: "#475569",
+                    borderRadius: "6px",
+                    width: "24px",
+                    height: "24px",
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
             <div
               style={{
@@ -3483,11 +4948,14 @@ const RoomCanvasViewCommercial = () => {
                       alignItems: "stretch",
                       justifyContent: "stretch",
                       zIndex: 1,
-                      // 🔮 GLASSY EFFECT FOR COMPARE
+                      // 🔮 GLASS EFFECT FOR COMPARE
                       backdropFilter: "blur(15px)",
                       WebkitBackdropFilter: "blur(15px)",
                       border: "1.5px solid rgba(255, 255, 255, 0.1)",
                       boxShadow: "0 20px 60px rgba(0, 0, 0, 0.25)",
+                      touchAction: "none",
+                      userSelect: "none",
+                      WebkitUserSelect: "none",
                     }}
                   >
                     <img
@@ -3500,9 +4968,12 @@ const RoomCanvasViewCommercial = () => {
                         height: "100%",
                         objectFit: "contain",
                         pointerEvents: "none",
+                        userSelect: "none",
+                        WebkitUserSelect: "none",
                       }}
                     />
                     <img
+                      ref={desktopCompareOverlayImgRef}
                       src={compareDesignDataUrl}
                       alt="With tiles"
                       style={{
@@ -3512,18 +4983,29 @@ const RoomCanvasViewCommercial = () => {
                         height: "100%",
                         objectFit: "contain",
                         pointerEvents: "none",
+                        userSelect: "none",
+                        WebkitUserSelect: "none",
+                        willChange: "clip-path",
                         clipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
                         WebkitClipPath: `inset(0 0 0 ${compareDividerPercent}%)`,
                       }}
                     />
                     <div
+                      ref={desktopCompareHandleRef}
                       role="slider"
                       aria-valuenow={compareDividerPercent}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       tabIndex={0}
-                      onMouseDown={() => {
+                      onMouseDown={(e) => {
                         isDraggingCompareRef.current = true;
+                        if (e.cancelable) e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onTouchStart={(e) => {
+                        isDraggingCompareRef.current = true;
+                        if (e.cancelable) e.preventDefault();
+                        e.stopPropagation();
                       }}
                       style={{
                         position: "absolute",
@@ -3540,6 +5022,9 @@ const RoomCanvasViewCommercial = () => {
                         alignItems: "center",
                         justifyContent: "center",
                         zIndex: 10,
+                        touchAction: "none",
+                        userSelect: "none",
+                        WebkitUserSelect: "none",
                         boxShadow: "0 0 12px rgba(0, 0, 0, 0.5)",
                       }}
                     >
@@ -3590,38 +5075,143 @@ const RoomCanvasViewCommercial = () => {
 
 
 
-                {!isCompareMode && (
+                {/* Desktop Top Header Bar: Show Change Room button ONLY if both sidebars are collapsed */}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: "clamp(8px, 1.5vw, 18px)",
+                    left: "clamp(8px, 1.5vw, 18px)",
+                    zIndex: 20,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    maxWidth: "calc(100% - 100px)",
+                  }}
+                >
+                  {roomSelectorCollapsed && !controlPanelOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setRoomSelectorCollapsed(false)}
+                      style={{
+                        padding: "8px 16px",
+                        borderRadius: "20px",
+                        background: "rgba(15, 23, 42, 0.85)",
+                        backdropFilter: "blur(12px)",
+                        WebkitBackdropFilter: "blur(12px)",
+                        border: "1px solid rgba(255, 255, 255, 0.25)",
+                        color: "#ffffff",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        boxShadow: "0 4px 14px rgba(0,0,0,0.25)",
+                        transition: "all 0.2s ease",
+                        flexShrink: 0,
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = "rgba(15, 23, 42, 0.98)";
+                        e.currentTarget.style.transform = "scale(1.02)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "rgba(15, 23, 42, 0.85)";
+                        e.currentTarget.style.transform = "scale(1)";
+                      }}
+                    >
+                      <ChevronLeft size={16} color="#ffffff" />
+                      <span>Change Room</span>
+                    </button>
+                  )}
+
+                  {!isCompareMode && (
+                    <div
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: "12px",
+                        border: "1px solid rgba(255, 255, 255, 0.25)",
+                        background: "rgba(15, 23, 42, 0.45)",
+                        backdropFilter: "blur(12px)",
+                        WebkitBackdropFilter: "blur(12px)",
+                        boxShadow: "0 8px 32px rgba(0, 0, 0, 0.15)",
+                        fontSize: "12px",
+                        fontWeight: 700,
+                        color: "#f1f5f9",
+                        pointerEvents: "none",
+                        letterSpacing: "0.3px",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {activeSurfaceLabel
+                        ? `Editing ${activeSurfaceLabel} | Selected surfaces: ${selectedSurfaceIds.length}`
+                        : surfaces.length
+                          ? "Click wall or floor indicator to open design options."
+                          : "Detecting surfaces..."}
+                    </div>
+                  )}
+                </div>
+
+                {/* Floating action buttons on small screens when sidebars are collapsed */}
+                {isSmallScreen && (
                   <div
                     style={{
                       position: "absolute",
-                      top: "clamp(8px, 2vw, 24px)",
-                      left: "clamp(8px, 2vw, 24px)",
-                      zIndex: 4,
-                      maxWidth: "clamp(280px, 80vw, 600px)",
-                      padding:
-                        "clamp(10px, 1.5vw, 16px) clamp(12px, 2vw, 20px)",
-                      borderRadius: "12px",
-                      border: "1px solid rgba(255, 255, 255, 0.25)",
-                      background: "rgba(15, 23, 42, 0.4)",
-                      backdropFilter: "blur(12px)",
-                      WebkitBackdropFilter: "blur(12px)",
-                      boxShadow:
-                        "0 8px 32px rgba(0, 0, 0, 0.15), inset 0 1px 2px rgba(255, 255, 255, 0.2)",
-                      fontSize: "clamp(11px, 1.2vw, 14px)",
-                      fontWeight: 700,
-                      color: "#f1f5f9",
-                      pointerEvents: "none",
-                      letterSpacing: "0.3px",
+                      bottom: "16px",
+                      right: "16px",
+                      zIndex: 25,
+                      display: "flex",
+                      gap: "8px",
+                      pointerEvents: "auto",
                     }}
                   >
-                    {activeSurfaceLabel
-                      ? `Editing ${activeSurfaceLabel} | Selected surfaces: ${selectedSurfaceIds.length}`
-                      : surfaces.length
-                        ? "Click wall or floor indicator to open design options."
-                        : "Detecting surfaces..."}
+                    {roomSelectorCollapsed && (
+                      <button
+                        type="button"
+                        onClick={() => setRoomSelectorCollapsed(false)}
+                        style={{
+                          padding: "8px 14px",
+                          background: "#0f172a",
+                          color: "#fff",
+                          borderRadius: "20px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          border: "none",
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        Rooms
+                      </button>
+                    )}
+                    {!controlPanelOpen && (
+                      <button
+                        type="button"
+                        onClick={() => setControlPanelOpen(true)}
+                        style={{
+                          padding: "8px 14px",
+                          background: "#f97316",
+                          color: "#fff",
+                          borderRadius: "20px",
+                          fontSize: "12px",
+                          fontWeight: 700,
+                          border: "none",
+                          boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        Controls
+                      </button>
+                    )}
                   </div>
                 )}
-
 
               </div>
             </>
@@ -3634,8 +5224,35 @@ const RoomCanvasViewCommercial = () => {
                 justifyContent: "center",
                 flexDirection: "column",
                 color: "#64748b",
+                position: "relative",
               }}
             >
+              {roomSelectorCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  style={{
+                    position: "absolute",
+                    top: "16px",
+                    left: "16px",
+                    padding: "8px 16px",
+                    borderRadius: "20px",
+                    background: "#0f172a",
+                    color: "#fff",
+                    border: "none",
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+                  }}
+                >
+                  <ChevronLeft size={16} />
+                  <span>Back to Dashboard</span>
+                </button>
+              )}
               <ImagePlus
                 size={48}
                 style={{ opacity: 0.3, marginBottom: "10px" }}
@@ -3688,34 +5305,63 @@ const RoomCanvasViewCommercial = () => {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  gap: "4px",
+                  gap: "6px",
                   flexWrap: "nowrap",
+                  width: "100%",
                 }}
               >
                 <button
-                  onClick={() => setRoomSelectorCollapsed((v) => !v)}
+                  type="button"
+                  onClick={() => {
+                    setRoomSelectorCollapsed(false);
+                    setControlPanelOpen(false);
+                  }}
+                  title="Back to Change Room"
                   style={{
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: "#0f172a",
                     borderRadius: "6px",
-                    padding: "4px 8px",
+                    padding: "4px 7px",
                     fontSize: "11px",
                     fontWeight: 700,
                     cursor: "pointer",
-                    display: "flex",
+                    display: "inline-flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "3px",
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                    transition: "all 0.15s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "#fff7ed";
+                    e.currentTarget.style.borderColor = "#f97316";
+                    e.currentTarget.style.color = "#ea580c";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "#ffffff";
+                    e.currentTarget.style.borderColor = "#cbd5e1";
+                    e.currentTarget.style.color = "#0f172a";
                   }}
                 >
-                  Change Room
+                  <ChevronLeft size={13} />
+                  <span>Change Room</span>
                 </button>
 
-                <div style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    flexWrap: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
                   <button
+                    type="button"
                     onClick={handleToggleCompareMode}
                     style={{
-                      padding: "4px 8px",
+                      padding: "4px 7px",
                       border: isCompareMode ? "none" : "1px solid #cbd5e1",
                       borderRadius: "6px",
                       background: isCompareMode ? "#f97316" : "#ffffff",
@@ -3723,31 +5369,38 @@ const RoomCanvasViewCommercial = () => {
                       fontSize: "11px",
                       fontWeight: 700,
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     {isCompareMode ? "Exit" : "Compare"}
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleDownloadPNG}
+                    disabled={downloading4K}
+                    title="Download 4K PNG"
                     style={{
-                      padding: "4px 8px",
+                      padding: "4px 7px",
                       border: "1px solid #cbd5e1",
                       borderRadius: "6px",
                       background: "#ffffff",
                       color: "#0f172a",
                       fontSize: "11px",
                       fontWeight: 700,
-                      cursor: "pointer",
-                      display: "flex",
+                      cursor: downloading4K ? "wait" : "pointer",
+                      display: "inline-flex",
                       alignItems: "center",
                       gap: "3px",
+                      whiteSpace: "nowrap",
+                      opacity: downloading4K ? 0.7 : 1,
                     }}
                   >
-                    <Download size={11} /> PNG
+                    <Download size={11} /> {downloading4K ? "Downloading 4K..." : "PNG"}
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleReset}
                     title="Reset visualizer"
                     style={{
@@ -3756,10 +5409,13 @@ const RoomCanvasViewCommercial = () => {
                       background: "#ffffff",
                       color: "#475569",
                       cursor: "pointer",
-                      padding: "4px 6px",
-                      display: "flex",
+                      width: "24px",
+                      height: "24px",
+                      padding: 0,
+                      display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
+                      flexShrink: 0,
                     }}
                   >
                     <RotateCcw size={12} />
@@ -3768,6 +5424,7 @@ const RoomCanvasViewCommercial = () => {
                   <button
                     type="button"
                     onClick={() => setControlPanelOpen(false)}
+                    title="Close panel"
                     style={{
                       border: "none",
                       background: "#e2e8f0",
@@ -3775,10 +5432,12 @@ const RoomCanvasViewCommercial = () => {
                       borderRadius: "6px",
                       width: "24px",
                       height: "24px",
+                      padding: 0,
                       cursor: "pointer",
-                      display: "flex",
+                      display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
+                      flexShrink: 0,
                     }}
                   >
                     <X size={14} />
@@ -3807,8 +5466,8 @@ const RoomCanvasViewCommercial = () => {
                 padding: "8px 10px",
                 borderBottom: "1px solid #f1f5f9",
                 display: "grid",
-                gridTemplateColumns: "repeat(4,minmax(0,1fr))",
-                gap: "6px",
+                gridTemplateColumns: selectedSurfaceType === "wall" ? "repeat(5,minmax(0,1fr))" : "repeat(4,minmax(0,1fr))",
+                gap: "4px",
                 background: "#f8fafc",
               }}
             >
@@ -3833,10 +5492,14 @@ const RoomCanvasViewCommercial = () => {
                     background: sideTab === tab.id ? "#fff7ed" : "#fff",
                     color: sideTab === tab.id ? "#ea580c" : "#6b7280",
                     borderRadius: "8px",
-                    padding: "6px 4px",
-                    fontSize: "11px",
+                    padding: "6px 2px",
+                    fontSize: "10.5px",
                     fontWeight: 700,
                     cursor: "pointer",
+                    textAlign: "center",
+                    textOverflow: "ellipsis",
+                    overflow: "hidden",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {tab.label}
@@ -3892,122 +5555,31 @@ const RoomCanvasViewCommercial = () => {
                       );
                     })}
                   </div>
-                  {/* Tile upload: shown when role has permission (set in Control & Users module) */}
-                  {!isGuest && canUploadTiles && isAdminOrSuper && (
-                    <div
+                  {/* Tile upload: unified button opening the tile upload modal */}
+                  {!isGuest && canUploadTiles && (
+                    <button
+                      type="button"
+                      onClick={() => setUploadPopupOpen(true)}
                       style={{
-                        border: "1px solid #e2e8f0",
-                        borderRadius: "12px",
-                        padding: "10px",
-                        background: "#fff",
-                        display: "grid",
+                        width: "100%",
+                        padding: "10px 14px",
+                        borderRadius: "10px",
+                        border: "1.5px dashed #ea580c",
+                        background: "#fff7ed",
+                        color: "#ea580c",
+                        fontSize: "13px",
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
                         gap: "8px",
+                        boxSizing: "border-box",
+                        transition: "all 0.2s ease",
                       }}
                     >
-                      <div
-                        style={{
-                          fontSize: "12px",
-                          fontWeight: 900,
-                          color: "#0f172a",
-                        }}
-                      >
-                        Upload your tile
-                      </div>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        ref={uploadTileFileInputRef}
-                        onChange={(e) => {
-                          const file = e.target.files?.[0] || null;
-                          setUploadTileFile(file);
-                          // Allow re-selecting same file (common on tablets/mobile).
-                          e.target.value = "";
-                        }}
-                        style={{ fontSize: "12px" }}
-                        disabled={uploadingTile}
-                      />
-                      <input
-                        value={uploadTileName}
-                        onChange={(e) => setUploadTileName(e.target.value)}
-                        placeholder="Tile name (optional)"
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "10px",
-                          padding: "8px",
-                          fontSize: "13px",
-                          width: "100%",
-                          maxWidth: "100%",
-                          boxSizing: "border-box",
-                        }}
-                        disabled={uploadingTile}
-                      />
-                      <select
-                        value={uploadTileSurfaceType}
-                        onChange={(e) =>
-                          setUploadTileSurfaceType(e.target.value)
-                        }
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "10px",
-                          padding: "8px",
-                          fontSize: "13px",
-                          width: "100%",
-                          maxWidth: "100%",
-                          boxSizing: "border-box",
-                        }}
-                        disabled={uploadingTile}
-                      >
-                        <option value="wall">Wall</option>
-                        <option value="floor">Floor</option>
-                        <option value="both">Both</option>
-                      </select>
-                      <select
-                        value={uploadTileSizeKey}
-                        onChange={(e) => setUploadTileSizeKey(e.target.value)}
-                        style={{
-                          border: "1px solid #e2e8f0",
-                          borderRadius: "10px",
-                          padding: "8px",
-                          fontSize: "13px",
-                          width: "100%",
-                          maxWidth: "100%",
-                          boxSizing: "border-box",
-                        }}
-                        disabled={uploadingTile}
-                      >
-                        <option value="300 × 450 mm">300 × 450 mm</option>
-                        <option value="400 × 400 mm">400 × 400 mm</option>
-                        <option value="300 × 600 mm">300 × 600 mm</option>
-                        <option value="600 × 600 mm">600 × 600 mm</option>
-                        <option value="600 × 1200 mm">600 × 1200 mm</option>
-                      </select>
-                      <button
-                        type="button"
-                        onClick={handleUploadTile}
-                        disabled={uploadingTile || !uploadTileFile}
-                        style={{
-                          border: "none",
-                          background:
-                            uploadingTile || !uploadTileFile
-                              ? "#cbd5e1"
-                              : "#dc2626",
-                          color: "#fff",
-                          borderRadius: "10px",
-                          padding: "9px 10px",
-                          fontSize: "12px",
-                          fontWeight: 900,
-                          cursor:
-                            uploadingTile || !uploadTileFile
-                              ? "not-allowed"
-                              : "pointer",
-                        }}
-                      >
-                        {uploadingTile ? "Uploading…" : "Upload tile"}
-                      </button>
-                      <div style={{ fontSize: "10px", color: "#64748b" }}>
-                        {/* You can delete only the tiles uploaded by your own login. Default tiles uploaded by Super Admin cannot be deleted by admins/users. */}
-                      </div>
-                    </div>
+                      <Upload size={16} /> Upload your tile
+                    </button>
                   )}
 
                   {tilePickerMode === "dropdown" && (
@@ -5100,6 +6672,8 @@ const RoomCanvasViewCommercial = () => {
               padding: "24px",
               width: "400px",
               maxWidth: "90vw",
+              maxHeight: "90vh",
+              overflowY: "auto",
               position: "relative",
               boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)",
             }}
@@ -5175,9 +6749,10 @@ const RoomCanvasViewCommercial = () => {
                   Surface Type
                 </div>
                 <div style={{ display: "flex", gap: "8px" }}>
-                  {["wall", "floor"].map((t) => (
+                  {["wall", "floor", "both"].map((t) => (
                     <button
                       key={t}
+                      type="button"
                       onClick={() => setUploadTileSurfaceType(t)}
                       style={{
                         flex: 1,
@@ -5197,6 +6772,40 @@ const RoomCanvasViewCommercial = () => {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div>
+                <div
+                  style={{
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    color: "#64748b",
+                    marginBottom: "4px",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Tile Size
+                </div>
+                <select
+                  value={uploadTileSizeKey}
+                  onChange={(e) => setUploadTileSizeKey(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #e2e8f0",
+                    fontSize: "13px",
+                    outline: "none",
+                    background: "#fff",
+                    cursor: "pointer",
+                  }}
+                >
+                  {UPLOAD_TILE_SIZE_OPTIONS.map((opt) => (
+                    <option key={opt.label} value={opt.label}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>

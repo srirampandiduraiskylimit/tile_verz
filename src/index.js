@@ -121,14 +121,16 @@ if (typeof window !== 'undefined') {
   }
   
   // Override console.error to filter semver errors
-  const originalConsoleError = console.error;
-  console.error = function(...args) {
-    const message = args.join(' ');
-    if (message.includes('semver') && message.includes('Invalid argument')) {
-      return; // Suppress
-    }
-    originalConsoleError.apply(console, args);
-  };
+  const originalConsoleError = (typeof console !== 'undefined' && typeof console.error === 'function') ? console.error.bind(console) : null;
+  if (originalConsoleError) {
+    console.error = function(...args) {
+      const message = args.join(' ');
+      if (message.includes('semver') && message.includes('Invalid argument')) {
+        return; // Suppress
+      }
+      originalConsoleError.apply(console, args);
+    };
+  }
 
   // Intercept addEventListener to block semver errors from reaching error overlay
   const originalAddEventListener = EventTarget.prototype.addEventListener;

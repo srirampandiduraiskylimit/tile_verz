@@ -48,8 +48,8 @@ export default class RenderCompositor {
   /** Currently hovered surface id (for indicator hover). */
   hoveredSurfaceId = null;
 
-  /** Tile layer opacity. */
-  tileLayerOpacity = 0.97;
+  /** Tile layer opacity (1.0 = 100% exact catalog color match across wall & floor). */
+  tileLayerOpacity = 1.0;
 
   /** Dim overlay opacity for non-selected surfaces. */
   dimOpacity = 0;

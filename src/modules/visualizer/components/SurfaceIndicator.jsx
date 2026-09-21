@@ -28,13 +28,33 @@ import { motion, AnimatePresence } from 'framer-motion';
  * @param {{ width: number, height: number }} canvasRect — CSS rect of the canvas element
  * @param {{ left: number, top: number }} offset — canvas offset within the container
  */
+function getRenderedImageBounds(imageSize, canvasRect, offset = { left: 0, top: 0 }) {
+  const oLeft = offset?.left || 0;
+  const oTop = offset?.top || 0;
+  const cW = canvasRect?.width || 1;
+  const cH = canvasRect?.height || 1;
+  const imgW = imageSize?.width || 1;
+  const imgH = imageSize?.height || 1;
+
+  const scale = Math.min(cW / imgW, cH / imgH);
+  const renderWidth = imgW * scale;
+  const renderHeight = imgH * scale;
+  const renderLeft = oLeft + (cW - renderWidth) / 2;
+  const renderTop = oTop + (cH - renderHeight) / 2;
+
+  return { scale, renderLeft, renderTop, renderWidth, renderHeight };
+}
+
+/**
+ * Convert an image-space pixel coordinate to a screen-space position
+ * relative to the canvas container, properly accounting for object-fit: contain letterboxing.
+ */
 function imageToScreen(point, imageSize, canvasRect, offset = { left: 0, top: 0 }) {
-  if (!point || !imageSize.width || !imageSize.height) return { x: 0, y: 0 };
-  const scaleX = canvasRect.width / imageSize.width;
-  const scaleY = canvasRect.height / imageSize.height;
+  if (!point) return { x: 0, y: 0 };
+  const { scale, renderLeft, renderTop } = getRenderedImageBounds(imageSize, canvasRect, offset);
   return {
-    x: point.x * scaleX + offset.left,
-    y: point.y * scaleY + offset.top,
+    x: point.x * scale + renderLeft,
+    y: point.y * scale + renderTop,
   };
 }
 
@@ -165,22 +185,23 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
   const handleClick = useCallback((id) => { onClick?.(id); }, [onClick]);
 
   const items = useMemo(() => {
-    const leftOffset = canvasOffset?.left || 0;
-    const topOffset = canvasOffset?.top || 0;
-    const cWidth = canvasRect?.width || 1;
-    const cHeight = canvasRect?.height || 1;
+    const { renderLeft, renderTop, renderWidth, renderHeight } = getRenderedImageBounds(
+      imageSize,
+      canvasRect,
+      canvasOffset
+    );
 
-    // Safety margins so indicators float comfortably inside the room photo
-    const padX = Math.min(30, cWidth * 0.05);
-    const padTop = Math.min(30, cHeight * 0.05);
-    const padBottom = Math.min(40, cHeight * 0.06);
+    // Safety margins so indicators float comfortably inside the visible room photo
+    const padX = Math.min(35, renderWidth * 0.06);
+    const padTop = Math.min(35, renderHeight * 0.06);
+    const padBottom = Math.min(45, renderHeight * 0.08);
 
     const minGap = 48; // px
     const bounds = {
-      minX: leftOffset + padX,
-      minY: topOffset + padTop,
-      maxX: Math.max(leftOffset + padX, leftOffset + cWidth - padX),
-      maxY: Math.max(topOffset + padTop, topOffset + cHeight - padBottom),
+      minX: renderLeft + padX,
+      minY: renderTop + padTop,
+      maxX: Math.max(renderLeft + padX, renderLeft + renderWidth - padX),
+      maxY: Math.max(renderTop + padTop, renderTop + renderHeight - padBottom),
     };
 
     const baseItems = surfaces.map((s) => {
@@ -193,7 +214,7 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
         const imgW = imageSize.width || 800;
         const imgH = imageSize.height || 600;
         if (isFloor) {
-          centroid = { x: imgW * 0.5, y: imgH * 0.62 };
+          centroid = { x: imgW * 0.5, y: imgH * 0.78 };
         } else if (raw.includes('left')) {
           centroid = { x: imgW * 0.25, y: imgH * 0.40 };
         } else if (raw.includes('right')) {
@@ -205,14 +226,9 @@ const SurfaceIndicator = React.memo(function SurfaceIndicator({
 
       let screenPos = imageToScreen(centroid, imageSize, canvasRect, canvasOffset);
 
-      // ── CRITICAL FIX: Floor Indicator Top Positioning ────────────────────────
-      // Shift floor surface indicator top position HIGHER UP towards the top of canvas:
-      // This prevents the floor indicator from sinking to the bottom edge behind furniture/sofas
+      // Keep floor indicator situated on the floor (in the lower canvas area, within bounds)
       if (isFloor) {
-        const shiftUp = Math.max(70, cHeight * 0.18);
-        const maxYAllowed = topOffset + cHeight * 0.65; // Cap at 65% of room height from top
-        screenPos.y = Math.min(screenPos.y - shiftUp, maxYAllowed);
-        screenPos.y = Math.max(topOffset + cHeight * 0.45, screenPos.y);
+        screenPos.y = Math.max(renderTop + renderHeight * 0.65, Math.min(bounds.maxY, screenPos.y));
       }
 
       return {

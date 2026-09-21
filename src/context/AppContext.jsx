@@ -26,9 +26,12 @@ const hasEverUsedGuest = () => {
 const AppContext = createContext();
 
 export const AppProvider = ({ children }) => {
-    const [user, setUser] = useState({
-        role: 'guest',
-        name: 'Guest User'
+    const [user, setUser] = useState(() => {
+        const stored = getStoredGuestExpiry();
+        if (stored && Date.now() < stored) {
+            return { role: 'guest', name: 'Guest User' };
+        }
+        return null;
     });
 
     const [settings, setSettings] = useState({
@@ -46,6 +49,9 @@ export const AppProvider = ({ children }) => {
         if (stored && Date.now() < stored) {
             setGuestSessionExpiry(stored);
             setUser({ role: 'guest', name: 'Guest User' });
+        } else {
+            setGuestSessionExpiry(null);
+            setUser(null);
         }
     }, []);
 
@@ -58,17 +64,20 @@ export const AppProvider = ({ children }) => {
                 localStorage.setItem('guestSessionExpiry', String(expiry));
                 localStorage.setItem('guestUsedAt', String(Date.now()));
                 localStorage.setItem('guestEverUsed', '1'); // block guest option on future visits
-            } catch (_) {}
+            } catch (_) { }
         } else {
             setGuestSessionExpiry(null);
-            try { localStorage.removeItem('guestSessionExpiry'); } catch (_) {}
+            try { localStorage.removeItem('guestSessionExpiry'); } catch (_) { }
         }
     };
 
     const logout = () => {
-        setUser({ role: 'guest', name: 'Guest User' });
+        setUser(null);
         setGuestSessionExpiry(null);
-        try { localStorage.removeItem('guestSessionExpiry'); } catch (_) {}
+        try {
+            localStorage.clear();
+            sessionStorage.clear();
+        } catch (_) { }
     };
 
     // When guest session expires, set cooldown and clear session so they cannot use guest again for 24h
@@ -78,14 +87,14 @@ export const AppProvider = ({ children }) => {
             try {
                 localStorage.setItem('guestCooldownUntil', String(Date.now() + GUEST_COOLDOWN_MS));
                 localStorage.removeItem('guestSessionExpiry');
-            } catch (_) {}
+            } catch (_) { }
             setGuestSessionExpiry(null);
-            setUser({ role: 'guest', name: 'Guest User' });
+            setUser(null);
         }
     }, [guestSessionExpiry, user?.role]);
 
     const isGuestSessionValid = () => {
-        if (!guestSessionExpiry) return true;
+        if (!guestSessionExpiry) return false;
         return Date.now() < guestSessionExpiry;
     };
 

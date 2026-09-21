@@ -527,9 +527,14 @@ export function computeSurfaceRepeats({
   surfaceId = null,
   ctx = null,
   originalBottomY = null,
+  category = null,
 }) {
   const kind = resolveSurfaceType(surfaceType);
   const orientation = detectWallOrientation(quad, roomWidth, surfaceId);
+  const tileDim = parseTileDimensionPair(tileSizeMm, 600);
+  const isCenterWall = orientation === 'center' || (surfaceId && surfaceId.toLowerCase().includes('center'));
+  const isBathroom = category === 'bathroom' || (surfaceId && surfaceId.toLowerCase().includes('bath'));
+  const is300x450 = (Math.min(tileDim.width, tileDim.height) === 300 && Math.max(tileDim.width, tileDim.height) === 450);
 
   if (layout === 'row' && rowCount === 1 && columnCount === 1) {
     if (kind === 'wall') {
@@ -577,7 +582,12 @@ export function computeSurfaceRepeats({
           }
         }
         const physicalHeight = DEFAULT_SURFACE_SIZE_MM.wall.height;
-        const W_center = useWidth * (physicalHeight / Math.max(1, useHeight));
+        let W_center = useWidth * (physicalHeight / Math.max(1, useHeight));
+        if (isCenterWall && (isBathroom || is300x450)) {
+          // Bathroom center wall calibration: render 10 tiles horizontally for 300x450 (300mm tile width)
+          const tileW = Math.min(tileDim.width, tileDim.height) === 300 ? 300 : tileDim.width;
+          W_center = 10 * tileW;
+        }
         return { x: W_center / 5486, y: 1 };
       }
     }
@@ -681,10 +691,10 @@ export function computeSurfaceRepeats({
         x *= scale;
       }
 
-      const maxRepeatsX = 16;
-      const maxRepeatsY = 12;
-      x = clamp(x, 0.5, maxRepeatsX);
-      y = clamp(y, effectiveMinRows, maxRepeatsY);
+      const maxRepeatsX = 5.5;
+      const maxRepeatsY = 4.5;
+      x = clamp(x, 0.8, maxRepeatsX);
+      y = clamp(y, 0.8, maxRepeatsY);
 
       return { x, y };
     }
@@ -692,11 +702,10 @@ export function computeSurfaceRepeats({
 
   const pxQuad = quadToPixels(quad, roomWidth, roomHeight);
   const bounds = polygonBounds(pxQuad);
-  const tileDim = parseTileDimensionPair(tileSizeMm, 600);
   const rawW = Math.max(1, tileDim.width);
   const rawH = Math.max(1, tileDim.height);
-  const sizeW = (kind === 'wall') ? Math.max(rawW, rawH) : rawW;
-  const sizeH = (kind === 'wall') ? Math.min(rawW, rawH) : rawH;
+  const sizeW = (kind === 'wall' && !is300x450) ? Math.max(rawW, rawH) : rawW;
+  const sizeH = (kind === 'wall' && !is300x450) ? Math.min(rawW, rawH) : rawH;
 
   let effectiveSizeW = sizeW;
   let effectiveSizeH = sizeH;
@@ -758,7 +767,11 @@ export function computeSurfaceRepeats({
       }
     }
     const physicalHeight = DEFAULT_SURFACE_SIZE_MM.wall.height;
-    const W_center = useWidth * (physicalHeight / Math.max(1, useHeight));
+    let W_center = useWidth * (physicalHeight / Math.max(1, useHeight));
+    if (isCenterWall && (isBathroom || is300x450)) {
+      const tileW = Math.min(tileDim.width, tileDim.height) === 300 ? 300 : tileDim.width;
+      W_center = 10 * tileW;
+    }
     physical = {
       width: W_center,
       height: physicalHeight,
@@ -789,12 +802,12 @@ export function computeSurfaceRepeats({
     x *= scale;
   }
 
-  // Ensure tile repeats stay within natural human room scale so tile patterns are clearly visible
-  const maxRepeatsX = kind === 'floor' ? 10 : 12;
-  const maxRepeatsY = kind === 'floor' ? 8 : 8;
+  // Ensure tile repeats stay within natural human room scale matching target reference render
+  const maxRepeatsX = kind === 'floor' ? 5 : (isCenterWall && (isBathroom || is300x450) ? 14 : 6);
+  const maxRepeatsY = kind === 'floor' ? 4.5 : 4.5;
 
   x = clamp(x, 1, maxRepeatsX);
-  y = clamp(y, effectiveMinRows, maxRepeatsY);
+  y = clamp(y, 1, maxRepeatsY);
 
   if (layout === 'row' || layout === 'stack') {
     const pHmm = Number(patternPhysicalHeightMm) || 0;
@@ -1182,7 +1195,7 @@ function renderLeftWall(
       let uLocal = ((uGrid % 1) + 1) % 1;
       let vLocal = ((vGrid % 1) + 1) % 1;
 
-      const useGrout = groutSize > 0;
+      const useGrout = groutSize > 0 && !!groutColor && groutColor !== 'transparent' && groutColor !== 'none';
       const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
       const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
       const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
@@ -1379,10 +1392,11 @@ function renderRightWall(
       let uLocal = ((uGrid % 1) + 1) % 1;
       let vLocal = ((vGrid % 1) + 1) % 1;
 
-      const useGrout = groutSize > 0;
+      // ── Grout Joint Separation (Only drawn when groutSize > 0) ────────────
+      const useGrout = groutSize > 0 && !!groutColor && groutColor !== 'transparent' && groutColor !== 'none';
       const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
-      const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
-      const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
+      const groutFracX = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.height || 600)))) : 0;
 
       if (useGrout && (vLocal < groutFracY || uLocal < groutFracX)) {
         outPixels[idx] = groutRGB.r;
@@ -1424,9 +1438,13 @@ function renderRightWall(
       const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] + w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      outPixels[idx] = Math.round(w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11]);
-      outPixels[idx + 1] = Math.round(w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1]);
-      outPixels[idx + 2] = Math.round(w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2]);
+      const rawR = w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11];
+      const rawG = w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1];
+      const rawB = w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2];
+
+      outPixels[idx] = Math.round(Math.min(255, Math.max(0, rawR)));
+      outPixels[idx + 1] = Math.round(Math.min(255, Math.max(0, rawG)));
+      outPixels[idx + 2] = Math.round(Math.min(255, Math.max(0, rawB)));
       outPixels[idx + 3] = 255;
     }
   }
@@ -1547,13 +1565,15 @@ function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight,
       let uLocal = ((uGrid % 1) + 1) % 1;
       let vLocal = ((vGrid % 1) + 1) % 1;
 
-      const useGrout = groutSize > 0;
+      // ── Grout Joint Separation (Only drawn when groutSize > 0) ────────────
+      const useGrout = groutSize > 0 && !!groutColor && groutColor !== 'transparent' && groutColor !== 'none';
       const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
-      const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
-      const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
+      const groutFracX = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.height || 600)))) : 0;
+
+      const dst = (y * rW + x) * 4;
 
       if (useGrout && (vLocal < groutFracY || uLocal < groutFracX)) {
-        const dst = (y * rW + x) * 4;
         outPixels[dst] = groutRGB.r;
         outPixels[dst + 1] = groutRGB.g;
         outPixels[dst + 2] = groutRGB.b;
@@ -1594,10 +1614,13 @@ function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight,
       const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] + w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      const dst = (y * rW + x) * 4;
-      outPixels[dst] = Math.round(w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11]);
-      outPixels[dst + 1] = Math.round(w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1]);
-      outPixels[dst + 2] = Math.round(w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2]);
+      const rawR = w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11];
+      const rawG = w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1];
+      const rawB = w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2];
+
+      outPixels[dst] = Math.round(Math.min(255, Math.max(0, rawR)));
+      outPixels[dst + 1] = Math.round(Math.min(255, Math.max(0, rawG)));
+      outPixels[dst + 2] = Math.round(Math.min(255, Math.max(0, rawB)));
       outPixels[dst + 3] = 255;
     }
   }
@@ -1622,38 +1645,40 @@ function renderCenterWall(ctx, patternCanvas, minX, minY, quadWidth, quadHeight,
 
 function isFullCanvasQuad(quad, width, height) {
   if (!quad || quad.length < 4) return true;
-  const p0 = quad[0], p1 = quad[1], p2 = quad[2], p3 = quad[3];
-  const isNorm = p0.x === 0 && p0.y === 0 && p1.x === 1 && p1.y === 0 && p2.x === 1 && p2.y === 1 && p3.x === 0 && p3.y === 1;
-  const isPx = p0.x === 0 && p0.y === 0 && Math.abs(p1.x - width) < 2 && p1.y === 0 && Math.abs(p2.x - width) < 2 && Math.abs(p2.y - height) < 2 && p3.x === 0 && Math.abs(p3.y - height) < 2;
-  return isNorm || isPx;
+  const px = quadToPixels(quad, width, height);
+  if (!px || px.length < 4) return true;
+  const margin = 10;
+  return (
+    px[0].x <= margin && px[0].y <= margin &&
+    px[1].x >= width - margin && px[1].y <= margin &&
+    px[2].x >= width - margin && px[2].y >= height - margin &&
+    px[3].x <= margin && px[3].y >= height - margin
+  );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// FLOOR RENDERER — true 3D perspective homography & clean texture mapping
-// ─────────────────────────────────────────────────────────────────────────────
-function renderFloorProper(
-  ctx,
-  patternCanvas,
-  quad,
-  roomWidth,
-  roomHeight,
-  repeatsX,
-  repeatsY,
-  layout = 'straight',
-  rotationDeg = 0
-) {
-  const w = roomWidth || ctx.canvas.width;
-  const h = roomHeight || ctx.canvas.height;
+function renderFloorProper(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout = 'straight', rotationDeg = 0, tileSizeMm = { width: 600, height: 600 }, groutSize = 0, groutColor = 'transparent') {
+  if (!ctx || !patternCanvas) return;
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
 
-  // ── 1. Prepare high-resolution texture data ──────────────────────────────
-  const texW = Math.max(1024, Math.max(patternCanvas.width || 0, patternCanvas.height || 0));
-  const texH = texW;
+  // ── 1. Preserve input surface mask buffer for clipping ───────────────────
+  const maskBuffer = document.createElement('canvas');
+  maskBuffer.width = w;
+  maskBuffer.height = h;
+  const mCtx = maskBuffer.getContext('2d');
+  mCtx.drawImage(ctx.canvas, 0, 0);
+
+  // ── 2. Read High-Definition Native Texture Data ─────────────────────────
+  const texW = patternCanvas.width;
+  const texH = patternCanvas.height;
+  if (!texW || !texH) return;
+
   const textureCanvas = document.createElement('canvas');
   textureCanvas.width = texW;
   textureCanvas.height = texH;
   const textureCtx = textureCanvas.getContext('2d');
   textureCtx.imageSmoothingEnabled = true;
-  try { textureCtx.imageSmoothingQuality = 'high'; } catch (_) {}
+  try { textureCtx.imageSmoothingQuality = 'high'; } catch (_) { }
   textureCtx.drawImage(patternCanvas, 0, 0, texW, texH);
 
   let textureData;
@@ -1664,68 +1689,33 @@ function renderFloorProper(
     return;
   }
 
-  // ── 2. Read current canvas (floor mask) ──────────────────────────────────
-  let canvasData;
-  try {
-    canvasData = ctx.getImageData(0, 0, w, h).data;
-  } catch (err) {
-    console.error('renderFloorProper: canvas getImageData failed:', err);
-    return;
-  }
-
-  // ── 3. Determine Floor Quad ──────────────────────────────────────────────
+  // ── 3. Determine Floor Quad & Geometry ───────────────────────────────────
   let floorQuad = null;
   const pxQuad = quadToPixels(quad, w, h);
   if (pxQuad && pxQuad.length >= 4 && !isFullCanvasQuad(quad, w, h)) {
     floorQuad = pxQuad;
   }
 
-  let minY = h, maxY = 0;
-  if (!floorQuad) {
-    let topY = null, bottomY = null;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        if (canvasData[(y * w + x) * 4 + 3] > 10) {
-          if (topY === null) topY = y;
-          bottomY = y;
-        }
-      }
-    }
-
-    if (topY === null || bottomY === null || bottomY - topY < 20) {
-      topY = Math.round(h * 0.48);
-      bottomY = h - 1;
-    }
-
-    const targetBottomY = Math.max(bottomY, h - 1);
-    const floorHeight = Math.max(30, targetBottomY - topY);
-
-    const cx = w * 0.5;
-    const topWidth = w * 0.32;
-    const bottomWidth = w * 0.99;
-
-    const topMinX = Math.max(0, cx - topWidth / 2);
-    const topMaxX = Math.min(w, cx + topWidth / 2);
-    const bottomMinX = Math.max(0, cx - bottomWidth / 2);
-    const bottomMaxX = Math.min(w, cx + bottomWidth / 2);
-
-    floorQuad = [
-      { x: topMinX, y: topY },
-      { x: topMaxX, y: topY },
-      { x: bottomMaxX, y: targetBottomY },
-      { x: bottomMinX, y: targetBottomY },
-    ];
+  let p0, p1, p2, p3;
+  if (floorQuad && floorQuad.length >= 4) {
+    p0 = floorQuad[0];
+    p1 = floorQuad[1];
+    p2 = floorQuad[2];
+    p3 = floorQuad[3];
+  } else {
+    p0 = { x: w * 0.20, y: h * 0.45 };
+    p1 = { x: w * 0.80, y: h * 0.45 };
+    p2 = { x: w * 1.05, y: h - 1 };
+    p3 = { x: -w * 0.05, y: h - 1 };
+    floorQuad = [p0, p1, p2, p3];
   }
 
-  for (const p of floorQuad) {
-    if (p.y < minY) minY = Math.floor(p.y);
-    if (p.y > maxY) maxY = Math.ceil(p.y);
-  }
-  minY = Math.max(0, minY);
-  maxY = Math.min(h - 1, maxY);
+  const topY = Math.min(p0.y, p1.y);
+  const bottomY = Math.max(p2.y, p3.y);
+  const minY = Math.max(0, Math.floor(topY));
+  const maxY = Math.min(h - 1, Math.ceil(bottomY));
 
   const mapPoint = getQuadToUnitSquareHomography(...floorQuad);
-  if (!mapPoint || !mapPoint.isValid) return;
 
   // ── 4. Output Buffer Setup ───────────────────────────────────────────────
   const outputCanvas = document.createElement('canvas');
@@ -1738,7 +1728,7 @@ function renderFloorProper(
   const rX = repeatsX && repeatsX > 0 ? repeatsX : 1;
   const rY = repeatsY && repeatsY > 0 ? repeatsY : 1;
 
-  // ── 5. Direction / Rotation Setup ────────────────────────────────────────
+  // ── 5. Direction & Rotation Setup ────────────────────────────────────────
   let effectiveAngle = rotationDeg || 0;
   if (layout === 'diagonal' && Math.abs(effectiveAngle) < 0.01) {
     effectiveAngle = 45;
@@ -1751,21 +1741,34 @@ function renderFloorProper(
     sin = Math.sin(rad);
   }
 
-  // ── 6. Perspective Homography Rasterisation Loop ──────────────────────────
+  // ── 6. High-Definition Rasterisation Loop ────────────────────────────────
+  const useGrout = groutSize > 0 && !!groutColor && groutColor !== 'transparent' && groutColor !== 'none';
+  const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
+  const groutFracX = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+  const groutFracY = useGrout ? Math.min(0.10, Math.max(0.004, (groutSize / (tileSizeMm?.height || 300)))) : 0;
 
   for (let y = minY; y <= maxY; y++) {
-
     const rowOffset = y * w;
+    const t = Math.max(0, Math.min(1, (y - topY) / Math.max(1, bottomY - topY)));
+    const leftX = p0.x + t * (p3.x - p0.x);
+    const rightX = p1.x + t * (p2.x - p1.x);
+    const widthAtY = Math.max(1, rightX - leftX);
+
     for (let x = 0; x < w; x++) {
-      const idx = (rowOffset + x) * 4;
-      const canvasAlpha = canvasData[idx + 3];
-      if (canvasAlpha < 5) continue; // outside floor mask
-
-      const uv = mapPoint(x, y);
-      if (!uv) continue;
-
-      let uRaw = uv.u;
-      let vRaw = uv.v;
+      let uRaw, vRaw;
+      if (mapPoint && mapPoint.isValid) {
+        const uv = mapPoint(x, y);
+        if (uv && !isNaN(uv.u) && !isNaN(uv.v)) {
+          uRaw = uv.u;
+          vRaw = uv.v;
+        } else {
+          uRaw = (x - leftX) / widthAtY;
+          vRaw = t;
+        }
+      } else {
+        uRaw = (x - leftX) / widthAtY;
+        vRaw = t;
+      }
 
       if (hasRotation) {
         const uRot = uRaw - 0.5;
@@ -1781,50 +1784,77 @@ function renderFloorProper(
         }
       }
 
-      // Seamless tile repeat sampling
-      const u = (((uRaw * rX) % 1) + 1) % 1;
-      const v = (((vRaw * rY) % 1) + 1) % 1;
+      const uGrid = uRaw * rX;
+      const vGrid = vRaw * rY;
 
-      // Bilinear texture filtering
+      // Local tile UV within current tile unit (0..1)
+      const uTile = ((uGrid % 1) + 1) % 1;
+      const vTile = ((vGrid % 1) + 1) % 1;
+
+      // ── Grout Joint Separation (Only drawn when groutSize > 0) ────────────
+      const useGrout = groutSize > 0 && !!groutColor && groutColor !== 'transparent' && groutColor !== 'none';
+      const groutRGB = useGrout ? parseGroutColor(groutColor) : null;
+      const groutFracX = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.width || 600)))) : 0;
+      const groutFracY = useGrout ? Math.min(0.08, Math.max(0.004, (groutSize / (tileSizeMm?.height || 600)))) : 0;
+
+      const idx = (rowOffset + x) * 4;
+
+      if (useGrout && (vTile < groutFracY || uTile < groutFracX)) {
+        outPixels[idx] = groutRGB.r;
+        outPixels[idx + 1] = groutRGB.g;
+        outPixels[idx + 2] = groutRGB.b;
+        outPixels[idx + 3] = 255;
+        continue;
+      }
+
+      const u = uTile;
+      const v = vTile;
+
+      // High-Definition bilinear texture filtering matching wall renderer
       const uFull = u * (texW - 1);
       const vFull = v * (texH - 1);
-      const u0i = Math.floor(uFull);
-      const v0i = Math.floor(vFull);
-      const u1i = Math.min(texW - 1, u0i + 1);
-      const v1i = Math.min(texH - 1, v0i + 1);
-      const du = uFull - u0i;
-      const dv = vFull - v0i;
+      const u0 = Math.floor(uFull);
+      const v0 = Math.floor(vFull);
+      const u1 = Math.min(texW - 1, u0 + 1);
+      const v1 = Math.min(texH - 1, v0 + 1);
+      const du = uFull - u0;
+      const dv = vFull - v0;
 
-      const idx00 = (v0i * texW + u0i) * 4;
-      const idx10 = (v0i * texW + u1i) * 4;
-      const idx01 = (v1i * texW + u0i) * 4;
-      const idx11 = (v1i * texW + u1i) * 4;
+      const idx00 = (v0 * texW + u0) * 4;
+      const idx10 = (v0 * texW + u1) * 4;
+      const idx01 = (v1 * texW + u0) * 4;
+      const idx11 = (v1 * texW + u1) * 4;
 
-      const bw00 = (1 - du) * (1 - dv);
-      const bw10 = du * (1 - dv);
-      const bw01 = (1 - du) * dv;
-      const bw11 = du * dv;
+      const w00 = (1 - du) * (1 - dv);
+      const w10 = du * (1 - dv);
+      const w01 = (1 - du) * dv;
+      const w11 = du * dv;
 
-      const texAlpha = bw00 * textureData[idx00 + 3] + bw10 * textureData[idx10 + 3] +
-        bw01 * textureData[idx01 + 3] + bw11 * textureData[idx11 + 3];
+      const texAlpha = w00 * textureData[idx00 + 3] + w10 * textureData[idx10 + 3] +
+        w01 * textureData[idx01 + 3] + w11 * textureData[idx11 + 3];
       if (texAlpha < 5) continue;
 
-      const rawR = bw00 * textureData[idx00] + bw10 * textureData[idx10] + bw01 * textureData[idx01] + bw11 * textureData[idx11];
-      const rawG = bw00 * textureData[idx00 + 1] + bw10 * textureData[idx10 + 1] + bw01 * textureData[idx01 + 1] + bw11 * textureData[idx11 + 1];
-      const rawB = bw00 * textureData[idx00 + 2] + bw10 * textureData[idx10 + 2] + bw01 * textureData[idx01 + 2] + bw11 * textureData[idx11 + 2];
+      const rawR = w00 * textureData[idx00] + w10 * textureData[idx10] + w01 * textureData[idx01] + w11 * textureData[idx11];
+      const rawG = w00 * textureData[idx00 + 1] + w10 * textureData[idx10 + 1] + w01 * textureData[idx01 + 1] + w11 * textureData[idx11 + 1];
+      const rawB = w00 * textureData[idx00 + 2] + w10 * textureData[idx10 + 2] + w01 * textureData[idx01 + 2] + w11 * textureData[idx11 + 2];
 
-      outPixels[idx] = Math.round(Math.min(255, rawR));
-      outPixels[idx + 1] = Math.round(Math.min(255, rawG));
-      outPixels[idx + 2] = Math.round(Math.min(255, rawB));
-      outPixels[idx + 3] = Math.round(Math.min(canvasAlpha, texAlpha));
+      outPixels[idx] = Math.round(Math.min(255, Math.max(0, rawR)));
+      outPixels[idx + 1] = Math.round(Math.min(255, Math.max(0, rawG)));
+      outPixels[idx + 2] = Math.round(Math.min(255, Math.max(0, rawB)));
+      outPixels[idx + 3] = 255;
     }
   }
 
   outputCtx.putImageData(outputImage, 0, 0);
 
+  // Apply floor mask using destination-in (matching wall rendering)
   ctx.save();
   ctx.clearRect(0, 0, w, h);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.drawImage(outputCanvas, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(maskBuffer, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.restore();
 }
 
@@ -1925,7 +1955,7 @@ export function drawPatternIntoQuad(
   if (!patternCanvas || !patternCanvas.width || !patternCanvas.height) return;
 
   if (isFloor) {
-    renderFloorProper(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg);
+    renderFloorProper(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg, tileSizeMm, groutSize, groutColor);
   } else {
     renderWallWithOrientation(ctx, patternCanvas, quad, roomWidth, roomHeight, repeatsX, repeatsY, layout, rotationDeg, surfaceId, originalBottomY, tileSizeMm, groutSize, groutColor);
   }

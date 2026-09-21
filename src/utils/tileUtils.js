@@ -379,7 +379,11 @@ export const generateTilePattern = async (designs, settings) => {
         if (designList.length === 0) return null;
 
         const textureLoader = new TextureLoader();
+        textureLoader.setCrossOrigin('anonymous');
         const ddsLoader = new DDSLoader();
+        if (typeof ddsLoader.setCrossOrigin === 'function') {
+            ddsLoader.setCrossOrigin('anonymous');
+        }
 
         const results = await Promise.allSettled(designList.map((design) => {
             const imageUrl = design.image || design.texture;
@@ -445,8 +449,11 @@ export const generateTilePattern = async (designs, settings) => {
 
         const forCanvasDesignsMm = forCanvasDesigns.map(designWithWallHorizontalCatalogMm);
 
-        const baseWidth = forCanvas[0].image.naturalWidth || forCanvas[0].image.width || 512;
-        const baseHeight = forCanvas[0].image.naturalHeight || forCanvas[0].image.height || 512;
+        const rawW = forCanvas[0].image.naturalWidth || forCanvas[0].image.width || 1024;
+        const rawH = forCanvas[0].image.naturalHeight || forCanvas[0].image.height || 1024;
+        const hdScale = Math.max(1, 1024 / Math.min(rawW, rawH));
+        const baseWidth = Math.round(rawW * hdScale);
+        const baseHeight = Math.round(rawH * hdScale);
         const canvas = document.createElement("canvas");
         const ctx = canvas.getContext("2d");
         ctx.imageSmoothingEnabled = true;

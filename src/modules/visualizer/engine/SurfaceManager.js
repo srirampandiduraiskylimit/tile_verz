@@ -167,11 +167,8 @@ export default class SurfaceManager {
       let centroid = computeCentroid(mask);
       if (!centroid || isNaN(centroid.x) || isNaN(centroid.y) || (centroid.x === 0 && centroid.y === 0)) {
         centroid = (s.type || s.id || '').toLowerCase().includes('floor')
-          ? { x: width * 0.5, y: height * 0.65 }
+          ? { x: width * 0.5, y: height * 0.78 }
           : { x: width * 0.5, y: height * 0.35 };
-      }
-      if ((s.type || s.id || '').toLowerCase().includes('floor') && centroid.y > height * 0.68) {
-        centroid.y = height * 0.65;
       }
       const quad = s.polygon?.length >= 4
         ? s.polygon.slice(0, 4).map((p) => ({

@@ -37,9 +37,9 @@ export default class ShadowBlender {
   overlayStrength = 0.15;
 
   /**
-   * Extract the luminance channel from a room image.
-   * Converts to perceptual grayscale: L = 0.299R + 0.587G + 0.114B.
-   * Call once per room image load.
+   * Extract the normalized shadow map from a room image.
+   * Isolates furniture drop shadows (couch, coffee table) and ambient occlusion
+   * while keeping unshaded floor regions pure white so tile colors stay 100% vivid.
    *
    * @param {HTMLImageElement|HTMLCanvasElement} roomImage
    * @param {number} w — target width
@@ -58,100 +58,89 @@ export default class ShadowBlender {
     const imageData = ctx.getImageData(0, 0, w, h);
     const d = imageData.data;
 
-    let sum = 0;
-    let samples = 0;
+    // 1. Calculate luminance values L = 0.299R + 0.587G + 0.114B
+    const lumArray = new Float32Array(w * h);
+    const sampledLums = [];
     const stepPx = Math.max(1, Math.floor(Math.max(w, h) / 320));
-    for (let i = 0; i < d.length; i += 4) {
-      const L = Math.round(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114);
-      d[i] = L;
-      d[i + 1] = L;
-      d[i + 2] = L;
-      d[i + 3] = 255;
 
-      const pxIndex = i / 4;
-      const x = pxIndex % w;
-      const y = (pxIndex - x) / w;
+    for (let i = 0; i < d.length; i += 4) {
+      const L = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      const idx = i / 4;
+      lumArray[idx] = L;
+
+      const x = idx % w;
+      const y = (idx - x) / w;
       if ((x % stepPx === 0) && (y % stepPx === 0)) {
-        sum += L;
-        samples += 1;
+        sampledLums.push(L);
       }
+    }
+
+    // 2. Find 96th percentile reference luminance L_ref (brightness of unshaded floor/wall in original room image)
+    sampledLums.sort((a, b) => a - b);
+    const refIndex = Math.floor(sampledLums.length * 0.96);
+    const L_ref = Math.max(180, sampledLums[refIndex] || 240);
+
+    // Build linear normalized shadow map preserving 100% of all room shadows and sunlight beams
+    for (let idx = 0; idx < lumArray.length; idx++) {
+      const L = lumArray[idx];
+      const normFactor = Math.min(1.0, L / L_ref);
+      const normalizedS = Math.min(255, Math.max(0, Math.round(normFactor * 255)));
+
+      const i = idx * 4;
+      d[i] = normalizedS;
+      d[i + 1] = normalizedS;
+      d[i + 2] = normalizedS;
+      d[i + 3] = 255;
     }
 
     ctx.putImageData(imageData, 0, 0);
 
-    const avg = samples ? (sum / samples) : 128;
-    if (avg < 105) {
-      this.multiplyStrength = 0.22;
-      this.overlayStrength = 0.20;
-    } else if (avg < 140) {
-      this.multiplyStrength = 0.28;
-      this.overlayStrength = 0.16;
-    } else {
-      this.multiplyStrength = 0.32;
-      this.overlayStrength = 0.12;
-    }
+    // Full strength shadow reblend with 100% exact catalog color preservation
+    this.multiplyStrength = 1.0;
+    this.overlayStrength = 0.0;
   }
 
   /**
-   * Apply the luminance reblend to a destination context that already has
-   * room base + tile layers composited.
-   *
-   * Pass 1 — multiply: re-introduces shadows and darkens tile regions
-   * where the original room was dark (under furniture, edges, etc.).
-   *
-   * Pass 2 — overlay: restores midtone contrast and subtle highlights
-   * so tiles don't look flat.
-   *
-   * @param {CanvasRenderingContext2D} destCtx — context with tiles already drawn
-   * @param {number} w — canvas width
-   * @param {number} h — canvas height
-   * @param {number} [multiplyStr] — override multiply strength (0..1)
-   * @param {number} [overlayStr] — override overlay strength (0..1)
-   * @param {HTMLCanvasElement|null} [mask] — optional mask to restrict blending to
+   * Apply normalized shadow map reblend onto tile composite.
    */
-  applyToComposite(destCtx, w, h, multiplyStr, overlayStr, mask) {
-    if (!this.luminanceCanvas) return;
+  applyToComposite(destCtx, w, h, mask = null, multiplyStr = null, overlayStr = null) {
+    if (!destCtx || !this.luminanceCanvas || !w || !h) return;
 
-    const ms = typeof multiplyStr === 'number' ? multiplyStr : this.multiplyStrength;
-    const os = typeof overlayStr === 'number' ? overlayStr : this.overlayStrength;
+    const mult = multiplyStr ?? this.multiplyStrength ?? 1.0;
+    const over = overlayStr ?? this.overlayStrength ?? 0.0;
 
-    if (ms <= 0 && os <= 0) return;
-
-    let luminanceToDraw = this.luminanceCanvas;
+    let sourceCanvas = this.luminanceCanvas;
 
     if (mask) {
       this._maskedLuminanceCanvas = ensureCanvas(this._maskedLuminanceCanvas, w, h);
-      const tempCtx = this._maskedLuminanceCanvas.getContext('2d');
-      tempCtx.clearRect(0, 0, w, h);
+      const mCtx = this._maskedLuminanceCanvas.getContext('2d');
+      mCtx.clearRect(0, 0, w, h);
+      mCtx.drawImage(this.luminanceCanvas, 0, 0, w, h);
 
-      // 1. Draw the mask
-      tempCtx.drawImage(mask, 0, 0, w, h);
+      mCtx.globalCompositeOperation = 'destination-in';
+      mCtx.drawImage(mask, 0, 0, w, h);
+      mCtx.globalCompositeOperation = 'source-over';
 
-      // 2. Blend luminance map in using source-in (only keep luminance where mask is non-transparent)
-      tempCtx.globalCompositeOperation = 'source-in';
-      tempCtx.drawImage(this.luminanceCanvas, 0, 0, w, h);
-      tempCtx.globalCompositeOperation = 'source-over';
-
-      luminanceToDraw = this._maskedLuminanceCanvas;
+      sourceCanvas = this._maskedLuminanceCanvas;
     }
 
-    // Pass 1: multiply — darkens where room had shadows
-    if (ms > 0) {
+    destCtx.save();
+
+    // Pass 1: Multiply mode to cast exact original room shadows onto tiles
+    if (mult > 0) {
+      destCtx.globalAlpha = mult;
       destCtx.globalCompositeOperation = 'multiply';
-      destCtx.globalAlpha = ms;
-      destCtx.drawImage(luminanceToDraw, 0, 0, w, h);
+      destCtx.drawImage(sourceCanvas, 0, 0, w, h);
     }
 
-    // Pass 2: overlay — restores contrast/highlights
-    if (os > 0) {
-      destCtx.globalCompositeOperation = 'overlay';
-      destCtx.globalAlpha = os;
-      destCtx.drawImage(luminanceToDraw, 0, 0, w, h);
+    // Pass 2: Soft-light mode for directional sunlight gradient enhancement
+    if (over > 0) {
+      destCtx.globalAlpha = over;
+      destCtx.globalCompositeOperation = 'soft-light';
+      destCtx.drawImage(sourceCanvas, 0, 0, w, h);
     }
 
-    // Reset
-    destCtx.globalCompositeOperation = 'source-over';
-    destCtx.globalAlpha = 1;
+    destCtx.restore();
   }
 
   /**

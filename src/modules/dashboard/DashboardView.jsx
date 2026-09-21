@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Box, Layers, Image as ImageIcon, Plus, Star, Sparkles, ArrowRight, Compass, LayoutGrid, Cpu, CheckCircle2 } from 'lucide-react';
+import { Box, Layers, Image as ImageIcon, Star, Sparkles, ArrowRight, Compass, LayoutGrid, Cpu, CheckCircle2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 const DashboardView = () => {
@@ -39,29 +39,30 @@ const DashboardView = () => {
                 transition={{ duration: 0.35, ease: "easeOut" }}
                 style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}
             >
-                {/* Top Hero Banner - Spans Full Width */}
+                {/* Top Hero Banner - Light Color Card, No Gradient */}
                 <div style={{
                     width: '100%',
-                    background: 'radial-gradient(circle at 90% 20%, rgba(220, 38, 38, 0.18) 0%, transparent 45%), linear-gradient(135deg, #0b0f19 0%, #1e293b 60%, #0f172a 100%)',
+                    background: '#ffffff',
+                    border: '1px solid #e2e8f0',
                     borderRadius: '1.25rem',
                     padding: '2.25rem 2.5rem',
-                    color: '#ffffff',
+                    color: '#0f172a',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     flexWrap: 'wrap',
                     gap: '1.5rem',
-                    boxShadow: '0 12px 32px rgba(15, 23, 42, 0.18)',
+                    boxShadow: '0 4px 20px rgba(0, 0, 0, 0.04)',
                     boxSizing: 'border-box',
                 }}>
                     <div style={{ maxWidth: '680px' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: 'rgba(255, 255, 255, 0.08)', backdropFilter: 'blur(10px)', borderRadius: '9999px', fontSize: '0.78rem', fontWeight: '700', color: '#fca5a5', marginBottom: '10px' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 12px', background: '#fef2f2', borderRadius: '9999px', fontSize: '0.78rem', fontWeight: '700', color: '#dc2626', marginBottom: '10px' }}>
                             <Sparkles size={13} color="#dc2626" /> Tileverz 3D Visualizer Studio
                         </div>
-                        <h1 style={{ fontSize: '2.25rem', fontWeight: '800', margin: '0 0 0.5rem', letterSpacing: '-0.02em', color: '#ffffff' }}>
+                        <h1 style={{ fontSize: '2.25rem', fontWeight: '800', margin: '0 0 0.5rem', letterSpacing: '-0.02em', color: '#0f172a' }}>
                             Inspiration Awaits
                         </h1>
-                        <p style={{ color: '#94a3b8', fontSize: '0.975rem', margin: 0, lineHeight: 1.5 }}>
+                        <p style={{ color: '#475569', fontSize: '0.975rem', margin: 0, lineHeight: 1.5 }}>
                             Design your dream space with precision, style, and real-time 3D wall & floor tile rendering.
                         </p>
                     </div>
@@ -73,7 +74,7 @@ const DashboardView = () => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '8px',
-                                background: 'linear-gradient(135deg, #dc2626 0%, #b91c1c 100%)',
+                                background: '#dc2626',
                                 color: '#ffffff',
                                 border: 'none',
                                 padding: '12px 22px',
@@ -81,7 +82,7 @@ const DashboardView = () => {
                                 textDecoration: 'none',
                                 fontWeight: '700',
                                 fontSize: '0.95rem',
-                                boxShadow: '0 6px 20px rgba(220, 38, 38, 0.35)',
+                                boxShadow: '0 4px 14px rgba(220, 38, 38, 0.25)',
                                 transition: 'all 0.2s ease',
                             }}
                         >
@@ -90,7 +91,7 @@ const DashboardView = () => {
                     </div>
                 </div>
 
-                {/* 4 Stat Cards Row - Spans Full Width */}
+                {/* 4 Stat Cards Row */}
                 <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.25rem' }}>
                     {stats.map((stat, i) => (
                         <motion.div
@@ -121,7 +122,7 @@ const DashboardView = () => {
 
                 {/* Main Split Content - Recommended Templates + Tools & Patterns Sidebar */}
                 <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'calc(100% - 360px) 340px', gap: '1.5rem', alignItems: 'start' }}>
-                    {/* Left: Recommended Templates (4 Cards Grid) */}
+                    {/* Left: Recommended Templates (4 Light Cards Grid, No Gradient) */}
                     <div style={{ width: '100%', background: '#ffffff', padding: '1.75rem', borderRadius: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)', boxSizing: 'border-box' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
                             <div>
@@ -130,12 +131,12 @@ const DashboardView = () => {
                                 </h2>
                                 <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: '#64748b' }}>Select a pre-configured 3D room to apply floor & wall tiles instantly</p>
                             </div>
-                            <NavLink to="/projects" style={{ color: '#dc2626', fontSize: '0.875rem', textDecoration: 'none', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <NavLink to="/room-canvas" style={{ color: '#dc2626', fontSize: '0.875rem', textDecoration: 'none', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                 View all <ArrowRight size={14} />
                             </NavLink>
                         </div>
 
-                        {/* 4 Cards Responsive Grid */}
+                        {/* 4 Cards Light Grid - No Gradients */}
                         <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
                             {recommended.map((item, i) => (
                                 <motion.div
@@ -146,27 +147,19 @@ const DashboardView = () => {
                                         borderRadius: '1rem',
                                         overflow: 'hidden',
                                         border: '1px solid #e2e8f0',
-                                        position: 'relative',
                                         cursor: 'pointer',
-                                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.06)',
+                                        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.04)',
                                         transition: 'all 0.2s ease',
                                     }}
                                 >
-                                    <div style={{ position: 'relative', width: '100%', height: '210px', overflow: 'hidden' }}>
+                                    <div style={{ width: '100%', height: '170px', overflow: 'hidden' }}>
                                         <img src={item.image} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                                        <div style={{
-                                            position: 'absolute', inset: 0,
-                                            background: 'linear-gradient(to top, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0.25) 60%, transparent 100%)',
-                                            padding: '1.25rem',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            justifyContent: 'flex-end'
-                                        }}>
-                                            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#fca5a5', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                                                {item.category}
-                                            </span>
-                                            <h4 style={{ margin: '3px 0 0', fontSize: '1.15rem', fontWeight: '700', color: '#ffffff' }}>{item.name}</h4>
-                                        </div>
+                                    </div>
+                                    <div style={{ padding: '1rem 1.25rem', background: '#ffffff' }}>
+                                        <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#dc2626', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                                            {item.category}
+                                        </span>
+                                        <h4 style={{ margin: '4px 0 0', fontSize: '1.05rem', fontWeight: '700', color: '#0f172a' }}>{item.name}</h4>
                                     </div>
                                 </motion.div>
                             ))}
@@ -176,7 +169,7 @@ const DashboardView = () => {
                     {/* Right: Popular Layouts & Guide */}
                     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
 
-                        {/* Popular Patterns Quick Card */}
+                        {/* Popular Patterns Light Card */}
                         <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.875rem' }}>
                                 <LayoutGrid size={18} color="#dc2626" />
@@ -184,7 +177,7 @@ const DashboardView = () => {
                             </div>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                                 {popularPatterns.map((pat, i) => (
-                                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
+                                    <div key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                                         <div>
                                             <p style={{ margin: 0, fontSize: '0.85rem', fontWeight: '700', color: '#0f172a' }}>{pat.name}</p>
                                             <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#64748b' }}>{pat.desc}</p>
@@ -197,13 +190,13 @@ const DashboardView = () => {
                             </div>
                         </div>
 
-                        {/* Pro Tip Card */}
-                        <div style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', padding: '1.25rem 1.5rem', borderRadius: '1.25rem', color: '#f8fafc' }}>
+                        {/* Pro Tip Light Card - No Gradient */}
+                        <div style={{ background: '#ffffff', padding: '1.25rem 1.5rem', borderRadius: '1.25rem', border: '1px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.03)' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                                 <Compass size={18} color="#dc2626" />
-                                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#f1f5f9' }}>Tile Visualizer Tip</span>
+                                <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#0f172a' }}>Tile Visualizer Tip</span>
                             </div>
-                            <p style={{ margin: 0, fontSize: '0.825rem', color: '#94a3b8', lineHeight: 1.5 }}>
+                            <p style={{ margin: 0, fontSize: '0.825rem', color: '#475569', lineHeight: 1.5 }}>
                                 Select 400×400mm or 600×1200mm tile sizes when uploading custom textures to test precise surface mapping in real-time rooms.
                             </p>
                         </div>

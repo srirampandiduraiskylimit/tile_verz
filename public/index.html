@@ -3,19 +3,16 @@
 
 <head>
   <meta charset="utf-8" />
-  <!-- <link rel="icon" href="%PUBLIC_URL%/favicon.ico" /> -->
+  <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Tileverz — premium tile and room visualizer for walls, floors, and more." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,400&display=swap" rel="stylesheet" />
   <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-  <!--
-      manifest.json provides metadata used when your web app is installed on a
-      user's mobile device or desktop. See https://developers.google.com/web/fundamentals/web-app-manifest/
-    -->
-  <!-- <link rel="manifest" href="%PUBLIC_URL%/manifest.json" /> -->
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
   <!--
       Notice the use of %PUBLIC_URL% in the tags above.
       It will be replaced with the URL of the `public` folder during the build.
@@ -26,6 +23,38 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
   <title>Tileverz</title>
+  <script>
+    // Immediate early capture of PWA install event & Service Worker
+    window.deferredPwaPrompt = null;
+    window.pwaInstalled = false;
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.deferredPwaPrompt = e;
+      console.log('[PWA] beforeinstallprompt captured early in head!');
+      if (typeof window.showPwaModal === 'function') {
+        window.showPwaModal();
+      }
+    });
+
+    window.addEventListener('appinstalled', function() {
+      console.log('[PWA] App successfully installed!');
+      window.pwaInstalled = true;
+      window.deferredPwaPrompt = null;
+      if (typeof window.hideInstallModal === 'function') {
+        window.hideInstallModal();
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').then(function(reg) {
+        console.log('[PWA] ServiceWorker registered early:', reg.scope);
+        reg.update();
+      }).catch(function(err) {
+        console.warn('[PWA] ServiceWorker registration error:', err);
+      });
+    }
+  </script>
   <script>
     // React DevTools semver fix: ensure renderer.version is never empty (React 19 + DevTools)
     (function() {
@@ -111,12 +140,14 @@
         };
       }
 
-      var origConsoleError = console.error;
-      console.error = function() {
-        var msg = Array.prototype.join.call(arguments, ' ');
-        if (msg.indexOf('semver') !== -1 && msg.indexOf('Invalid argument') !== -1) return;
-        origConsoleError.apply(console, arguments);
-      };
+      var origConsoleError = (typeof console !== 'undefined' && typeof console.error === 'function') ? console.error.bind(console) : null;
+      if (origConsoleError) {
+        console.error = function() {
+          var msg = Array.prototype.join.call(arguments, ' ');
+          if (msg && (msg.indexOf('semver') !== -1 || msg.indexOf('Invalid argument') !== -1)) return;
+          origConsoleError.apply(console, arguments);
+        };
+      }
     })();
   </script>
 </head>
@@ -124,16 +155,244 @@
 <body>
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
-  <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
+  <!-- Tileverz Installation Modal (Minimal, Clean UI) -->
+  <div id="pwa-install-modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 999999; align-items: center; justify-content: center; padding: 20px; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;">
+    <div id="pwa-modal-card" style="position: relative; background: #ffffff; width: 100%; max-width: 400px; border-radius: 20px; padding: 28px 24px 22px; box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05); text-align: center; border: 1px solid #e2e8f0; animation: pwaPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+      
+      <!-- Minimalist Close Button -->
+      <button id="pwa-btn-close-x" style="position: absolute; top: 16px; right: 16px; width: 30px; height: 30px; border-radius: 50%; border: none; background: #f1f5f9; color: #64748b; font-size: 1.1rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;">
+        &times;
+      </button>
 
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
+      <!-- App Icon -->
+      <div style="display: inline-flex; padding: 10px; border-radius: 18px; background: #ffffff; border: 1px solid #e2e8f0; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);">
+        <img src="%PUBLIC_URL%/logo192.png" alt="Tileverz Logo" style="width: 52px; height: 52px; border-radius: 12px; object-fit: contain;">
+      </div>
 
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
+      <!-- Clean Minimal Badge -->
+      <div style="margin-bottom: 8px;">
+        <span style="background: #f8fafc; color: #64748b; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; border: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.06em;">
+          Desktop App
+        </span>
+      </div>
+
+      <h2 style="margin: 0 0 6px 0; font-size: 1.3rem; font-weight: 800; color: #0f172a; letter-spacing: -0.02em;">
+        Install Tileverz
+      </h2>
+      <p id="pwa-modal-desc" style="margin: 0 0 20px 0; font-size: 0.88rem; color: #64748b; line-height: 1.5;">
+        Install Tileverz for instant launch from your desktop, full-screen 3D visualization, and faster performance.
+      </p>
+
+      <!-- Action Buttons -->
+      <div id="pwa-standard-actions" style="display: flex; gap: 10px;">
+        <button id="pwa-btn-dismiss" style="flex: 1; padding: 11px 16px; border: 1px solid #e2e8f0; background: #ffffff; color: #475569; font-weight: 600; font-size: 0.88rem; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;">
+          Maybe Later
+        </button>
+        <button id="pwa-btn-install" style="flex: 1.25; padding: 11px 18px; border: none; background: #b91c1c; color: #ffffff; font-weight: 700; font-size: 0.88rem; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(185, 28, 28, 0.28); transition: all 0.15s ease;">
+          Install Now
+        </button>
+      </div>
+
+      <!-- iOS Instructions Container -->
+      <div id="pwa-ios-instructions" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; text-align: left; margin-bottom: 10px;">
+        <div style="font-weight: 700; color: #0f172a; font-size: 0.82rem; margin-bottom: 8px;">
+          Install on iOS (Safari)
+        </div>
+        <ol style="margin: 0; padding-left: 18px; font-size: 0.8rem; color: #475569; line-height: 1.55;">
+          <li>Tap the Share button at the bottom of Safari.</li>
+          <li>Scroll down and tap Add to Home Screen.</li>
+          <li>Tap Add in the top-right corner.</li>
+        </ol>
+        <button id="pwa-btn-ios-close" style="width: 100%; margin-top: 12px; padding: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-weight: 600; font-size: 0.82rem; border-radius: 8px; cursor: pointer;">
+          Got it
+        </button>
+      </div>
+
+      <!-- Subtle Desktop Address Bar Hint -->
+      <div id="pwa-desktop-hint" style="display: none; margin-top: 12px; font-size: 0.78rem; color: #64748b; background: #f8fafc; border: 1px solid #f1f5f9; padding: 8px 12px; border-radius: 10px; line-height: 1.4;">
+        You can also install directly from your browser's address bar.
+      </div>
+
+    </div>
+  </div>
+
+  <style>
+    @keyframes pwaPop {
+      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    #pwa-btn-install:hover {
+      background: #991b1b;
+    }
+    #pwa-btn-install:active {
+      transform: scale(0.98);
+    }
+    #pwa-btn-dismiss:hover {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    #pwa-btn-close-x:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+  </style>
+
+  <script>
+    (function() {
+      // 1. Standalone / Already Installed Check
+      function isAppAlreadyInstalled() {
+        return window.matchMedia('(display-mode: standalone)').matches ||
+               window.navigator.standalone === true ||
+               document.referrer.includes('android-app://');
+      }
+
+      var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      var modalOverlay = document.getElementById('pwa-install-modal-overlay');
+      var btnInstall = document.getElementById('pwa-btn-install');
+      var btnDismiss = document.getElementById('pwa-btn-dismiss');
+      var iosBox = document.getElementById('pwa-ios-instructions');
+      var stdActions = document.getElementById('pwa-standard-actions');
+      var iosClose = document.getElementById('pwa-btn-ios-close');
+      var desktopHint = document.getElementById('pwa-desktop-hint');
+
+      // Check if URL forces install prompt (e.g. ?install=true or ?install=1)
+      var urlParams = new URLSearchParams(window.location.search);
+      var forceInstallParam = urlParams.has('install');
+
+      window.showPwaModal = function() {
+        if (isAppAlreadyInstalled()) {
+          console.log('[PWA] Tileverz is already running in standalone mode.');
+          return;
+        }
+
+        // Check if user dismissed recently (allow force override via ?install)
+        if (!forceInstallParam && sessionStorage.getItem('tv_install_dismissed') === 'true') {
+          return;
+        }
+
+        if (modalOverlay) {
+          modalOverlay.style.display = 'flex';
+          
+          if (isIOS) {
+            if (stdActions) stdActions.style.display = 'none';
+            if (iosBox) iosBox.style.display = 'block';
+          } else {
+            if (stdActions) stdActions.style.display = 'flex';
+            if (iosBox) iosBox.style.display = 'none';
+            if (!window.deferredPwaPrompt && !isIOS) {
+              if (desktopHint) desktopHint.style.display = 'block';
+            }
+          }
+        }
+      };
+
+      window.hideInstallModal = function() {
+        if (modalOverlay) {
+          modalOverlay.style.display = 'none';
+        }
+        sessionStorage.setItem('tv_install_dismissed', 'true');
+      };
+
+      window.triggerInstallPrompt = function() {
+        sessionStorage.removeItem('tv_install_dismissed');
+        window.showPwaModal();
+      };
+
+      window.userWantsInstall = false;
+
+      // Auto-trigger installation prompt
+      function attemptInstall() {
+        window.userWantsInstall = true;
+        var p = window.deferredPwaPrompt;
+        
+        if (p) {
+          p.prompt().then(function(result) {
+            console.log('[PWA] User choice:', result ? result.outcome : 'unknown');
+            if (result && result.outcome === 'accepted') {
+              window.hideInstallModal();
+            }
+          }).catch(function(err) {
+            console.warn('[PWA] Prompt error:', err);
+          });
+        } else if (isIOS) {
+          if (iosBox) iosBox.style.display = 'block';
+          if (stdActions) stdActions.style.display = 'none';
+        } else {
+          // If prompt hasn't arrived yet, wait and show loading
+          if (btnInstall) {
+            btnInstall.innerHTML = 'Starting...';
+          }
+          var retries = 0;
+          var interval = setInterval(function() {
+            retries++;
+            if (window.deferredPwaPrompt) {
+              clearInterval(interval);
+              if (btnInstall) btnInstall.innerHTML = 'Install Now';
+              window.deferredPwaPrompt.prompt().then(function(res) {
+                if (res && res.outcome === 'accepted') {
+                  window.hideInstallModal();
+                }
+              }).catch(function(e) {
+                console.warn('[PWA] Delayed prompt error:', e);
+              });
+            } else if (retries >= 8) {
+              clearInterval(interval);
+              if (btnInstall) btnInstall.innerHTML = 'Install Now';
+              if (desktopHint) {
+                desktopHint.style.display = 'block';
+                desktopHint.innerHTML = 'You can also install directly from the browser address bar.';
+              }
+            }
+          }, 250);
+        }
+      }
+
+      var btnCloseX = document.getElementById('pwa-btn-close-x');
+      if (btnCloseX) {
+        btnCloseX.addEventListener('click', window.hideInstallModal);
+      }
+
+      if (btnInstall) {
+        btnInstall.addEventListener('click', attemptInstall);
+      }
+
+      if (btnDismiss) {
+        btnDismiss.addEventListener('click', window.hideInstallModal);
+      }
+
+      if (iosClose) {
+        iosClose.addEventListener('click', window.hideInstallModal);
+      }
+
+      // Close modal if user clicks on outer backdrop
+      if (modalOverlay) {
+        modalOverlay.addEventListener('click', function(e) {
+          if (e.target === modalOverlay) {
+            window.hideInstallModal();
+          }
+        });
+      }
+
+      // Automatically show modal on URL open (or immediately if prompt already captured)
+      if (!isAppAlreadyInstalled()) {
+        if (window.deferredPwaPrompt) {
+          window.showPwaModal();
+        } else {
+          setTimeout(function() {
+            window.showPwaModal();
+          }, 500);
+        }
+      }
+
+      // If user clicked Install while prompt was loading, auto-trigger immediately when event arrives
+      window.addEventListener('beforeinstallprompt', function(e) {
+        if (window.userWantsInstall && window.deferredPwaPrompt) {
+          window.deferredPwaPrompt.prompt();
+        }
+      });
+
+    })();
+  </script>
 </body>
 
 </html>
