@@ -137,7 +137,7 @@ const VisualizerView = () => {
                     onClick={() => setViewMode('3D')}
                     style={{
                         padding: '8px 16px',
-                        background: viewMode === '3D' ? '#dc2626' : 'transparent',
+                        background: viewMode === '3D' ? '#000F45' : 'transparent',
                         color: viewMode === '3D' ? 'white' : '#64748b',
                         border: 'none',
                         borderRadius: '8px',
@@ -156,7 +156,7 @@ const VisualizerView = () => {
                     onClick={() => setViewMode('2D')}
                     style={{
                         padding: '8px 16px',
-                        background: viewMode === '2D' ? '#dc2626' : 'transparent',
+                        background: viewMode === '2D' ? '#000F45' : 'transparent',
                         color: viewMode === '2D' ? 'white' : '#64748b',
                         border: 'none',
                         borderRadius: '8px',
@@ -203,7 +203,7 @@ const VisualizerView = () => {
                             border: 'none',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            background: activeMeshType === 'wall' ? '#dc2626' : '#f1f5f9',
+                            background: activeMeshType === 'wall' ? '#000F45' : '#f1f5f9',
                             color: activeMeshType === 'wall' ? 'white' : '#64748b',
                         }}
                     >Wall</button>
@@ -218,7 +218,7 @@ const VisualizerView = () => {
                             border: 'none',
                             borderRadius: '8px',
                             cursor: 'pointer',
-                            background: activeMeshType === 'floor' ? '#dc2626' : '#f1f5f9',
+                            background: activeMeshType === 'floor' ? '#000F45' : '#f1f5f9',
                             color: activeMeshType === 'floor' ? 'white' : '#64748b',
                         }}
                     >Floor</button>
@@ -233,7 +233,7 @@ const VisualizerView = () => {
                             height: '44px',
                             borderRadius: '12px',
                             border: 'none',
-                            background: selectedModel.id === model.id ? '#dc2626' : '#f1f5f9',
+                            background: selectedModel.id === model.id ? '#000F45' : '#f1f5f9',
                             color: selectedModel.id === model.id ? 'white' : '#64748b',
                             display: 'flex',
                             alignItems: 'center',
@@ -326,7 +326,7 @@ const VisualizerView = () => {
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0f172a', fontWeight: '600', fontSize: '14px' }}>
-                        <LayoutGrid size={20} color="#dc2626" />
+                        <LayoutGrid size={20} color="#000F45" />
                         {appliedCount > 0 ? (
                             <span>{appliedCount} Applied {appliedCount === 1 ? 'Product' : 'Products'}</span>
                         ) : (

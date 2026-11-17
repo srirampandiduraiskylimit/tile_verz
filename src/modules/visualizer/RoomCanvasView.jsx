@@ -15,6 +15,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useApp } from '../../context/AppContext';
 import { getRoomImageList, getRoomImageUrl, uploadRoomImage, deleteRoomImage, exportRoomDesign } from '../../services/api';
 import DesignModal from '../../components/DesignModal';
 import { ImagePlus, Upload, RotateCcw, Sparkles, Trash2, ChevronDown, Download, Layers } from 'lucide-react';
@@ -45,6 +46,8 @@ const TILE_OPTIONS = [
 // ── Component ───────────────────────────────────────────────────────────────
 
 const RoomCanvasView = () => {
+  const { settings } = useApp();
+  const isDark = (settings?.theme || 'dark') === 'dark';
   // ── Room management state ─────────────────────────────────────────────
   const [roomImages, setRoomImages] = useState([]);
   const [roomImageUrl, setRoomImageUrl] = useState(null);
@@ -392,13 +395,13 @@ const RoomCanvasView = () => {
   // ── Render ────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', background: '#f8fafc', overflow: 'hidden' }}>
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', background: isDark ? '#090d16' : '#f8fafc', overflow: 'hidden' }}>
 
       {/* ═══ HEADER ═══ */}
       <div style={{
         padding: '10px 20px',
-        background: '#fff',
-        borderBottom: '1px solid #e2e8f0',
+        background: isDark ? '#111827' : '#fff',
+        borderBottom: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
@@ -406,8 +409,8 @@ const RoomCanvasView = () => {
         gap: '10px',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0, flex: '1 1 300px' }}>
-          <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-            <Sparkles size={18} color="#dc2626" /> Room Visualizer
+          <h2 style={{ margin: 0, fontSize: '16px', fontWeight: '800', color: isDark ? '#f8fafc' : '#0f172a', display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <Sparkles size={18} color="#000F45" /> Room Visualizer
           </h2>
 
           {/* Room selector */}
@@ -416,19 +419,19 @@ const RoomCanvasView = () => {
               <div ref={roomListRef} style={{ position: 'relative' }}>
                 <button type="button"
                   onClick={(e) => { e.stopPropagation(); setRoomListOpen((o) => !o); }}
-                  style={{ padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  style={{ padding: '6px 12px', borderRadius: '6px', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', background: isDark ? '#1e293b' : '#fff', color: isDark ? '#f8fafc' : '#0f172a', fontSize: '12px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   Select room ({allRoomOptions.length}) <ChevronDown size={14} style={{ transform: roomListOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                 </button>
                 {roomListOpen && (
-                  <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', maxHeight: '280px', overflowY: 'auto', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', zIndex: 100, padding: '8px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px', minWidth: '320px' }}>
+                  <div style={{ position: 'absolute', top: '100%', left: 0, marginTop: '4px', maxHeight: '280px', overflowY: 'auto', background: isDark ? '#1e293b' : '#fff', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', borderRadius: '8px', boxShadow: isDark ? '0 10px 25px rgba(0,0,0,0.5)' : '0 10px 25px rgba(0,0,0,0.1)', zIndex: 100, padding: '8px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '8px', minWidth: '320px' }}>
                     {allRoomOptions.map((item) => {
                       const f = typeof item === 'string' ? item : item.filename;
                       const label = (f && f.length > 18 ? f.slice(0, 16) + '\u2026' : f) || 'Room';
                       const isSelected = selectedFilename === f;
                       const isDeleting = deletingId === f;
                       return (
-                        <div key={f} style={{ position: 'relative', borderRadius: '8px', border: isSelected ? '2px solid #dc2626' : '1px solid #e2e8f0', overflow: 'hidden', background: isSelected ? '#fef2f2' : '#f8fafc' }}>
-                          <button type="button" onClick={() => { handleSelectSample(item); setRoomListOpen(false); }} disabled={isDeleting} style={{ width: '100%', padding: '8px', textAlign: 'left', fontSize: '11px', fontWeight: '600', cursor: isDeleting ? 'wait' : 'pointer', border: 'none', background: 'none' }}>{isDeleting ? '\u2026' : label}</button>
+                        <div key={f} style={{ position: 'relative', borderRadius: '8px', border: isSelected ? '2px solid #000F45' : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'), overflow: 'hidden', background: isSelected ? (isDark ? 'rgba(0, 15, 69, 0.2)' : '#e0e7ff') : (isDark ? '#0f172a' : '#f8fafc') }}>
+                          <button type="button" onClick={() => { handleSelectSample(item); setRoomListOpen(false); }} disabled={isDeleting} style={{ width: '100%', padding: '8px', textAlign: 'left', fontSize: '11px', fontWeight: '600', cursor: isDeleting ? 'wait' : 'pointer', border: 'none', background: 'none', color: isSelected ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#f8fafc' : '#0f172a') }}>{isDeleting ? '\u2026' : label}</button>
                           <button type="button" aria-label="Delete" onClick={(ev) => handleDeleteRoom(item, ev)} disabled={isDeleting} style={{ position: 'absolute', top: '4px', right: '4px', padding: '2px', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', borderRadius: '4px', cursor: isDeleting ? 'wait' : 'pointer' }}><Trash2 size={12} /></button>
                         </div>
                       );
@@ -436,7 +439,7 @@ const RoomCanvasView = () => {
                   </div>
                 )}
               </div>
-              <label style={{ padding: '6px 12px', background: '#0f172a', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: uploading ? 'wait' : 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '6px', opacity: uploading ? 0.8 : 1 }}>
+              <label style={{ padding: '6px 12px', background: '#000F45', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: uploading ? 'wait' : 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '6px', opacity: uploading ? 0.8 : 1 }}>
                 <Upload size={12} /> {uploading ? 'Uploading\u2026' : 'Upload Room'}
                 <input type="file" accept="image/*,.psd" onChange={handleUpload} style={{ display: 'none' }} disabled={uploading} />
               </label>
@@ -450,15 +453,15 @@ const RoomCanvasView = () => {
                 return (
                   <div key={f} style={{ display: 'flex', alignItems: 'center', gap: '2px', flexShrink: 0 }}>
                     <button type="button" onClick={() => handleSelectSample(item)} disabled={isDeleting}
-                      style={{ padding: '6px 12px', borderRadius: '6px', cursor: isDeleting ? 'wait' : 'pointer', fontSize: '12px', fontWeight: '600', border: isSelected ? '2px solid #dc2626' : '1px solid #e2e8f0', background: isSelected ? '#fef2f2' : '#fff', transition: 'all 0.15s' }}>
+                      style={{ padding: '6px 12px', borderRadius: '6px', cursor: isDeleting ? 'wait' : 'pointer', fontSize: '12px', fontWeight: '600', border: isSelected ? '2px solid #000F45' : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'), background: isSelected ? (isDark ? 'rgba(0, 15, 69, 0.2)' : '#e0e7ff') : (isDark ? '#1e293b' : '#fff'), color: isSelected ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#f8fafc' : '#0f172a'), transition: 'all 0.15s' }}>
                       {f && f.length > 20 ? f.slice(0, 12) + '\u2026' : f || 'Room'}
                     </button>
                     <button type="button" aria-label="Delete room" onClick={(e) => handleDeleteRoom(item, e)} disabled={isDeleting}
-                      style={{ padding: '4px', color: '#64748b', border: 'none', background: 'none', cursor: isDeleting ? 'wait' : 'pointer', borderRadius: '4px' }}><Trash2 size={14} /></button>
+                      style={{ padding: '4px', color: isDark ? '#94a3b8' : '#64748b', border: 'none', background: 'none', cursor: isDeleting ? 'wait' : 'pointer', borderRadius: '4px' }}><Trash2 size={14} /></button>
                   </div>
                 );
               })}
-              <label style={{ padding: '6px 12px', background: '#0f172a', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: uploading ? 'wait' : 'pointer', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploading ? 0.8 : 1 }}>
+              <label style={{ padding: '6px 12px', background: '#000F45', color: '#fff', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: uploading ? 'wait' : 'pointer', flexShrink: 0, display: 'inline-flex', alignItems: 'center', gap: '6px', opacity: uploading ? 0.8 : 1 }}>
                 <Upload size={12} /> {uploading ? 'Uploading\u2026' : 'Upload Room'}
                 <input type="file" accept="image/*,.psd" onChange={handleUpload} style={{ display: 'none' }} disabled={uploading} />
               </label>
@@ -495,8 +498,8 @@ const RoomCanvasView = () => {
           zIndex: isSmallScreen ? 35 : 1,
           width: sidebarOpen ? (isMobile ? '100%' : '260px') : 0,
           minWidth: sidebarOpen ? (isSmallScreen ? 0 : '260px') : 0,
-          borderRight: sidebarOpen ? '1px solid #e2e8f0' : 'none',
-          background: '#fff',
+          borderRight: sidebarOpen ? (isDark ? '1px solid #1e293b' : '1px solid #e2e8f0') : 'none',
+          background: isDark ? '#111827' : '#fff',
           display: 'flex',
           flexDirection: 'column',
           flexShrink: 0,
@@ -509,11 +512,11 @@ const RoomCanvasView = () => {
           {selectedSurfaceLabel && (
             <div style={{
               padding: '8px 16px',
-              background: '#fef2f2',
-              borderBottom: '1px solid #fecaca',
+              background: isDark ? 'rgba(220, 38, 38, 0.2)' : '#fef2f2',
+              borderBottom: isDark ? '1px solid #b91c1c' : '1px solid #fecaca',
               fontSize: '11px',
               fontWeight: '800',
-              color: '#dc2626',
+              color: isDark ? '#38bdf8' : '#000F45',
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
               flexShrink: 0,
@@ -523,7 +526,7 @@ const RoomCanvasView = () => {
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px 4px', flexShrink: 0 }}>
-            <p style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', margin: 0 }}>
+            <p style={{ fontSize: '11px', fontWeight: '800', color: isDark ? '#94a3b8' : '#64748b', textTransform: 'uppercase', margin: 0 }}>
               Pick a design
             </p>
             {isSmallScreen && (
@@ -532,8 +535,8 @@ const RoomCanvasView = () => {
                 onClick={() => setSidebarOpen(false)}
                 style={{
                   border: 'none',
-                  background: '#f1f5f9',
-                  color: '#475569',
+                  background: isDark ? '#1e293b' : '#f1f5f9',
+                  color: isDark ? '#94a3b8' : '#475569',
                   borderRadius: '6px',
                   padding: '2px 6px',
                   cursor: 'pointer',
@@ -564,8 +567,8 @@ const RoomCanvasView = () => {
                     marginBottom: '8px',
                     borderRadius: '8px',
                     cursor: 'pointer',
-                    border: isSelected ? '2px solid #dc2626' : '1px solid #e2e8f0',
-                    background: isSelected ? '#fef2f2' : '#fff',
+                    border: isSelected ? '2px solid #000F45' : (isDark ? '1px solid #1e293b' : '1px solid #e2e8f0'),
+                    background: isSelected ? (isDark ? 'rgba(0, 15, 69, 0.2)' : '#e0e7ff') : (isDark ? '#1e293b' : '#fff'),
                     width: '100%',
                     textAlign: 'left',
                     transition: 'all 0.15s',
@@ -573,8 +576,8 @@ const RoomCanvasView = () => {
                 >
                   <img src={t.image} alt="" style={{ width: '50px', height: '50px', borderRadius: '4px', objectFit: 'cover', pointerEvents: 'none' }} />
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '13px', fontWeight: '700' }}>{t.name}</div>
-                    <div style={{ fontSize: '10px', color: '#94a3b8' }}>{t.size}</div>
+                    <div style={{ fontSize: '13px', fontWeight: '700', color: isSelected ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#f8fafc' : '#0f172a') }}>{t.name}</div>
+                    <div style={{ fontSize: '10px', color: isDark ? '#94a3b8' : '#64748b' }}>{t.size}</div>
                   </div>
                 </button>
               );
@@ -635,7 +638,7 @@ const RoomCanvasView = () => {
                       left: '16px',
                       zIndex: 25,
                       padding: '8px 14px',
-                      background: '#dc2626',
+                      background: '#000F45',
                       color: '#fff',
                       borderRadius: '20px',
                       fontSize: '12px',
@@ -655,15 +658,15 @@ const RoomCanvasView = () => {
                 flexShrink: 0,
                 minHeight: '48px',
                 padding: '10px 16px',
-                background: '#f1f5f9',
-                borderTop: '1px solid #e2e8f0',
+                background: isDark ? '#111827' : '#f1f5f9',
+                borderTop: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                 display: 'flex',
                 flexWrap: 'wrap',
                 gap: '8px',
                 alignItems: 'center',
               }}>
                 {/* Selected surface label + instructions */}
-                <span style={{ fontSize: '12px', fontWeight: '800', color: '#1e293b' }}>
+                <span style={{ fontSize: '12px', fontWeight: '800', color: isDark ? '#f8fafc' : '#1e293b' }}>
                   {selectedSurfaceLabel
                     ? `Editing ${selectedSurfaceLabel}${selectedTile ? ` \u2014 ${selectedTile.name}` : ' \u2014 Pick a tile from the sidebar'}`
                     : surfaces.length > 0
@@ -679,13 +682,13 @@ const RoomCanvasView = () => {
                   onClick={() => setDesignModalOpen(true)}
                   style={{
                     padding: '6px 14px',
-                    background: '#fff',
-                    border: '1px solid #e2e8f0',
+                    background: isDark ? '#1e293b' : '#fff',
+                    border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                     borderRadius: '15px',
                     fontWeight: '700',
                     fontSize: '11px',
                     cursor: 'pointer',
-                    color: '#475569',
+                    color: isDark ? '#f8fafc' : '#475569',
                     transition: 'all 0.15s',
                   }}
                 >
@@ -697,9 +700,9 @@ const RoomCanvasView = () => {
                   onClick={handleToggleReflection}
                   style={{
                     padding: '6px 14px',
-                    background: reflectionEnabled ? '#dc2626' : '#fff',
-                    color: reflectionEnabled ? '#fff' : '#475569',
-                    border: reflectionEnabled ? '1px solid #dc2626' : '1px solid #e2e8f0',
+                    background: reflectionEnabled ? '#000F45' : (isDark ? '#1e293b' : '#fff'),
+                    color: reflectionEnabled ? '#fff' : (isDark ? '#f8fafc' : '#475569'),
+                    border: reflectionEnabled ? '1px solid #000F45' : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
                     borderRadius: '15px',
                     fontWeight: '700',
                     fontSize: '11px',
@@ -719,13 +722,13 @@ const RoomCanvasView = () => {
                   onClick={handleDownloadPNG}
                   style={{
                     padding: '6px 14px',
-                    background: '#fff',
-                    border: '1px solid #e2e8f0',
+                    background: isDark ? '#1e293b' : '#fff',
+                    border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                     borderRadius: '15px',
                     fontWeight: '700',
                     fontSize: '11px',
                     cursor: 'pointer',
-                    color: '#475569',
+                    color: isDark ? '#f8fafc' : '#475569',
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
@@ -753,7 +756,7 @@ const RoomCanvasView = () => {
                   {savingExport ? 'Saving\u2026' : 'Save to cloud'}
                 </button>
                 {exportUrl && (
-                  <a href={exportUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11px', color: '#dc2626', fontWeight: '700' }}>
+                  <a href={exportUrl} target="_blank" rel="noopener noreferrer" style={{ fontSize: '11px', color: '#000F45', fontWeight: '700' }}>
                     Open saved
                   </a>
                 )}

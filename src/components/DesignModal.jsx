@@ -257,7 +257,7 @@ function DesignModal({
                                 overflow: "hidden",
                             }}
                         >
-                        <style>{`
+                            <style>{`
                             .design-modal { overflow: hidden; box-sizing: border-box; }
                             .design-modal * { box-sizing: border-box; }
                             .design-modal-body {
@@ -380,468 +380,468 @@ function DesignModal({
                                 }
                             }
                         `}</style>
-                        {/* Scrollable body: header + category + content */}
-                        <div className="design-modal-body">
-                        {/* Header - clear title and close */}
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem", flexShrink: 0 }}>
-                            <div>
-                                <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "700", color: "#0f172a" }}>
-                                    Configure {meshType.charAt(0).toUpperCase() + meshType.slice(1)}
-                                </h2>
-                                <p style={{ margin: "0.25rem 0 0", fontSize: "0.8125rem", color: "#64748b" }}>
-                                    Pick tiles, then set pattern and grout. Changes preview in real time.
-                                </p>
-                            </div>
-                            <button
-                                onClick={onClose}
-                                aria-label="Close"
-                                style={{
-                                    background: "transparent",
-                                    border: "none",
-                                    borderRadius: "8px",
-                                    width: "36px",
-                                    height: "36px",
-                                    color: "#64748b",
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    transition: "all 0.2s",
-                                    flexShrink: 0
-                                }}
-                                onMouseEnter={e => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.color = "#0f172a"; }}
-                                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#64748b"; }}
-                            >
-                                <X size={22} />
-                            </button>
-                        </div>
-
-                        {/* Step 1: Category + tiles */}
-                        {(meshType === 'floor' || meshType === 'wall') && (
-                            <div style={{ marginBottom: "0.75rem" }}>
-                                <span style={{ fontSize: "0.75rem", fontWeight: "600", color: "#64748b", display: "block", marginBottom: "0.35rem" }}>1. Filter by category</span>
-                                <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
-                                    {CATEGORIES.map(cat => (
-                                        <button
-                                            key={cat}
-                                            onClick={() => setActiveCategory(cat)}
-                                            style={{
-                                                background: activeCategory === cat ? "#dc2626" : "#fff",
-                                                color: activeCategory === cat ? "#fff" : "#475569",
-                                                border: `1px solid ${activeCategory === cat ? "#dc2626" : "#e2e8f0"}`,
-                                                borderRadius: "8px",
-                                                padding: "0.4rem 0.75rem",
-                                                fontSize: "0.8125rem",
-                                                fontWeight: "500",
-                                                cursor: "pointer",
-                                                whiteSpace: "nowrap",
-                                                transition: "all 0.2s"
-                                            }}
-                                        >
-                                            {cat}
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-
-                        {!contentReady ? (
-                            <div style={{ padding: "3rem 2rem", textAlign: "center", color: "#64748b", fontSize: "0.95rem" }}>Loading options…</div>
-                        ) : (
-                        <div className="design-modal-content" style={{ flex: 1, minHeight: 0 }}>
-                            {/* Tile Selection - guaranteed space so tiles are always visible */}
-                            <div className="design-modal-tiles" style={{ paddingRight: "0.5rem" }}>
-                                <div className="tile-grid-inner">
-                                    {filteredOptions.length > 0 ? filteredOptions.map((opt) => {
-                                        const isSelected = selectedDesigns.some(d => d.name === opt.name);
-                                        return (
-                                            <motion.div
-                                                key={opt.name}
-                                                whileHover={{ y: -4 }}
-                                                whileTap={{ scale: 0.98 }}
-                                                onClick={() => toggleDesign(opt)}
-                                                style={{
-                                                    background: isSelected ? "#e0f2fe" : "#f8fafc",
-                                                    borderRadius: "1rem",
-                                                    border: `2px solid ${isSelected ? "#dc2626" : "#e2e8f0"}`,
-                                                    overflow: "hidden",
-                                                    cursor: "pointer",
-                                                    transition: "all 0.2s",
-                                                    position: "relative"
-                                                }}
-                                            >
-                                                <div style={{ height: "100px", position: "relative" }}>
-                                                    <img
-                                                        src={assetUrl(opt.image) || opt.image}
-                                                        alt={opt.name}
-                                                        loading="lazy"
-                                                        decoding="async"
-                                                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                                                    />
-                                                    {isSelected && (
-                                                        <div style={{
-                                                            position: "absolute",
-                                                            inset: 0,
-                                                            background: "rgba(14, 165, 233, 0.2)",
-                                                            display: "flex",
-                                                            alignItems: "center",
-                                                            justifyContent: "center"
-                                                        }}>
-                                                            <div style={{ background: "#dc2626", borderRadius: "50%", padding: "6px" }}>
-                                                                <Check size={16} color="white" />
-                                                            </div>
-                                                        </div>
-                                                    )}
-                                                    {opt.category && (
-                                                        <div style={{
-                                                            position: "absolute",
-                                                            bottom: "4px",
-                                                            left: "4px",
-                                                            fontSize: "10px",
-                                                            background: "rgba(0,0,0,0.5)",
-                                                            padding: "2px 6px",
-                                                            borderRadius: "4px",
-                                                            color: "#dc2626"
-                                                        }}>
-                                                            {opt.category}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                                <div style={{ padding: "0.5rem" }}>
-                                                    <div style={{ fontSize: "0.75rem", fontWeight: "600", color: isSelected ? "#dc2626" : "#0f172a" }}>{opt.name}</div>
-                                                    {opt.dimensions && (
-                                                        <div style={{ fontSize: "0.65rem", color: "#64748b", marginTop: "2px" }}>
-                                                            {Math.round(opt.dimensions.width * 304.8)}x{Math.round(opt.dimensions.height * 304.8)} mm
-                                                            <span style={{ marginLeft: '4px', opacity: 0.7 }}>
-                                                                ({Math.round(opt.dimensions.width * 30.48)}x{Math.round(opt.dimensions.height * 30.48)} cm)
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </motion.div>
-                                        );
-                                    }) : (
-                                        <div style={{ gridColumn: "1/-1", textAlign: "center", padding: "2rem", color: "#64748b" }}>
-                                            No designs found in this category.
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            {/* Right Side: Pattern & Grout Settings */}
-                            {/* Right Side: Pattern & Grout Settings */}
-                            {(meshType === 'floor' || meshType === 'wall' || meshType === 'sofa' || meshType === 'curtain') && (
-                                <div className="design-modal-right" style={{
-                                    width: "280px",
-                                    maxWidth: "100%",
-                                    background: "#f8fafc",
-                                    borderRadius: "1.5rem",
-                                    border: "1px solid #e2e8f0",
-                                    padding: "1rem",
-                                    display: "flex",
-                                    flexDirection: "column",
-                                    gap: "1rem",
-                                    overflowY: "auto"
-                                }}>
+                            {/* Scrollable body: header + category + content */}
+                            <div className="design-modal-body">
+                                {/* Header - clear title and close */}
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.75rem", flexShrink: 0 }}>
                                     <div>
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Universal Color</h4>
-                                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "1rem" }}>
-                                            {GROUT_COLORS.map(c => (
-                                                <button
-                                                    key={c.value}
-                                                    onClick={() => toggleSolidColor(c.value)}
-                                                    style={{
-                                                        width: "32px",
-                                                        height: "32px",
-                                                        borderRadius: "8px",
-                                                        background: c.value,
-                                                        border: solidColor === c.value ? "2px solid #dc2626" : "1px solid #e2e8f0",
-                                                        cursor: "pointer",
-                                                        transition: "all 0.2s"
-                                                    }}
-                                                />
-                                            ))}
-                                            <input
-                                                type="color"
-                                                value={solidColor || "#ffffff"}
-                                                onChange={(e) => toggleSolidColor(e.target.value)}
-                                                style={{ width: "32px", height: "32px", border: "none", background: "none", cursor: "pointer", padding: 0 }}
-                                            />
-                                        </div>
+                                        <h2 style={{ margin: 0, fontSize: "1.2rem", fontWeight: "700", color: "#0f172a" }}>
+                                            Configure {meshType.charAt(0).toUpperCase() + meshType.slice(1)}
+                                        </h2>
+                                        <p style={{ margin: "0.25rem 0 0", fontSize: "0.8125rem", color: "#64748b" }}>
+                                            Pick tiles, then set pattern and grout. Changes preview in real time.
+                                        </p>
+                                    </div>
+                                    <button
+                                        onClick={onClose}
+                                        aria-label="Close"
+                                        style={{
+                                            background: "transparent",
+                                            border: "none",
+                                            borderRadius: "8px",
+                                            width: "36px",
+                                            height: "36px",
+                                            color: "#64748b",
+                                            cursor: "pointer",
+                                            display: "flex",
+                                            alignItems: "center",
+                                            justifyContent: "center",
+                                            transition: "all 0.2s",
+                                            flexShrink: 0
+                                        }}
+                                        onMouseEnter={e => { e.currentTarget.style.background = "#f1f5f9"; e.currentTarget.style.color = "#0f172a"; }}
+                                        onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "#64748b"; }}
+                                    >
+                                        <X size={22} />
+                                    </button>
+                                </div>
 
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Layout & Pattern</h4>
-                                        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.4rem" }}>
-                                            {LAYOUT_OPTIONS.map(opt => (
+                                {/* Step 1: Category + tiles */}
+                                {(meshType === 'floor' || meshType === 'wall') && (
+                                    <div style={{ marginBottom: "0.75rem" }}>
+                                        <span style={{ fontSize: "0.75rem", fontWeight: "600", color: "#64748b", display: "block", marginBottom: "0.35rem" }}>1. Filter by category</span>
+                                        <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap" }}>
+                                            {CATEGORIES.map(cat => (
                                                 <button
-                                                    key={opt.id}
-                                                    onClick={() => {
-                                                        setSolidColor(null);
-                                                        setLayout(opt.id);
-                                                    }}
+                                                    key={cat}
+                                                    onClick={() => setActiveCategory(cat)}
                                                     style={{
-                                                        background: layout === opt.id && !solidColor ? "#dc2626" : "#f1f5f9",
-                                                        color: layout === opt.id && !solidColor ? "white" : "#64748b",
-                                                        border: "none",
-                                                        borderRadius: "0.6rem",
-                                                        padding: "0.5rem",
-                                                        fontSize: "0.7rem",
-                                                        fontWeight: "600",
+                                                        background: activeCategory === cat ? "#000F45" : "#fff",
+                                                        color: activeCategory === cat ? "#fff" : "#475569",
+                                                        border: `1px solid ${activeCategory === cat ? "#000F45" : "#e2e8f0"}`,
+                                                        borderRadius: "8px",
+                                                        padding: "0.4rem 0.75rem",
+                                                        fontSize: "0.8125rem",
+                                                        fontWeight: "500",
                                                         cursor: "pointer",
+                                                        whiteSpace: "nowrap",
                                                         transition: "all 0.2s"
                                                     }}
                                                 >
-                                                    {opt.label}
+                                                    {cat}
                                                 </button>
                                             ))}
                                         </div>
                                     </div>
+                                )}
 
-                                    <div>
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Global Repeats</h4>
-                                        <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem", cursor: "pointer", fontSize: "0.8rem", color: "#334155" }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={singlePatternMode}
-                                                onChange={(e) => {
-                                                    const checked = e.target.checked;
-                                                    setSinglePatternMode(checked);
-                                                    if (checked) {
-                                                        setRowCount(1);
-                                                        setColumnCount(1);
-                                                    }
-                                                }}
-                                                style={{ width: "1rem", height: "1rem", accentColor: "#dc2626" }}
-                                            />
-                                            <span>Show one set only (No Repeat)</span>
-                                        </label>
-                                        <p style={{ margin: "0 0 0.75rem 0", fontSize: "0.65rem", color: "#64748b" }}>
-                                            When off: pattern repeats by Global Rows/Cols (1–20). When on: one pattern only, centered on the wall.
-                                        </p>
-                                        <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem", opacity: singlePatternMode ? 0.6 : 1, pointerEvents: singlePatternMode ? "none" : "auto" }}>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Rows: {singlePatternMode ? 1 : rowCount}</div>
-                                                <input
-                                                    type="range"
-                                                    min="1"
-                                                    max="20"
-                                                    value={singlePatternMode ? 1 : rowCount}
-                                                    onChange={e => {
-                                                        setSinglePatternMode(false); // moving slider = allow repeat/splitting
-                                                        setRowCount(parseInt(e.target.value));
-                                                    }}
-                                                    style={{ width: "100%", accentColor: "#dc2626" }}
-                                                    disabled={singlePatternMode}
-                                                />
-                                            </div>
-                                            <div style={{ flex: 1 }}>
-                                                <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Cols: {singlePatternMode ? 1 : columnCount}</div>
-                                                <input
-                                                    type="range"
-                                                    min="1"
-                                                    max="20"
-                                                    value={singlePatternMode ? 1 : columnCount}
-                                                    onChange={e => {
-                                                        setSinglePatternMode(false);
-                                                        setColumnCount(parseInt(e.target.value));
-                                                    }}
-                                                    style={{ width: "100%", accentColor: "#dc2626" }}
-                                                    disabled={singlePatternMode}
-                                                />
+                                {!contentReady ? (
+                                    <div style={{ padding: "3rem 2rem", textAlign: "center", color: "#64748b", fontSize: "0.95rem" }}>Loading options…</div>
+                                ) : (
+                                    <div className="design-modal-content" style={{ flex: 1, minHeight: 0 }}>
+                                        {/* Tile Selection - guaranteed space so tiles are always visible */}
+                                        <div className="design-modal-tiles" style={{ paddingRight: "0.5rem" }}>
+                                            <div className="tile-grid-inner">
+                                                {filteredOptions.length > 0 ? filteredOptions.map((opt) => {
+                                                    const isSelected = selectedDesigns.some(d => d.name === opt.name);
+                                                    return (
+                                                        <motion.div
+                                                            key={opt.name}
+                                                            whileHover={{ y: -4 }}
+                                                            whileTap={{ scale: 0.98 }}
+                                                            onClick={() => toggleDesign(opt)}
+                                                            style={{
+                                                                background: isSelected ? "#e0f2fe" : "#f8fafc",
+                                                                borderRadius: "1rem",
+                                                                border: `2px solid ${isSelected ? "#000F45" : "#e2e8f0"}`,
+                                                                overflow: "hidden",
+                                                                cursor: "pointer",
+                                                                transition: "all 0.2s",
+                                                                position: "relative"
+                                                            }}
+                                                        >
+                                                            <div style={{ height: "100px", position: "relative" }}>
+                                                                <img
+                                                                    src={assetUrl(opt.image) || opt.image}
+                                                                    alt={opt.name}
+                                                                    loading="lazy"
+                                                                    decoding="async"
+                                                                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                                                                />
+                                                                {isSelected && (
+                                                                    <div style={{
+                                                                        position: "absolute",
+                                                                        inset: 0,
+                                                                        background: "rgba(14, 165, 233, 0.2)",
+                                                                        display: "flex",
+                                                                        alignItems: "center",
+                                                                        justifyContent: "center"
+                                                                    }}>
+                                                                        <div style={{ background: "#000F45", borderRadius: "50%", padding: "6px" }}>
+                                                                            <Check size={16} color="white" />
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                                {opt.category && (
+                                                                    <div style={{
+                                                                        position: "absolute",
+                                                                        bottom: "4px",
+                                                                        left: "4px",
+                                                                        fontSize: "10px",
+                                                                        background: "rgba(0,0,0,0.5)",
+                                                                        padding: "2px 6px",
+                                                                        borderRadius: "4px",
+                                                                        color: "#000F45"
+                                                                    }}>
+                                                                        {opt.category}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                            <div style={{ padding: "0.5rem" }}>
+                                                                <div style={{ fontSize: "0.75rem", fontWeight: "600", color: isSelected ? "#000F45" : "#0f172a" }}>{opt.name}</div>
+                                                                {opt.dimensions && (
+                                                                    <div style={{ fontSize: "0.65rem", color: "#64748b", marginTop: "2px" }}>
+                                                                        {Math.round(opt.dimensions.width * 304.8)}x{Math.round(opt.dimensions.height * 304.8)} mm
+                                                                        <span style={{ marginLeft: '4px', opacity: 0.7 }}>
+                                                                            ({Math.round(opt.dimensions.width * 30.48)}x{Math.round(opt.dimensions.height * 30.48)} cm)
+                                                                        </span>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </motion.div>
+                                                    );
+                                                }) : (
+                                                    <div style={{ gridColumn: "1/-1", textAlign: "center", padding: "2rem", color: "#64748b" }}>
+                                                        No designs found in this category.
+                                                    </div>
+                                                )}
                                             </div>
                                         </div>
 
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Tile Coverage Ratios</h4>
-                                        <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
-                                            {selectedDesigns.map((design, idx) => {
-                                                const n = selectedDesigns.length;
-                                                const mappingLabel = layout === 'row'
-                                                    ? (n <= 3 ? ['Bottom', 'Center', 'Top'][idx] : `Row ${idx + 1}`)
-                                                    : (n <= 3 ? ['Left', 'Center', 'Right'][idx] : `Section ${idx + 1}`);
-                                                const weight = tileSpans[design.name]?.weight || 1;
+                                        {/* Right Side: Pattern & Grout Settings */}
+                                        {/* Right Side: Pattern & Grout Settings */}
+                                        {(meshType === 'floor' || meshType === 'wall' || meshType === 'sofa' || meshType === 'curtain') && (
+                                            <div className="design-modal-right" style={{
+                                                width: "280px",
+                                                maxWidth: "100%",
+                                                background: "#f8fafc",
+                                                borderRadius: "1.5rem",
+                                                border: "1px solid #e2e8f0",
+                                                padding: "1rem",
+                                                display: "flex",
+                                                flexDirection: "column",
+                                                gap: "1rem",
+                                                overflowY: "auto"
+                                            }}>
+                                                <div>
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Universal Color</h4>
+                                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", marginBottom: "1rem" }}>
+                                                        {GROUT_COLORS.map(c => (
+                                                            <button
+                                                                key={c.value}
+                                                                onClick={() => toggleSolidColor(c.value)}
+                                                                style={{
+                                                                    width: "32px",
+                                                                    height: "32px",
+                                                                    borderRadius: "8px",
+                                                                    background: c.value,
+                                                                    border: solidColor === c.value ? "2px solid #000F45" : "1px solid #e2e8f0",
+                                                                    cursor: "pointer",
+                                                                    transition: "all 0.2s"
+                                                                }}
+                                                            />
+                                                        ))}
+                                                        <input
+                                                            type="color"
+                                                            value={solidColor || "#ffffff"}
+                                                            onChange={(e) => toggleSolidColor(e.target.value)}
+                                                            style={{ width: "32px", height: "32px", border: "none", background: "none", cursor: "pointer", padding: 0 }}
+                                                        />
+                                                    </div>
 
-                                                // Calculate percentage
-                                                const totalWeight = selectedDesigns.reduce((sum, d) => sum + (tileSpans[d.name]?.weight || 1), 0);
-                                                const percentage = Math.round((weight / totalWeight) * 100);
-                                                const dimensionLabel = layout === 'row' ? 'height' : 'width';
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Layout & Pattern</h4>
+                                                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "0.4rem" }}>
+                                                        {LAYOUT_OPTIONS.map(opt => (
+                                                            <button
+                                                                key={opt.id}
+                                                                onClick={() => {
+                                                                    setSolidColor(null);
+                                                                    setLayout(opt.id);
+                                                                }}
+                                                                style={{
+                                                                    background: layout === opt.id && !solidColor ? "#000F45" : "#f1f5f9",
+                                                                    color: layout === opt.id && !solidColor ? "white" : "#64748b",
+                                                                    border: "none",
+                                                                    borderRadius: "0.6rem",
+                                                                    padding: "0.5rem",
+                                                                    fontSize: "0.7rem",
+                                                                    fontWeight: "600",
+                                                                    cursor: "pointer",
+                                                                    transition: "all 0.2s"
+                                                                }}
+                                                            >
+                                                                {opt.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
 
-                                                return (
-                                                    <div key={design.name} style={{ background: "rgba(255,255,255,0.03)", padding: "0.6rem", borderRadius: "0.75rem", border: "1px solid rgba(255,255,255,0.05)" }}>
-                                                        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
-                                                            <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: "#dc2626" }}>{idx + 1}. {mappingLabel}</span>
-                                                            <span style={{ fontSize: "0.6rem", color: "#64748b" }}>{percentage}% of {dimensionLabel}</span>
+                                                <div>
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Global Repeats</h4>
+                                                    <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.75rem", cursor: "pointer", fontSize: "0.8rem", color: "#334155" }}>
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={singlePatternMode}
+                                                            onChange={(e) => {
+                                                                const checked = e.target.checked;
+                                                                setSinglePatternMode(checked);
+                                                                if (checked) {
+                                                                    setRowCount(1);
+                                                                    setColumnCount(1);
+                                                                }
+                                                            }}
+                                                            style={{ width: "1rem", height: "1rem", accentColor: "#000F45" }}
+                                                        />
+                                                        <span>Show one set only (No Repeat)</span>
+                                                    </label>
+                                                    <p style={{ margin: "0 0 0.75rem 0", fontSize: "0.65rem", color: "#64748b" }}>
+                                                        When off: pattern repeats by Global Rows/Cols (1–20). When on: one pattern only, centered on the wall.
+                                                    </p>
+                                                    <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem", opacity: singlePatternMode ? 0.6 : 1, pointerEvents: singlePatternMode ? "none" : "auto" }}>
+                                                        <div style={{ flex: 1 }}>
+                                                            <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Rows: {singlePatternMode ? 1 : rowCount}</div>
+                                                            <input
+                                                                type="range"
+                                                                min="1"
+                                                                max="20"
+                                                                value={singlePatternMode ? 1 : rowCount}
+                                                                onChange={e => {
+                                                                    setSinglePatternMode(false); // moving slider = allow repeat/splitting
+                                                                    setRowCount(parseInt(e.target.value));
+                                                                }}
+                                                                style={{ width: "100%", accentColor: "#000F45" }}
+                                                                disabled={singlePatternMode}
+                                                            />
                                                         </div>
-                                                        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
-                                                            <div style={{ flex: 1 }}>
-                                                                <input
-                                                                    type="range"
-                                                                    min="1"
-                                                                    max="10"
-                                                                    step="1"
-                                                                    value={weight}
-                                                                    onChange={e => updateTileSpan(design.name, 'weight', parseInt(e.target.value))}
-                                                                    style={{ width: "100%", accentColor: "#dc2626" }}
-                                                                />
-                                                            </div>
-                                                            <div style={{ fontSize: "0.65rem", color: "#64748b", minWidth: "40px" }}>Ratio: {weight}</div>
+                                                        <div style={{ flex: 1 }}>
+                                                            <div style={{ fontSize: "0.65rem", color: "#64748b" }}>Global Cols: {singlePatternMode ? 1 : columnCount}</div>
+                                                            <input
+                                                                type="range"
+                                                                min="1"
+                                                                max="20"
+                                                                value={singlePatternMode ? 1 : columnCount}
+                                                                onChange={e => {
+                                                                    setSinglePatternMode(false);
+                                                                    setColumnCount(parseInt(e.target.value));
+                                                                }}
+                                                                style={{ width: "100%", accentColor: "#000F45" }}
+                                                                disabled={singlePatternMode}
+                                                            />
                                                         </div>
                                                     </div>
-                                                );
-                                            })}
-                                            {selectedDesigns.length === 0 && <div style={{ fontSize: "0.65rem", color: "#64748b", fontStyle: "italic" }}>Select tiles to see ratio controls</div>}
-                                        </div>
 
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", justifyContent: "space-between" }}>
-                                            Grout Size <span>{groutSize}px</span>
-                                        </h4>
-                                        <input
-                                            type="range"
-                                            min="0"
-                                            max="20"
-                                            value={groutSize}
-                                            onChange={(e) => setGroutSize(parseInt(e.target.value))}
-                                            style={{ width: "100%", accentColor: "#dc2626", marginBottom: "0.5rem" }}
-                                            disabled={!!solidColor}
-                                        />
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Tile Coverage Ratios</h4>
+                                                    <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+                                                        {selectedDesigns.map((design, idx) => {
+                                                            const n = selectedDesigns.length;
+                                                            const mappingLabel = layout === 'row'
+                                                                ? (n <= 3 ? ['Bottom', 'Center', 'Top'][idx] : `Row ${idx + 1}`)
+                                                                : (n <= 3 ? ['Left', 'Center', 'Right'][idx] : `Section ${idx + 1}`);
+                                                            const weight = tileSpans[design.name]?.weight || 1;
 
-                                        <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Grout Color</h4>
-                                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
-                                            {GROUT_COLORS.map(c => (
-                                                <button
-                                                    key={c.value}
-                                                    onClick={() => setGroutColor(c.value)}
-                                                    title={c.name}
-                                                    disabled={!!solidColor}
-                                                    style={{
-                                                        width: "28px",
-                                                        height: "28px",
-                                                        borderRadius: "50%",
-                                                        background: c.value,
-                                                        border: groutColor === c.value ? "2px solid #dc2626" : "1px solid #e2e8f0",
-                                                        cursor: solidColor ? "not-allowed" : "pointer",
-                                                        opacity: solidColor ? 0.3 : 1,
-                                                        padding: 0
-                                                    }}
-                                                />
-                                            ))}
-                                            <input
-                                                type="color"
-                                                value={groutColor}
-                                                onChange={(e) => setGroutColor(e.target.value)}
-                                                disabled={!!solidColor}
-                                                style={{ width: "28px", height: "28px", border: "none", background: "none", cursor: solidColor ? "not-allowed" : "pointer", opacity: solidColor ? 0.3 : 1, padding: 0 }}
-                                            />
-                                        </div>
-                                    </div>
+                                                            // Calculate percentage
+                                                            const totalWeight = selectedDesigns.reduce((sum, d) => sum + (tileSpans[d.name]?.weight || 1), 0);
+                                                            const percentage = Math.round((weight / totalWeight) * 100);
+                                                            const dimensionLabel = layout === 'row' ? 'height' : 'width';
 
-                                    <div style={{ flex: 1 }} />
+                                                            return (
+                                                                <div key={design.name} style={{ background: "rgba(255,255,255,0.03)", padding: "0.6rem", borderRadius: "0.75rem", border: "1px solid rgba(255,255,255,0.05)" }}>
+                                                                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+                                                                        <span style={{ fontSize: "0.7rem", fontWeight: "bold", color: "#000F45" }}>{idx + 1}. {mappingLabel}</span>
+                                                                        <span style={{ fontSize: "0.6rem", color: "#64748b" }}>{percentage}% of {dimensionLabel}</span>
+                                                                    </div>
+                                                                    <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+                                                                        <div style={{ flex: 1 }}>
+                                                                            <input
+                                                                                type="range"
+                                                                                min="1"
+                                                                                max="10"
+                                                                                step="1"
+                                                                                value={weight}
+                                                                                onChange={e => updateTileSpan(design.name, 'weight', parseInt(e.target.value))}
+                                                                                style={{ width: "100%", accentColor: "#000F45" }}
+                                                                            />
+                                                                        </div>
+                                                                        <div style={{ fontSize: "0.65rem", color: "#64748b", minWidth: "40px" }}>Ratio: {weight}</div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                        {selectedDesigns.length === 0 && <div style={{ fontSize: "0.65rem", color: "#64748b", fontStyle: "italic" }}>Select tiles to see ratio controls</div>}
+                                                    </div>
 
-                                    <p style={{ fontSize: "0.65rem", color: "#64748b", fontStyle: "italic", textAlign: "center" }}>
-                                        Settings apply in real-time
-                                    </p>
-                                </div>
-                            )}
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em", display: "flex", justifyContent: "space-between" }}>
+                                                        Grout Size <span>{groutSize}px</span>
+                                                    </h4>
+                                                    <input
+                                                        type="range"
+                                                        min="0"
+                                                        max="20"
+                                                        value={groutSize}
+                                                        onChange={(e) => setGroutSize(parseInt(e.target.value))}
+                                                        style={{ width: "100%", accentColor: "#000F45", marginBottom: "0.5rem" }}
+                                                        disabled={!!solidColor}
+                                                    />
 
-                        </div>
-                        )}
-                        </div>
-                        {/* Footer pinned to bottom: Selected Tiles + Done + Apply */}
-                        <div className="design-modal-footer">
-                            <div className="footer-tiles" style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
-                                {selectedDesigns.length > 0 ? (
-                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
-                                        {selectedDesigns.map((d, i) => (
-                                            <div key={i} style={{ position: "relative", flexShrink: 0 }}>
-                                                <img
-                                                    src={assetUrl(d.image) || d.image}
-                                                    alt={d.name}
-                                                    style={{ width: "56px", height: "56px", borderRadius: "1rem", objectFit: "cover", border: "2px solid #dc2626" }}
-                                                />
-                                                <button
-                                                    onClick={() => removeDesign(i)}
-                                                    style={{
-                                                        position: "absolute",
-                                                        top: -6,
-                                                        right: -6,
-                                                        background: "#ef4444",
-                                                        color: "white",
-                                                        border: "none",
-                                                        width: "18px",
-                                                        height: "18px",
-                                                        borderRadius: "50%",
-                                                        display: "flex",
-                                                        alignItems: "center",
-                                                        justifyContent: "center",
-                                                        cursor: "pointer",
-                                                        boxShadow: "0 2px 4px rgba(0,0,0,0.3)"
-                                                    }}
-                                                >
-                                                    <X size={10} strokeWidth={3} />
-                                                </button>
-                                                <div style={{
-                                                    position: "absolute",
-                                                    bottom: -4,
-                                                    left: -4,
-                                                    background: "#dc2626",
-                                                    color: "white",
-                                                    fontSize: "9px",
-                                                    fontWeight: "bold",
-                                                    width: "16px",
-                                                    height: "16px",
-                                                    borderRadius: "4px",
-                                                    display: "flex",
-                                                    alignItems: "center",
-                                                    justifyContent: "center"
-                                                }}>
-                                                    {i + 1}
+                                                    <h4 style={{ fontSize: "0.7rem", color: "#64748b", marginBottom: "0.5rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>Grout Color</h4>
+                                                    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem" }}>
+                                                        {GROUT_COLORS.map(c => (
+                                                            <button
+                                                                key={c.value}
+                                                                onClick={() => setGroutColor(c.value)}
+                                                                title={c.name}
+                                                                disabled={!!solidColor}
+                                                                style={{
+                                                                    width: "28px",
+                                                                    height: "28px",
+                                                                    borderRadius: "50%",
+                                                                    background: c.value,
+                                                                    border: groutColor === c.value ? "2px solid #000F45" : "1px solid #e2e8f0",
+                                                                    cursor: solidColor ? "not-allowed" : "pointer",
+                                                                    opacity: solidColor ? 0.3 : 1,
+                                                                    padding: 0
+                                                                }}
+                                                            />
+                                                        ))}
+                                                        <input
+                                                            type="color"
+                                                            value={groutColor}
+                                                            onChange={(e) => setGroutColor(e.target.value)}
+                                                            disabled={!!solidColor}
+                                                            style={{ width: "28px", height: "28px", border: "none", background: "none", cursor: solidColor ? "not-allowed" : "pointer", opacity: solidColor ? 0.3 : 1, padding: 0 }}
+                                                        />
+                                                    </div>
                                                 </div>
+
+                                                <div style={{ flex: 1 }} />
+
+                                                <p style={{ fontSize: "0.65rem", color: "#64748b", fontStyle: "italic", textAlign: "center" }}>
+                                                    Settings apply in real-time
+                                                </p>
                                             </div>
-                                        ))}
-                                    </div>
-                                ) : (
-                                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#64748b" }}>
-                                        <Info size={16} />
-                                        <p style={{ margin: 0, fontSize: "0.8rem" }}>Choose up to {MAX_SELECTED_TILES} tiles to create a pattern</p>
+                                        )}
+
                                     </div>
                                 )}
                             </div>
+                            {/* Footer pinned to bottom: Selected Tiles + Done + Apply */}
+                            <div className="design-modal-footer">
+                                <div className="footer-tiles" style={{ display: "flex", gap: "0.6rem", alignItems: "center" }}>
+                                    {selectedDesigns.length > 0 ? (
+                                        <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem" }}>
+                                            {selectedDesigns.map((d, i) => (
+                                                <div key={i} style={{ position: "relative", flexShrink: 0 }}>
+                                                    <img
+                                                        src={assetUrl(d.image) || d.image}
+                                                        alt={d.name}
+                                                        style={{ width: "56px", height: "56px", borderRadius: "1rem", objectFit: "cover", border: "2px solid #000F45" }}
+                                                    />
+                                                    <button
+                                                        onClick={() => removeDesign(i)}
+                                                        style={{
+                                                            position: "absolute",
+                                                            top: -6,
+                                                            right: -6,
+                                                            background: "#ef4444",
+                                                            color: "white",
+                                                            border: "none",
+                                                            width: "18px",
+                                                            height: "18px",
+                                                            borderRadius: "50%",
+                                                            display: "flex",
+                                                            alignItems: "center",
+                                                            justifyContent: "center",
+                                                            cursor: "pointer",
+                                                            boxShadow: "0 2px 4px rgba(0,0,0,0.3)"
+                                                        }}
+                                                    >
+                                                        <X size={10} strokeWidth={3} />
+                                                    </button>
+                                                    <div style={{
+                                                        position: "absolute",
+                                                        bottom: -4,
+                                                        left: -4,
+                                                        background: "#000F45",
+                                                        color: "white",
+                                                        fontSize: "9px",
+                                                        fontWeight: "bold",
+                                                        width: "16px",
+                                                        height: "16px",
+                                                        borderRadius: "4px",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center"
+                                                    }}>
+                                                        {i + 1}
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#64748b" }}>
+                                            <Info size={16} />
+                                            <p style={{ margin: 0, fontSize: "0.8rem" }}>Choose up to {MAX_SELECTED_TILES} tiles to create a pattern</p>
+                                        </div>
+                                    )}
+                                </div>
 
-                            <div className="footer-buttons">
-                                <button
-                                    onClick={onClose}
-                                    style={{
-                                        background: "#f1f5f9",
-                                        color: "#0f172a",
-                                        border: "none",
-                                        borderRadius: "1rem",
-                                        padding: "0.75rem 1.5rem",
-                                        fontWeight: "600",
-                                        fontSize: "0.875rem",
-                                        cursor: "pointer",
-                                        transition: "all 0.2s"
-                                    }}
-                                >
-                                    Done
-                                </button>
-                                <button
-                                    onClick={handleApplySelection}
-                                    disabled={selectedDesigns.length === 0}
-                                    style={{
-                                        background: selectedDesigns.length > 0 ? "linear-gradient(135deg, #dc2626, #ea580c)" : "#e2e8f0",
-                                        color: selectedDesigns.length > 0 ? "white" : "#64748b",
-                                        border: "none",
-                                        borderRadius: "1rem",
-                                        padding: "0.75rem 1.5rem",
-                                        fontWeight: "700",
-                                        fontSize: "0.875rem",
-                                        cursor: selectedDesigns.length > 0 ? "pointer" : "not-allowed",
-                                        transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                                        boxShadow: selectedDesigns.length > 0 ? "0 4px 12px rgba(14, 165, 233, 0.35)" : "none"
-                                    }}
-                                >
-                                    Apply Design
-                                </button>
+                                <div className="footer-buttons">
+                                    <button
+                                        onClick={onClose}
+                                        style={{
+                                            background: "#f1f5f9",
+                                            color: "#0f172a",
+                                            border: "none",
+                                            borderRadius: "1rem",
+                                            padding: "0.75rem 1.5rem",
+                                            fontWeight: "600",
+                                            fontSize: "0.875rem",
+                                            cursor: "pointer",
+                                            transition: "all 0.2s"
+                                        }}
+                                    >
+                                        Done
+                                    </button>
+                                    <button
+                                        onClick={handleApplySelection}
+                                        disabled={selectedDesigns.length === 0}
+                                        style={{
+                                            background: selectedDesigns.length > 0 ? "linear-gradient(135deg, #000F45, #001a6e)" : "#e2e8f0",
+                                            color: selectedDesigns.length > 0 ? "white" : "#64748b",
+                                            border: "none",
+                                            borderRadius: "1rem",
+                                            padding: "0.75rem 1.5rem",
+                                            fontWeight: "700",
+                                            fontSize: "0.875rem",
+                                            cursor: selectedDesigns.length > 0 ? "pointer" : "not-allowed",
+                                            transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+                                            boxShadow: selectedDesigns.length > 0 ? "0 4px 12px rgba(14, 165, 233, 0.35)" : "none"
+                                        }}
+                                    >
+                                        Apply Design
+                                    </button>
+                                </div>
                             </div>
-                        </div>
                         </motion.div>
                     </div>
                 </>

@@ -33,7 +33,7 @@ const PRESETS = [
     label: '2K Quad HD',
     tag: '1440p 2K',
     badge: 'Recommended',
-    badgeColor: '#f97316',
+    badgeColor: '#38bdf8',
     badgeBg: 'rgba(249, 115, 22, 0.15)',
     longSide: 2560,
     desc: 'Retina-grade clarity. Excellent for tablets, iPad showcases & websites.',
@@ -248,11 +248,11 @@ export default function HDExportModal({
                 width: '40px',
                 height: '40px',
                 borderRadius: '12px',
-                background: 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
+                background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: '0 4px 15px rgba(249, 115, 22, 0.35)',
+                boxShadow: '0 4px 15px rgba(0, 15, 69, 0.35)',
               }}
             >
               <Download size={20} color="#fff" />
@@ -279,7 +279,7 @@ export default function HDExportModal({
                     letterSpacing: '0.08em',
                     padding: '2px 8px',
                     borderRadius: '20px',
-                    background: 'linear-gradient(90deg, #ea580c, #f97316)',
+                    background: 'linear-gradient(90deg, #000F45, #001a6e)',
                     color: '#fff',
                   }}
                 >
@@ -338,7 +338,7 @@ export default function HDExportModal({
                   gap: '6px',
                 }}
               >
-                <Maximize2 size={14} color="#f97316" /> Output Quality & Resolution
+                <Maximize2 size={14} color="#38bdf8" /> Output Quality & Resolution
               </label>
               <span style={{ fontSize: '11px', color: '#94a3b8' }}>
                 Current Canvas: {nativeDims.width} × {nativeDims.height} px
@@ -364,16 +364,16 @@ export default function HDExportModal({
                       padding: '14px 12px',
                       borderRadius: '14px',
                       border: isSelected
-                        ? '2px solid #f97316'
+                        ? '2px solid #38bdf8'
                         : '1px solid rgba(255, 255, 255, 0.09)',
                       background: isSelected
-                        ? 'linear-gradient(135deg, rgba(249, 115, 22, 0.18) 0%, rgba(30, 41, 59, 0.8) 100%)'
+                        ? 'linear-gradient(135deg, rgba(0, 15, 69, 0.6) 0%, rgba(30, 41, 59, 0.8) 100%)'
                         : 'rgba(30, 41, 59, 0.5)',
                       textAlign: 'left',
                       cursor: isExporting ? 'not-allowed' : 'pointer',
                       transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                       position: 'relative',
-                      boxShadow: isSelected ? '0 8px 20px rgba(249, 115, 22, 0.25)' : 'none',
+                      boxShadow: isSelected ? '0 8px 20px rgba(0, 15, 69, 0.4)' : 'none',
                     }}
                   >
                     <div
@@ -407,7 +407,7 @@ export default function HDExportModal({
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#f97316' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 600, color: '#38bdf8' }}>
                       {preset.label}
                     </div>
 
@@ -455,7 +455,7 @@ export default function HDExportModal({
                   marginBottom: '10px',
                 }}
               >
-                <FileImage size={14} color="#f97316" /> Image File Format
+                <FileImage size={14} color="#38bdf8" /> Image File Format
               </label>
 
               <div style={{ display: 'flex', gap: '8px' }}>
@@ -472,9 +472,9 @@ export default function HDExportModal({
                         padding: '10px 8px',
                         borderRadius: '10px',
                         border: isSelected
-                          ? '1.5px solid #f97316'
+                          ? '1.5px solid #38bdf8'
                           : '1px solid rgba(255, 255, 255, 0.08)',
-                        background: isSelected ? 'rgba(249, 115, 22, 0.15)' : 'rgba(15, 23, 42, 0.6)',
+                        background: isSelected ? 'rgba(0, 15, 69, 0.4)' : 'rgba(15, 23, 42, 0.6)',
                         color: isSelected ? '#ffffff' : '#94a3b8',
                         fontSize: '11px',
                         fontWeight: 700,
@@ -517,7 +517,7 @@ export default function HDExportModal({
                     marginBottom: '6px',
                   }}
                 >
-                  <ShieldCheck size={14} color="#f97316" /> Tile Specification Card
+                  <ShieldCheck size={14} color="#38bdf8" /> Tile Specification Card
                 </label>
                 <p style={{ margin: 0, fontSize: '11px', color: '#94a3b8', lineHeight: '1.4' }}>
                   Includes tile name, dimensions, surface type, and subtle TileVerz watermark at the corner.
@@ -534,7 +534,7 @@ export default function HDExportModal({
                   borderTop: '1px solid rgba(255, 255, 255, 0.06)',
                 }}
               >
-                <span style={{ fontSize: '11px', fontWeight: 600, color: includeWatermark ? '#f97316' : '#64748b' }}>
+                <span style={{ fontSize: '11px', fontWeight: 600, color: includeWatermark ? '#38bdf8' : '#64748b' }}>
                   {includeWatermark ? 'Enabled (Spec Card Included)' : 'Disabled (100% Clean Image)'}
                 </span>
 
@@ -546,7 +546,7 @@ export default function HDExportModal({
                     width: '42px',
                     height: '24px',
                     borderRadius: '12px',
-                    background: includeWatermark ? '#f97316' : '#334155',
+                    background: includeWatermark ? '#38bdf8' : '#334155',
                     border: 'none',
                     cursor: isExporting ? 'not-allowed' : 'pointer',
                     position: 'relative',
@@ -627,8 +627,8 @@ export default function HDExportModal({
           {isExporting && (
             <div
               style={{
-                background: 'rgba(249, 115, 22, 0.12)',
-                border: '1px solid rgba(249, 115, 22, 0.3)',
+                background: 'rgba(0, 15, 69, 0.12)',
+                border: '1px solid rgba(0, 15, 69, 0.3)',
                 borderRadius: '12px',
                 padding: '12px 16px',
                 display: 'flex',
@@ -641,7 +641,7 @@ export default function HDExportModal({
                 <span style={{ fontSize: '12px', fontWeight: 700, color: '#fed7aa', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <Loader2 size={14} className="animate-spin" /> {progressStatus || 'Generating HD Export...'}
                 </span>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#f97316' }}>{progressPct}%</span>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: '#38bdf8' }}>{progressPct}%</span>
               </div>
               <div
                 style={{
@@ -656,7 +656,7 @@ export default function HDExportModal({
                   style={{
                     height: '100%',
                     width: `${progressPct}%`,
-                    background: 'linear-gradient(90deg, #ea580c, #f97316)',
+                    background: 'linear-gradient(90deg, #000F45, #001a6e)',
                     transition: 'width 0.3s ease',
                   }}
                 />
@@ -707,7 +707,7 @@ export default function HDExportModal({
               borderRadius: '10px',
               background: isExporting
                 ? '#9a3412'
-                : 'linear-gradient(135deg, #ea580c 0%, #f97316 100%)',
+                : 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
               border: 'none',
               color: '#ffffff',
               fontSize: '13px',
@@ -716,7 +716,7 @@ export default function HDExportModal({
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: isExporting ? 'none' : '0 4px 16px rgba(249, 115, 22, 0.4)',
+              boxShadow: isExporting ? 'none' : '0 4px 16px rgba(0, 15, 69, 0.4)',
               transition: 'all 0.2s ease',
             }}
           >

@@ -615,7 +615,7 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
         return (
             <div style={{ width: "100%", height: "100%", flex: 1, minHeight: "400px", display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
                 <div style={{ textAlign: 'center' }}>
-                    <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#dc2626', borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 12px' }} />
+                    <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#000F45', borderRadius: '50%', animation: 'spin 0.7s linear infinite', margin: '0 auto 12px' }} />
                     <p style={{ color: '#64748b', fontSize: '14px', fontWeight: '500' }}>Preparing model…</p>
                     <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
                 </div>
@@ -648,7 +648,7 @@ const VisualizerEngine = ({ modelPath, onModelReady, onModelError }) => {
                         onClick={() => setRetryCount(c => c + 1)}
                         style={{
                             padding: '10px 20px',
-                            background: 'linear-gradient(135deg, #dc2626 0%, #ea580c 100%)',
+                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                             color: 'white',
                             border: 'none',
                             borderRadius: '8px',

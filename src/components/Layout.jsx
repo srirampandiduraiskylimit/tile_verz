@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
 import { logout as logoutAction } from '../store/slices/authSlice';
@@ -14,13 +14,17 @@ import {
     ImagePlus,
     ChevronLeft,
     ChevronRight,
-    Sparkles
+    Sparkles,
+    Sun,
+    Moon
 } from 'lucide-react';
 
 const Layout = () => {
-    const { logout: contextLogout, guestSessionExpiry } = useApp();
+    const { logout: contextLogout, guestSessionExpiry, settings, setSettings, user: contextUser } = useApp();
+    const isDark = (settings?.theme || 'dark') === 'dark';
     const dispatch = useAppDispatch();
-    const authUser = useAppSelector((state) => state.auth.user);
+    const reduxUser = useAppSelector((state) => state.auth.user);
+    const authUser = reduxUser || contextUser;
     const navigate = useNavigate();
     const location = useLocation();
     const [guestTimeLeft, setGuestTimeLeft] = useState(null);
@@ -54,16 +58,23 @@ const Layout = () => {
         navigate('/login', { replace: true });
     };
 
+    const handleThemeToggle = (targetTheme) => {
+        const currentTheme = settings?.theme || 'dark';
+        const nextTheme = targetTheme
+            ? (targetTheme === currentTheme ? (targetTheme === 'dark' ? 'light' : 'dark') : targetTheme)
+            : (isDark ? 'light' : 'dark');
+        setSettings((prev) => ({ ...prev, theme: nextTheme }));
+        toastSuccess(`Switched to ${nextTheme === 'dark' ? 'Dark' : 'Light'} Mode`);
+    };
+
     const navItems = useMemo(() => {
         const items = [
             { path: '/room-canvas', label: 'Room Canvas' },
+            { path: '/3d', label: '3D' },
         ];
         if (isAdminOrSuper) {
             items.unshift({ path: '/dashboard', label: 'Dashboard' });
         }
-        // if (isSuperAdmin) {
-        //     items.splice(1, 0, { path: '/visualizer', label: 'Visualizer' });
-        // }
         if (isAdminOrSuper) {
             items.push({ path: '/admin', label: 'Admin' });
             items.push({ path: '/settings', label: 'Settings' });
@@ -74,14 +85,22 @@ const Layout = () => {
     const isRoomCanvas = location.pathname === '/room-canvas';
 
     return (
-        <div className="app-container">
+        <div className="app-container" data-theme={settings?.theme || 'dark'}>
             <div className="app-bg" aria-hidden="true" />
 
             {authUser && (
-                <header className="global-header">
-                    <div className="header-left">
+                <header className="global-header" style={{ height: '70px', minHeight: '70px', padding: '0 1.5rem', background: '#ffffff', borderBottom: '1px solid #e2e8f0' }}>
+                    <div className="header-left" style={{ gap: '2rem' }}>
                         <div className="logo">
-                            <h2><span className="logo-tile">Tile</span><span className="logo-verz">verz</span></h2>
+                            <Link to="/dashboard" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }} aria-label="Tileverz">
+                                <div className="marketing-logo-container" style={{ height: '58px', width: '200px' }}>
+                                    <img
+                                        src="/logo.png"
+                                        alt="Tileverz"
+                                        className="marketing-logo-img"
+                                    />
+                                </div>
+                            </Link>
                         </div>
                         <nav className="header-nav">
                             {navItems.map(item => (
@@ -97,15 +116,71 @@ const Layout = () => {
                     </div>
                     <div className="header-right">
                         {isGuest && guestTimeLeft != null && (
-                            <div style={{ padding: '6px 12px', background: guestTimeLeft <= 60000 ? '#fef2f2' : '#f0fdf4', borderRadius: '8px', fontSize: '12px', fontWeight: '700', color: guestTimeLeft <= 60000 ? '#991b1b' : '#166534' }}>
+                            <div style={{
+                                padding: '6px 12px',
+                                background: isDark
+                                    ? (guestTimeLeft <= 60000 ? 'rgba(239, 68, 68, 0.2)' : 'rgba(16, 185, 129, 0.2)')
+                                    : (guestTimeLeft <= 60000 ? '#fef2f2' : '#f0fdf4'),
+                                borderRadius: '8px',
+                                fontSize: '12px',
+                                fontWeight: '700',
+                                color: isDark
+                                    ? (guestTimeLeft <= 60000 ? '#f87171' : '#34d399')
+                                    : (guestTimeLeft <= 60000 ? '#991b1b' : '#166534'),
+                            }}>
                                 {guestTimeLeft > 0
                                     ? `${Math.floor(guestTimeLeft / 60000)}:${String(Math.floor((guestTimeLeft % 60000) / 1000)).padStart(2, '0')} left`
                                     : 'Session ended'}
                             </div>
                         )}
-                        <div className="user-info">
+                        <div className="theme-toggle-pill" role="group" aria-label="Theme mode toggle">
+                            <button
+                                type="button"
+                                onClick={() => handleThemeToggle('light')}
+                                className={`theme-toggle-btn ${!isDark ? 'active sun-active' : ''}`}
+                                title="Switch to Light Mode"
+                                aria-label="Switch to Light Mode"
+                                aria-pressed={!isDark}
+                            >
+                                <Sun size={15} />
+                                <span>Light</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handleThemeToggle('dark')}
+                                className={`theme-toggle-btn ${isDark ? 'active moon-active' : ''}`}
+                                title="Switch to Dark Mode"
+                                aria-label="Switch to Dark Mode"
+                                aria-pressed={isDark}
+                            >
+                                <Moon size={15} />
+                                <span>Dark</span>
+                            </button>
+                        </div>
+                        <div className="user-info" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <User size={18} />
-                            <span>{authUser?.name || 'User'}</span>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.2 }}>
+                                <span style={{ fontWeight: 600 }}>{authUser?.name || 'User'}</span>
+                                {isSuperAdmin && (
+                                    <span style={{ fontSize: '0.68rem', color: '#0284c7', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                        Platform Super Admin
+                                    </span>
+                                )}
+                                {authUser?.role === 'admin' && (
+                                    <span style={{ fontSize: '0.68rem', color: '#7c3aed', fontWeight: 700 }}>
+                                        {typeof authUser?.organizationId === 'object' && authUser?.organizationId?.name
+                                            ? `${authUser.organizationId.name} • Admin`
+                                            : 'Org Admin'}
+                                    </span>
+                                )}
+                                {authUser?.role === 'executive' && (
+                                    <span style={{ fontSize: '0.68rem', color: '#059669', fontWeight: 700 }}>
+                                        {typeof authUser?.organizationId === 'object' && authUser?.organizationId?.name
+                                            ? `${authUser.organizationId.name} • Executive`
+                                            : 'Executive'}
+                                    </span>
+                                )}
+                            </div>
                         </div>
                         <button onClick={handleLogout} className="logout-header-btn">
                             <LogOut size={18} />
@@ -127,19 +202,20 @@ const Layout = () => {
                     flex-direction: column;
                     height: 100vh;
                     width: 100vw;
-                    background: #f1f5f9;
-                    color: #0f172a;
+                    background: var(--bg-muted, #f1f5f9);
+                    color: var(--text, #0f172a);
                     font-family: 'Inter', sans-serif;
                     overflow: hidden;
                 }
                 .global-header {
-                    height: 48px;
+                    height: 70px;
+                    min-height: 70px;
                     background: #ffffff;
                     border-bottom: 1px solid #e2e8f0;
                     display: flex;
                     align-items: center;
                     justify-content: space-between;
-                    padding: 0 1.25rem;
+                    padding: 0 1.5rem;
                     z-index: 100;
                     flex-shrink: 0;
                 }
@@ -156,10 +232,10 @@ const Layout = () => {
                     font-family: 'DM Sans', system-ui, sans-serif;
                 }
                 .logo h2 .logo-tile {
-                    color: #0f172a;
+                    color: var(--text, #0f172a);
                 }
                 .logo h2 .logo-verz {
-                    color: #dc2626;
+                    color: #000F45;
                 }
                 .header-nav {
                     display: flex;
@@ -169,18 +245,18 @@ const Layout = () => {
                 .nav-link {
                     font-size: 0.9rem;
                     font-weight: 600;
-                    color: #64748b;
+                    color: var(--text-muted, #64748b);
                     text-decoration: none;
                     transition: all 0.2s;
                     padding: 0.4rem 0;
                     border-bottom: 2px solid transparent;
                 }
                 .nav-link:hover {
-                    color: #0f172a;
+                    color: var(--text, #0f172a);
                 }
                 .nav-link.active {
-                    color: #dc2626;
-                    border-bottom-color: #dc2626;
+                    color: #000F45;
+                    border-bottom-color: #000F45;
                 }
                 .header-right {
                     display: flex;
@@ -191,9 +267,50 @@ const Layout = () => {
                     display: flex;
                     align-items: center;
                     gap: 0.5rem;
-                    color: #64748b;
+                    color: var(--text-muted, #64748b);
                     font-size: 0.85rem;
                     font-weight: 500;
+                }
+                .theme-toggle-pill {
+                    display: inline-flex;
+                    align-items: center;
+                    background: #f1f5f9;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 9999px;
+                    padding: 3px;
+                    gap: 2px;
+                    box-sizing: border-box;
+                }
+                .theme-toggle-btn {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 5px;
+                    padding: 4px 10px;
+                    border-radius: 9999px;
+                    border: none;
+                    background: transparent;
+                    color: #64748b;
+                    font-size: 0.8rem;
+                    font-weight: 600;
+                    cursor: pointer;
+                    transition: all 0.2s ease;
+                    user-select: none;
+                    outline: none;
+                }
+                .theme-toggle-btn:hover:not(.active) {
+                    color: #0f172a;
+                    background: rgba(0, 15, 69, 0.04);
+                }
+                .theme-toggle-btn.active {
+                    background: #ffffff;
+                    font-weight: 700;
+                    box-shadow: 0 1px 3px rgba(0, 15, 69, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
+                }
+                .theme-toggle-btn.active.sun-active {
+                    color: #b45309;
+                }
+                .theme-toggle-btn.active.moon-active {
+                    color: #000F45;
                 }
                 .logout-header-btn {
                     display: flex;
@@ -201,8 +318,8 @@ const Layout = () => {
                     gap: 0.4rem;
                     padding: 0.5rem 0.75rem;
                     background: transparent;
-                    border: 1px solid #e2e8f0;
-                    color: #dc2626;
+                    border: 1px solid var(--border, #e2e8f0);
+                    color: #64748b;
                     border-radius: 0.5rem;
                     cursor: pointer;
                     transition: all 0.2s;
@@ -210,20 +327,27 @@ const Layout = () => {
                     font-weight: 600;
                 }
                 .logout-header-btn:hover {
-                    background: #fef2f2;
-                    border-color: #dc2626;
+                    background: rgba(0, 15, 69, 0.06);
+                    color: #000F45;
+                    border-color: #000F45;
                 }
                 .main-content {
                     flex: 1;
                     min-height: 0;
+                    min-width: 0;
+                    width: 100%;
                     display: flex;
                     flex-direction: column;
                     position: relative;
-                    background: #f8fafc;
+                    background: var(--bg-subtle, #f8fafc);
+                    overflow: hidden;
                 }
                 .main-content-inner {
                     flex: 1;
                     min-height: 0;
+                    min-width: 0;
+                    width: 100%;
+                    height: 100%;
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
@@ -232,9 +356,11 @@ const Layout = () => {
                     flex: 1;
                     min-height: 0;
                     min-width: 0;
+                    width: 100%;
+                    height: 100%;
                     display: flex;
                     flex-direction: column;
-                    overflow: auto;
+                    overflow: hidden;
                 }
                 @media (max-width: 768px) {
                     .global-header {
@@ -261,6 +387,14 @@ const Layout = () => {
                     }
                     .user-info {
                         font-size: 0.75rem;
+                    }
+                }
+                @media (max-width: 640px) {
+                    .theme-toggle-btn span {
+                        display: none;
+                    }
+                    .theme-toggle-btn {
+                        padding: 4px 6px;
                     }
                 }
                 @media (max-width: 480px) {

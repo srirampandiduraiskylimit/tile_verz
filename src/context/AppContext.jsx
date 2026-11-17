@@ -31,19 +31,52 @@ export const AppProvider = ({ children }) => {
         if (stored && Date.now() < stored) {
             return { role: 'guest', name: 'Guest User' };
         }
+        try {
+            const raw = localStorage.getItem('user');
+            if (raw) return JSON.parse(raw);
+        } catch (_) {}
         return null;
     });
 
-    const [settings, setSettings] = useState({
-        unit: 'ft',
-        theme: 'dark',
-        language: 'en'
+    const [settings, setSettings] = useState(() => {
+        let initialTheme = 'dark';
+        try {
+            initialTheme = localStorage.getItem('tv_theme') || 'dark';
+        } catch (_) {}
+        return {
+            unit: 'ft',
+            theme: initialTheme,
+            language: 'en'
+        };
     });
+
+    // Synchronize active theme with document, body, localStorage, and meta tag
+    useEffect(() => {
+        const activeTheme = settings?.theme || 'dark';
+        if (typeof document !== 'undefined') {
+            document.documentElement.setAttribute('data-theme', activeTheme);
+            document.body.setAttribute('data-theme', activeTheme);
+            if (activeTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+                document.body.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.body.classList.remove('dark');
+            }
+            const metaTheme = document.querySelector('meta[name="theme-color"]');
+            if (metaTheme) {
+                metaTheme.setAttribute('content', activeTheme === 'dark' ? '#090d16' : '#ffffff');
+            }
+        }
+        try {
+            localStorage.setItem('tv_theme', activeTheme);
+        } catch (_) {}
+    }, [settings?.theme]);
 
     const [currentProject, setCurrentProject] = useState(null);
     const [guestSessionExpiry, setGuestSessionExpiry] = useState(getStoredGuestExpiry);
 
-    // Rehydrate guest session from localStorage so timer survives refresh
+    // Rehydrate guest session or regular user from localStorage so reload survives
     useEffect(() => {
         const stored = getStoredGuestExpiry();
         if (stored && Date.now() < stored) {
@@ -51,6 +84,13 @@ export const AppProvider = ({ children }) => {
             setUser({ role: 'guest', name: 'Guest User' });
         } else {
             setGuestSessionExpiry(null);
+            try {
+                const raw = localStorage.getItem('user');
+                if (raw) {
+                    setUser(JSON.parse(raw));
+                    return;
+                }
+            } catch (_) {}
             setUser(null);
         }
     }, []);

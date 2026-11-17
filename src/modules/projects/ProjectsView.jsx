@@ -13,7 +13,7 @@ const ProjectsView = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <h1 style={{ fontSize: '2rem', margin: 0 }}>My Projects</h1>
                 <button style={{
-                    background: '#dc2626',
+                    background: '#000F45',
                     color: 'white',
                     border: 'none',
                     borderRadius: '0.5rem',

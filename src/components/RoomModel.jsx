@@ -195,7 +195,7 @@ export function DAEModel({ daePath, onFloorAreaCalculated }) {
             boxShadow: "0 10px 40px rgba(0,0,0,0.12)",
           }}
         >
-          <div style={{ fontWeight: 600, marginBottom: 8, color: "#dc2626" }}>
+          <div style={{ fontWeight: 600, marginBottom: 8, color: "#dc2626 " }}>
             Model not loaded
           </div>
           <div>
@@ -283,13 +283,13 @@ function CombinedScene({ modelPath = "/3Dmodels/room.glb" }) {
   return (
     <>
       {isFbx && (
-        <FBXModel fbxPath={modelPath} onFloorAreaCalculated={() => {}} />
+        <FBXModel fbxPath={modelPath} onFloorAreaCalculated={() => { }} />
       )}
       {(isDae || isSkp) && (
-        <DAEModel daePath={isSkp ? daePath : modelPath} onFloorAreaCalculated={() => {}} />
+        <DAEModel daePath={isSkp ? daePath : modelPath} onFloorAreaCalculated={() => { }} />
       )}
       {!isFbx && !isDae && !isSkp && (
-        <GLBModel glbPath={modelPath} onFloorAreaCalculated={() => {}} />
+        <GLBModel glbPath={modelPath} onFloorAreaCalculated={() => { }} />
       )}
     </>
   );

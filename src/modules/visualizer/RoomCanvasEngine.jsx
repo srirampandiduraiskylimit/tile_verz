@@ -270,11 +270,27 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    let rafId = null;
+    let lastW = el.clientWidth;
+    let lastH = el.clientHeight;
     const ro = new ResizeObserver(() => {
-      setContainerSize({ w: el.clientWidth, h: el.clientHeight });
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        if (!el) return;
+        const w = el.clientWidth;
+        const h = el.clientHeight;
+        if (Math.abs(w - lastW) > 1 || Math.abs(h - lastH) > 1) {
+          lastW = w;
+          lastH = h;
+          setContainerSize({ w, h });
+        }
+      });
     });
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      if (rafId) cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // ── Cleanup on unmount ────────────────────────────────────────────────

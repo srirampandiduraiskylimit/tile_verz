@@ -64,10 +64,10 @@ const SignupView = () => {
                 border: '1px solid #e2e8f0',
             }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
-                    <Box size={32} color="#dc2626" />
-                    <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                    <Box size={32} color="#000F45" />
+                    <span style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', fontFamily: "'DM Sans', system-ui, sans-serif", letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#000F45', fontWeight: 900 }}>verz</span></span>
                 </div>
-                <p style={{ fontSize: '0.95rem', color: '#dc2626', fontWeight: 800, marginBottom: '8px' }}>Start Your 14-Day Free Trial</p>
+                <p style={{ fontSize: '0.95rem', color: '#000F45', fontWeight: 800, marginBottom: '8px' }}>Start Your 14-Day Free Trial</p>
                 <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', marginBottom: '24px' }}>Create your account</h1>
 
                 <form onSubmit={handleSignup} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -119,14 +119,14 @@ const SignupView = () => {
                         }}
                     />
                     {error && (
-                        <p style={{ margin: 0, color: '#dc2626', fontSize: '0.875rem' }}>{error}</p>
+                        <p style={{ margin: 0, color: '#000F45', fontSize: '0.875rem' }}>{error}</p>
                     )}
                     <button
                         type="submit"
                         disabled={loading}
                         style={{
                             padding: '12px',
-                            background: loading ? '#e2e8f0' : '#dc2626',
+                            background: loading ? '#e2e8f0' : '#000F45',
                             color: loading ? '#94a3b8' : 'white',
                             border: 'none',
                             borderRadius: '8px',
@@ -144,7 +144,7 @@ const SignupView = () => {
                 </form>
 
                 <p style={{ marginTop: '24px', textAlign: 'center', fontSize: '0.9rem', color: '#64748b' }}>
-                    Already have an account? <Link to="/login" style={{ color: '#dc2626', fontWeight: '600', textDecoration: 'none' }}>Login</Link>
+                    Already have an account? <Link to="/login" style={{ color: '#000F45', fontWeight: '600', textDecoration: 'none' }}>Login</Link>
                 </p>
             </div>
         </div>

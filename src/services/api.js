@@ -34,7 +34,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
-    if (status === 401) {
+    const url = String(error.config?.url || '');
+    const isAuthLoginRoute = url.includes('/auth/login');
+    const isLoginPage = typeof window !== 'undefined' && window.location.pathname === '/login';
+    const hasAuthToken = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('token'));
+    const hadAuthHeader = Boolean(error.config?.headers?.Authorization);
+    const isGuest = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('guestSessionExpiry'));
+
+    if (status === 401 && !isGuest && (hadAuthHeader || hasAuthToken) && !isAuthLoginRoute && !isLoginPage) {
       const msg = String(error.response?.data?.error || '');
       if (msg.toLowerCase().includes('session expired due to another login')) {
         // Avoid duplicate toasts during redirect loops.
@@ -80,19 +87,135 @@ export const stepRisersApi = createCrudApi('step-risers');
 // Auth API (token-based; backend rate-limited and JWT expiry enforced)
 export const authApi = {
   login: (credentials) => api.post('/auth/login', credentials).then(res => res.data),
+  verify2FALogin: (data) => api.post('/auth/login/2fa', data).then(res => res.data),
+  resend2FAEmailOtp: (data) => api.post('/auth/login/2fa/resend', data).then(res => res.data),
+  get2FAStatus: () => api.get('/auth/2fa/status').then(res => res.data),
+  setup2FA: (method) => api.post('/auth/2fa/setup', { method }).then(res => res.data),
+  verify2FASetup: (code) => api.post('/auth/2fa/verify-setup', { code }).then(res => res.data),
+  disable2FA: (password) => api.post('/auth/2fa/disable', { password }).then(res => res.data),
+  regenerateBackupCodes: (password) => api.post('/auth/2fa/backup-codes', { password }).then(res => res.data),
+  resetUser2FA: (id) => api.post(`/auth/users/${id}/reset-2fa`).then(res => res.data),
   getProfile: () => api.get('/auth/profile').then(res => res.data),
   updateProfile: (data) => api.put('/auth/profile', data).then(res => res.data),
   logout: () => {
     clearAllAuthStorage();
     return Promise.resolve();
   },
-  // Super Admin only
+  // Super Admin & Org Admin user management
   createUser: (data) => api.post('/auth/users', data).then(res => res.data),
-  listUsers: () => api.get('/auth/users').then(res => res.data),
+  listUsers: (params = {}) => api.get('/auth/users', { params }).then(res => res.data),
   updateUser: (id, data) => api.patch(`/auth/users/${id}`, data).then(res => res.data),
   updateUserStatus: (id, isActive) => api.patch(`/auth/users/${id}/status`, { isActive }).then(res => res.data),
   deleteUser: (id) => api.delete(`/auth/users/${id}`).then(res => res.data),
   resetUserPassword: (id) => api.post(`/auth/users/${id}/reset-password`).then(res => res.data),
+};
+
+// Organization Management APIs
+export const organizationApi = {
+  getAll: (params = {}) =>
+    api.get('/organizations', { params })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get('/api/organizations', { params });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  getById: (id) =>
+    api.get(`/organizations/${id}`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get(`/api/organizations/${id}`);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  create: (data) =>
+    api.post('/organizations', data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.post('/api/organizations', data);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  update: (id, data) =>
+    api.put(`/organizations/${id}`, data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.put(`/api/organizations/${id}`, data);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  updateStatus: (id, isActive) =>
+    api.patch(`/organizations/${id}/status`, { isActive })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.patch(`/api/organizations/${id}/status`, { isActive });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  delete: (id) =>
+    api.delete(`/organizations/${id}`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.delete(`/api/organizations/${id}`);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  // Organization-scoped users (with userLimit enforcement)
+  getUsers: (orgId) =>
+    api.get(`/organizations/${orgId}/users`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get('/auth/users', { params: { organizationId: orgId } });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  addUser: (orgId, data) =>
+    api.post(`/organizations/${orgId}/users`, data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.post('/auth/users', { ...data, organizationId: orgId });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  updateUserStatus: (orgId, userId, isActive) =>
+    api.patch(`/organizations/${orgId}/users/${userId}/status`, { isActive })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.patch(`/auth/users/${userId}/status`, { isActive });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  deleteUser: (orgId, userId) =>
+    api.delete(`/organizations/${orgId}/users/${userId}`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.delete(`/auth/users/${userId}`);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  // Subscription & Renewal
+  getSubscription: (orgId) =>
+    api.get(`/organizations/${orgId}/subscription`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get(`/subscriptions/organization/${orgId}`);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  renewSubscription: (orgId, data) =>
+    api.post(`/organizations/${orgId}/subscription/renew`, data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.post('/auth/renew', { ...data, organizationId: orgId });
+        throw err;
+      })
+      .then((res) => res.data),
+};
+
+// Subscription APIs
+export const subscriptionApi = {
+  getAll: () => api.get('/subscriptions').then((res) => res.data),
+  getByOrgId: (orgId) => organizationApi.getSubscription(orgId),
+  renew: (orgId, data) => organizationApi.renewSubscription(orgId, data),
 };
 
 // Contact form (rate-limited on backend; no token for submit; list requires auth)

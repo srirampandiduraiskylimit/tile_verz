@@ -6,18 +6,18 @@ import SEO from '../../components/SEO';
 
 const DemoView = () => {
     return (
-        <div style={{ width: '100vw', height: '100vh', background: 'linear-gradient(180deg, #fef2f2 0%, #fff7ed 40%, #f8fafc 100%)', display: 'flex', flexDirection: 'column' }}>
+        <div className="demo-view-root" style={{ width: '100vw', height: '100vh', background: 'linear-gradient(180deg, rgba(0, 15, 69, 0.04) 0%, rgba(0, 26, 110, 0.03) 40%, #f8fafc 100%)', display: 'flex', flexDirection: 'column' }}>
             <SEO title="Demo" description="Try the Tileverz 3D room visualizer demo. Explore tile patterns in real time." />
 
             {/* Demo Header */}
-            <div style={{ height: '70px', background: 'white', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 30px', zIndex: 10 }}>
+            <div className="demo-header" style={{ height: '70px', background: 'white', borderBottom: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 30px', zIndex: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                    <Info size={18} color="#dc2626" />
+                    <Info size={18} color="#000F45" />
                     <span style={{ fontWeight: '600', color: '#1e293b' }}>Demo Mode: Simple Corner Visualization</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    <a href="/signup" style={{ padding: '8px 16px', background: '#dc2626', color: 'white', borderRadius: '8px', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem' }}>Try for Free</a>
-                    <a href="/contact" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#dc2626', textDecoration: 'none', fontWeight: 800 }}>
+                    <a href="/signup" style={{ padding: '8px 16px', background: '#000F45', color: 'white', borderRadius: '8px', textDecoration: 'none', fontWeight: 800, fontSize: '0.9rem' }}>Try for Free</a>
+                    <a href="/contact" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#000F45', textDecoration: 'none', fontWeight: 800 }}>
                         Contact Us <MessageSquare size={18} />
                     </a>
                 </div>
@@ -51,7 +51,7 @@ const DemoView = () => {
                     <Html position={[0, 1.5, 0]} center>
                         <div style={{ background: 'white', padding: '15px 25px', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', textAlign: 'center', width: '220px' }}>
                             <p style={{ margin: '0 0 12px 0', fontSize: '14px', color: '#475569' }}>This is a limited demo view.</p>
-                            <a href="/login" style={{ background: 'linear-gradient(135deg, #dc2626 0%, #ea580c 100%)', color: 'white', padding: '8px 16px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', display: 'block' }}>
+                            <a href="/login" style={{ background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)', color: 'white', padding: '8px 16px', borderRadius: '6px', textDecoration: 'none', fontWeight: 'bold', display: 'block' }}>
                                 Unlock 2D & 3D
                             </a>
                         </div>
@@ -62,7 +62,7 @@ const DemoView = () => {
             {/* Footer CTA */}
             <div style={{ position: 'absolute', bottom: '40px', left: '50%', transform: 'translateX(-50%)', background: '#1e293b', color: 'white', padding: '20px 40px', borderRadius: '50px', display: 'flex', alignItems: 'center', gap: '20px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' }}>
                 <span>Ready to start your real project?</span>
-                <a href="/contact" style={{ background: '#dc2626', color: 'white', padding: '10px 25px', borderRadius: '25px', textDecoration: 'none', fontWeight: 'bolder', display: 'flex', alignItems: 'center', gap: '8px', transition: 'transform 0.2s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}>
+                <a href="/contact" style={{ background: '#000F45', color: 'white', padding: '10px 25px', borderRadius: '25px', textDecoration: 'none', fontWeight: 'bolder', display: 'flex', alignItems: 'center', gap: '8px', transition: 'transform 0.2s' }} onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'} onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}>
                     Contact Sales <ArrowRight size={18} />
                 </a>
             </div>

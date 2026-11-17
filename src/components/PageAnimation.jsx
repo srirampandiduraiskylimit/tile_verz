@@ -32,7 +32,16 @@ const PageAnimation = ({ children, className, style = {} }) => (
     animate="animate"
     exit="exit"
     className={className}
-    style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', ...style }}
+    style={{
+      flex: 1,
+      minHeight: 0,
+      minWidth: 0,
+      width: '100%',
+      height: '100%',
+      display: 'flex',
+      flexDirection: 'column',
+      ...style,
+    }}
   >
     {children}
   </motion.div>

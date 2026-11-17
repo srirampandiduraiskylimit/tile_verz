@@ -2,18 +2,36 @@
 // Comprehensive patch for React DevTools semver error with React 19
 // This must run before React loads - imports are intentionally after this patch
 if (typeof window !== 'undefined') {
-  // Global error handler to catch and suppress semver errors
+  // Global error handler to catch and suppress benign ResizeObserver and semver notifications
   const originalErrorHandler = window.onerror;
   window.onerror = function(message, source, lineno, colno, error) {
-    if (message && typeof message === 'string' && 
-        (message.includes('semver') || message.includes('Invalid argument'))) {
-      return true; // Suppress the error
+    if (
+      message &&
+      typeof message === 'string' &&
+      (message.includes('ResizeObserver') ||
+        message.includes('semver') ||
+        message.includes('Invalid argument'))
+    ) {
+      return true; // Suppress benign notification
     }
     if (originalErrorHandler) {
       return originalErrorHandler.call(this, message, source, lineno, colno, error);
     }
     return false;
   };
+
+  window.addEventListener('error', (event) => {
+    if (
+      event.message &&
+      typeof event.message === 'string' &&
+      (event.message.includes('ResizeObserver') ||
+        event.message.includes('semver') ||
+        event.message.includes('Invalid argument'))
+    ) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+    }
+  });
     
   // Also catch unhandled promise rejections
   const originalUnhandledRejection = window.onunhandledrejection;

@@ -118,7 +118,7 @@ export default function PWAInstallPrompt() {
           </strong>
           <span style={{
             background: '#fee2e2',
-            color: '#b91c1c',
+            color: '#111827',
             fontSize: '0.68rem',
             fontWeight: 800,
             padding: '2px 6px',

@@ -418,27 +418,27 @@ const LOCAL_ROOM_CONFIGS = {
     //   },
     //   source: 'local',
     // },
-    {
-      id: "local-bedroom-5",
-      filename: "Bedroom-1",
-      key: "local-bedroom-5",
-      category: "bedroom",
-      url: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
-      roomConfig: {
-        background: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
-        surfaces: {
-          floor: {
-            mask: "/rooms/bedroom/bedroom-5/floor.png",
-            label: "Floor",
-          },
-          wall: {
-            mask: "/rooms/bedroom/bedroom-5/bed-room-5-wall-bg.png",
-            label: "Wall",
-          },
-        },
-      },
-      source: "local",
-    },
+    // {
+    //   id: "local-bedroom-5",
+    //   filename: "Bedroom-1",
+    //   key: "local-bedroom-5",
+    //   category: "bedroom",
+    //   url: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
+    //   roomConfig: {
+    //     background: "/rooms/bedroom/bedroom-5/bed-room-5-original.png",
+    //     surfaces: {
+    //       floor: {
+    //         mask: "/rooms/bedroom/bedroom-5/floor.png",
+    //         label: "Floor",
+    //       },
+    //       wall: {
+    //         mask: "/rooms/bedroom/bedroom-5/wall.png",
+    //         label: "Wall",
+    //       },
+    //     },
+    //   },
+    //   source: "local",
+    // },
     // {
     //   id: "local-bedroom-6",
     //   filename: "Bedroom-2",
@@ -2104,7 +2104,8 @@ const settingsEqual = (s1, s2) => {
 };
 
 const RoomCanvasViewCommercial = () => {
-  const { logout: contextLogout, guestSessionExpiry } = useApp();
+  const { logout: contextLogout, guestSessionExpiry, settings } = useApp();
+  const isDark = (settings?.theme || 'dark') === 'dark';
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const authUser = useAppSelector((s) => s.auth.user);
@@ -2468,12 +2469,12 @@ const RoomCanvasViewCommercial = () => {
 
   const canUploadTiles =
     isSuperAdmin ||
-    (authUser?.role === "admin" && roleFeatures.admin.canUploadTiles) ||
-    (authUser?.role === "user" && roleFeatures.user.canUploadTiles);
+    (authUser?.role === "admin" && roleFeatures?.admin?.canUploadTiles) ||
+    ((authUser?.role === "user" || authUser?.role === "executive") && (roleFeatures?.executive?.canUploadTiles ?? roleFeatures?.user?.canUploadTiles));
   const canDeleteOwnTiles =
     isSuperAdmin ||
-    (authUser?.role === "admin" && roleFeatures.admin.canDeleteOwnTiles) ||
-    (authUser?.role === "user" && roleFeatures.user.canDeleteOwnTiles);
+    (authUser?.role === "admin" && roleFeatures?.admin?.canDeleteOwnTiles) ||
+    ((authUser?.role === "user" || authUser?.role === "executive") && (roleFeatures?.executive?.canDeleteOwnTiles ?? roleFeatures?.user?.canDeleteOwnTiles));
 
   const handleUploadTile = useCallback(async () => {
     if (isGuest) {
@@ -3141,7 +3142,7 @@ const RoomCanvasViewCommercial = () => {
         roomName: selectedRoom?.filename || selectedRoom?.name || "Room",
         watermark: {
           enabled: true,
-          brand: "TILEVERZ VISUALIZER",
+          brand: " POWERED BY TILEVERZ ",
         },
       });
       toastSuccess(`Downloaded 4K Image (${res?.width || 3840} × ${res?.height || 2160} px)`);
@@ -3335,7 +3336,7 @@ const RoomCanvasViewCommercial = () => {
           height: "100%",
           maxHeight: "100%",
           minHeight: 0,
-          background: "#e5e7eb",
+          background: isDark ? "#090d16" : "#e5e7eb",
           overflow: "hidden",
           position: "relative",
           boxSizing: "border-box",
@@ -3608,7 +3609,7 @@ const RoomCanvasViewCommercial = () => {
         {/* Powered by watermark badge */}
         <div style={{ background: "#e5e7eb", padding: "2px 10px", textAlign: "right" }}>
           <span style={{ fontSize: "10px", color: "#64748b", fontWeight: 600 }}>
-            Powered By <strong style={{ color: "#ea580c" }}>Tileverz</strong>
+            Powered By <strong style={{ color: "#000F45" }}>Tileverz</strong>
           </span>
         </div>
 
@@ -3638,9 +3639,9 @@ const RoomCanvasViewCommercial = () => {
                 gap: "4px",
                 padding: "6px 12px",
                 borderRadius: "8px",
-                border: activeSurfaceId === surfaceSummary.wall.id ? "2px solid #dc2626" : "1px solid #d1d5db",
-                background: activeSurfaceId === surfaceSummary.wall.id ? "#fef2f2" : "#ffffff",
-                color: activeSurfaceId === surfaceSummary.wall.id ? "#dc2626" : "#374151",
+                border: activeSurfaceId === surfaceSummary.wall.id ? "2px solid #000F45" : "1px solid #d1d5db",
+                background: activeSurfaceId === surfaceSummary.wall.id ? "#eef2ff" : "#ffffff",
+                color: activeSurfaceId === surfaceSummary.wall.id ? "#000F45" : "#374151",
                 fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -3662,9 +3663,9 @@ const RoomCanvasViewCommercial = () => {
                 gap: "4px",
                 padding: "6px 12px",
                 borderRadius: "8px",
-                border: activeSurfaceId === surfaceSummary.floor.id ? "2px solid #0f172a" : "1px solid #d1d5db",
-                background: activeSurfaceId === surfaceSummary.floor.id ? "#f1f5f9" : "#ffffff",
-                color: activeSurfaceId === surfaceSummary.floor.id ? "#0f172a" : "#374151",
+                border: activeSurfaceId === surfaceSummary.floor.id ? "2px solid #000F45" : "1px solid #d1d5db",
+                background: activeSurfaceId === surfaceSummary.floor.id ? "#eef2ff" : "#ffffff",
+                color: activeSurfaceId === surfaceSummary.floor.id ? "#000F45" : "#374151",
                 fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -3687,8 +3688,8 @@ const RoomCanvasViewCommercial = () => {
               padding: "6px 12px",
               borderRadius: "8px",
               border: "1px solid #d1d5db",
-              background: mobileModal === "rooms" ? "#fff7ed" : "#ffffff",
-              color: mobileModal === "rooms" ? "#ea580c" : "#1e293b",
+              background: mobileModal === "rooms" ? "#eef2ff" : "#ffffff",
+              color: mobileModal === "rooms" ? "#000F45" : "#1e293b",
               fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
@@ -3710,9 +3711,9 @@ const RoomCanvasViewCommercial = () => {
                 gap: "5px",
                 padding: "6px 12px",
                 borderRadius: "8px",
-                border: "1px solid #ea580c",
-                background: uploadPopupOpen ? "#ea580c" : "#fff7ed",
-                color: uploadPopupOpen ? "#ffffff" : "#ea580c",
+                border: "1px solid #000F45",
+                background: uploadPopupOpen ? "#000F45" : "#eef2ff",
+                color: uploadPopupOpen ? "#ffffff" : "#000F45",
                 fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -3735,8 +3736,8 @@ const RoomCanvasViewCommercial = () => {
               padding: "6px 12px",
               borderRadius: "8px",
               border: "1px solid #d1d5db",
-              background: mobileModal === "filter" ? "#fff7ed" : "#ffffff",
-              color: mobileModal === "filter" ? "#ea580c" : "#1e293b",
+              background: mobileModal === "filter" ? "#eef2ff" : "#ffffff",
+              color: mobileModal === "filter" ? "#000F45" : "#1e293b",
               fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
@@ -3758,8 +3759,8 @@ const RoomCanvasViewCommercial = () => {
               padding: "6px 12px",
               borderRadius: "8px",
               border: "1px solid #d1d5db",
-              background: mobileModal === "grout" ? "#fff7ed" : "#ffffff",
-              color: mobileModal === "grout" ? "#ea580c" : "#1e293b",
+              background: mobileModal === "grout" ? "#eef2ff" : "#ffffff",
+              color: mobileModal === "grout" ? "#000F45" : "#1e293b",
               fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
@@ -3781,8 +3782,8 @@ const RoomCanvasViewCommercial = () => {
               padding: "6px 12px",
               borderRadius: "8px",
               border: "1px solid #d1d5db",
-              background: mobileModal === "layout" ? "#fff7ed" : "#ffffff",
-              color: mobileModal === "layout" ? "#ea580c" : "#1e293b",
+              background: mobileModal === "layout" ? "#eef2ff" : "#ffffff",
+              color: mobileModal === "layout" ? "#000F45" : "#1e293b",
               fontSize: "12px",
               fontWeight: 700,
               cursor: "pointer",
@@ -3804,7 +3805,7 @@ const RoomCanvasViewCommercial = () => {
               padding: "6px 12px",
               borderRadius: "8px",
               border: isCompareMode ? "none" : "1px solid #d1d5db",
-              background: isCompareMode ? "#ea580c" : "#ffffff",
+              background: isCompareMode ? "#000F45" : "#ffffff",
               color: isCompareMode ? "#ffffff" : "#1e293b",
               fontSize: "12px",
               fontWeight: 700,
@@ -3866,14 +3867,14 @@ const RoomCanvasViewCommercial = () => {
                   width: "72px",
                   height: "72px",
                   borderRadius: "10px",
-                  border: "2px dashed #ea580c",
-                  background: "#fff7ed",
+                  border: "2px dashed #000F45",
+                  background: "#eef2ff",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
-                  color: "#ea580c",
+                  color: "#000F45",
                   gap: "2px",
                 }}
               >
@@ -3898,10 +3899,14 @@ const RoomCanvasViewCommercial = () => {
                     width: "72px",
                     height: "72px",
                     borderRadius: "10px",
-                    border: isSelected ? "3px solid #1e293b" : "1px solid #cbd5e1",
+                    border: isSelected
+                      ? "3px solid #000F45"
+                      : isDark
+                        ? "1px solid #334155"
+                        : "1px solid #cbd5e1",
                     overflow: "hidden",
                     cursor: "pointer",
-                    background: "#fff",
+                    background: isDark ? "#1e293b" : "#fff",
                     boxShadow: isSelected ? "0 4px 12px rgba(0,0,0,0.2)" : "none",
                     transition: "all 0.15s ease",
                   }}
@@ -3967,13 +3972,13 @@ const RoomCanvasViewCommercial = () => {
           >
             <div
               style={{
-                background: "#fff",
+                background: isDark ? "#111827" : "#fff",
                 borderTopLeftRadius: "16px",
                 borderTopRightRadius: "16px",
                 padding: "16px",
                 maxHeight: "75vh",
                 overflowY: "auto",
-                boxShadow: "0 -10px 25px rgba(0,0,0,0.15)",
+                boxShadow: isDark ? "0 -10px 25px rgba(0,0,0,0.5)" : "0 -10px 25px rgba(0,0,0,0.15)",
               }}
               onClick={(e) => e.stopPropagation()}
             >
@@ -3984,7 +3989,7 @@ const RoomCanvasViewCommercial = () => {
                   justifyContent: "space-between",
                   alignItems: "center",
                   marginBottom: "12px",
-                  borderBottom: "1px solid #f1f5f9",
+                  borderBottom: isDark ? "1px solid #1e293b" : "1px solid #f1f5f9",
                   paddingBottom: "8px",
                 }}
               >
@@ -3997,8 +4002,8 @@ const RoomCanvasViewCommercial = () => {
                         navigate("/dashboard");
                       }}
                       style={{
-                        border: "1px solid #e2e8f0",
-                        background: "#f8fafc",
+                        border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                        background: isDark ? "#1e293b" : "#f8fafc",
                         borderRadius: "6px",
                         padding: "4px 8px",
                         cursor: "pointer",
@@ -4007,7 +4012,7 @@ const RoomCanvasViewCommercial = () => {
                         gap: "4px",
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: "#475569",
+                        color: isDark ? "#f8fafc" : "#475569",
                       }}
                     >
                       <ChevronLeft size={14} />
@@ -4019,7 +4024,7 @@ const RoomCanvasViewCommercial = () => {
                       margin: 0,
                       fontSize: "15px",
                       fontWeight: 800,
-                      color: "#0f172a",
+                      color: isDark ? "#f8fafc" : "#0f172a",
                       textTransform: "capitalize",
                     }}
                   >
@@ -4031,7 +4036,8 @@ const RoomCanvasViewCommercial = () => {
                   onClick={() => setMobileModal(null)}
                   style={{
                     border: "none",
-                    background: "#f1f5f9",
+                    background: isDark ? "#1e293b" : "#f1f5f9",
+                    color: isDark ? "#94a3b8" : "#475569",
                     borderRadius: "50%",
                     padding: "4px",
                     cursor: "pointer",
@@ -4044,7 +4050,38 @@ const RoomCanvasViewCommercial = () => {
               {/* ROOMS MODAL */}
               {mobileModal === "rooms" && (
                 <div>
-                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                  {/* <button
+                    type="button"
+                    onClick={() => {
+                      setMobileModal(null);
+                      navigate("/panorama");
+                    }}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "10px 14px",
+                      borderRadius: "12px",
+                      border: "none",
+                      background: "linear-gradient(135deg, #0d9488 0%, #0f766e 100%)",
+                      color: "#ffffff",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      marginBottom: "12px",
+                      cursor: "pointer",
+                      boxShadow: "0 4px 12px rgba(13, 148, 136, 0.25)",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span>🌐</span>
+                      <span>Explore 3D Panoramic Rooms</span>
+                    </div>
+                    <span style={{ fontSize: "10px", padding: "2px 8px", borderRadius: "12px", background: "rgba(0,0,0,0.25)" }}>
+                      Open 3D →
+                    </span>
+                  </button> */}
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: isDark ? "#94a3b8" : "#64748b", marginBottom: "6px" }}>
                     Select Category
                   </div>
                   <div style={{ display: "flex", gap: "6px", overflowX: "auto", marginBottom: "12px" }}>
@@ -4056,9 +4093,9 @@ const RoomCanvasViewCommercial = () => {
                         style={{
                           padding: "6px 12px",
                           borderRadius: "8px",
-                          border: activeCategory === cat ? "1.5px solid #f97316" : "1px solid #e2e8f0",
-                          background: activeCategory === cat ? "#fff7ed" : "#fff",
-                          color: activeCategory === cat ? "#ea580c" : "#475569",
+                          border: activeCategory === cat ? (isDark ? "1.5px solid #38bdf8" : "1.5px solid #000F45") : (isDark ? "1px solid #334155" : "1px solid #e2e8f0"),
+                          background: activeCategory === cat ? (isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff") : (isDark ? "#1e293b" : "#fff"),
+                          color: activeCategory === cat ? (isDark ? "#38bdf8" : "#000F45") : (isDark ? "#e2e8f0" : "#475569"),
                           fontSize: "11px",
                           fontWeight: 700,
                           whiteSpace: "nowrap",
@@ -4069,7 +4106,7 @@ const RoomCanvasViewCommercial = () => {
                       </button>
                     ))}
                   </div>
-                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: isDark ? "#94a3b8" : "#64748b", marginBottom: "6px" }}>
                     Select Room Image
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(110px, 1fr))", gap: "8px", maxHeight: "300px", overflowY: "auto" }}>
@@ -4083,10 +4120,12 @@ const RoomCanvasViewCommercial = () => {
                             setMobileModal(null);
                           }}
                           style={{
-                            border: isSelected ? "2px solid #f97316" : "1px solid #e2e8f0",
+                            border: isSelected ? (isDark ? "2px solid #38bdf8" : "2px solid #000F45") : (isDark ? "1px solid #334155" : "1px solid #e2e8f0"),
                             borderRadius: "8px",
                             overflow: "hidden",
-                            background: "#fff",
+                            background: isSelected
+                              ? (isDark ? "rgba(0, 15, 69, 0.15)" : "#eef2ff")
+                              : (isDark ? "#1e293b" : "#fff"),
                             cursor: "pointer",
                             padding: "4px",
                           }}
@@ -4096,7 +4135,20 @@ const RoomCanvasViewCommercial = () => {
                             alt={room.filename}
                             style={{ width: "100%", height: "70px", objectFit: "cover", borderRadius: "6px" }}
                           />
-                          <div style={{ fontSize: "10px", fontWeight: 700, marginTop: "4px", textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          <div style={{
+                            fontSize: "10px",
+                            fontWeight: 700,
+                            marginTop: "4px",
+                            textAlign: "center",
+                            whiteSpace: "nowrap",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            color: isSelected
+                              ? (isDark ? "#38bdf8" : "#000F45")
+                              : isDark
+                                ? "#f8fafc"
+                                : "#334155",
+                          }}>
                             {room.filename}
                           </div>
                         </div>
@@ -4109,7 +4161,7 @@ const RoomCanvasViewCommercial = () => {
               {/* FILTER MODAL */}
               {mobileModal === "filter" && (
                 <div>
-                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: isDark ? "#94a3b8" : "#64748b", marginBottom: "6px" }}>
                     Search Tile Name
                   </div>
                   <input
@@ -4123,14 +4175,16 @@ const RoomCanvasViewCommercial = () => {
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
+                      border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                       fontSize: "13px",
                       outline: "none",
                       marginBottom: "12px",
+                      background: isDark ? "#1e293b" : "#fff",
+                      color: isDark ? "#f8fafc" : "#0f172a",
                     }}
                   />
 
-                  <div style={{ fontSize: "11px", fontWeight: 800, color: "#64748b", marginBottom: "6px" }}>
+                  <div style={{ fontSize: "11px", fontWeight: 800, color: isDark ? "#94a3b8" : "#64748b", marginBottom: "6px" }}>
                     Filter by Tile Size
                   </div>
                   <select
@@ -4142,10 +4196,11 @@ const RoomCanvasViewCommercial = () => {
                       width: "100%",
                       padding: "8px 12px",
                       borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
+                      border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                       fontSize: "13px",
                       outline: "none",
-                      background: "#fff",
+                      background: isDark ? "#1e293b" : "#fff",
+                      color: isDark ? "#f8fafc" : "#0f172a",
                       cursor: "pointer",
                       marginBottom: "12px",
                     }}
@@ -4164,7 +4219,7 @@ const RoomCanvasViewCommercial = () => {
                     style={{
                       width: "100%",
                       padding: "10px",
-                      background: "#0f172a",
+                      background: "#000F45",
                       color: "#fff",
                       borderRadius: "8px",
                       fontWeight: 700,
@@ -4218,7 +4273,7 @@ const RoomCanvasViewCommercial = () => {
                             height: "36px",
                             borderRadius: "8px",
                             background: color,
-                            border: active ? "2px solid #f97316" : "1px solid #d1d5db",
+                            border: active ? "2px solid #000F45" : "1px solid #d1d5db",
                             cursor: "pointer",
                           }}
                         />
@@ -4248,7 +4303,7 @@ const RoomCanvasViewCommercial = () => {
                             }))
                           }
                           style={{
-                            border: active ? "2px solid #f97316" : "1px solid #d1d5db",
+                            border: active ? "2px solid #000F45" : "1px solid #d1d5db",
                             borderRadius: "8px",
                             background: "#fff",
                             padding: "6px",
@@ -4263,7 +4318,7 @@ const RoomCanvasViewCommercial = () => {
                               backgroundSize: layout.bgSize || "24px 24px",
                             }}
                           />
-                          <div style={{ fontSize: "10px", fontWeight: 700, color: active ? "#ea580c" : "#6b7280", marginTop: "4px" }}>
+                          <div style={{ fontSize: "10px", fontWeight: 700, color: active ? "#000F45" : "#6b7280", marginTop: "4px" }}>
                             {layout.label}
                           </div>
                         </button>
@@ -4291,9 +4346,9 @@ const RoomCanvasViewCommercial = () => {
                           fontSize: "11px",
                           fontWeight: 700,
                           borderRadius: "6px",
-                          border: (tileSettings.rotationDeg || 0) === deg ? "1.5px solid #f97316" : "1px solid #d1d5db",
-                          background: (tileSettings.rotationDeg || 0) === deg ? "#fff7ed" : "#fff",
-                          color: (tileSettings.rotationDeg || 0) === deg ? "#ea580c" : "#374151",
+                          border: (tileSettings.rotationDeg || 0) === deg ? "1.5px solid #000F45" : "1px solid #d1d5db",
+                          background: (tileSettings.rotationDeg || 0) === deg ? "#eef2ff" : "#fff",
+                          color: (tileSettings.rotationDeg || 0) === deg ? "#000F45" : "#374151",
                           cursor: "pointer",
                         }}
                       >
@@ -4606,7 +4661,7 @@ const RoomCanvasViewCommercial = () => {
         height: "100%",
         maxHeight: "100%",
         minHeight: 0,
-        background: "#f1f5f9",
+        background: isDark ? "#090d16" : "#f1f5f9",
         overflow: "hidden",
         boxSizing: "border-box",
       }}
@@ -4660,8 +4715,8 @@ const RoomCanvasViewCommercial = () => {
             width: roomSelectorCollapsed ? 0 : isMobile ? "100%" : 280,
             minWidth: roomSelectorCollapsed ? 0 : isSmallScreen ? 0 : 280,
             transition: "all 0.2s ease",
-            borderRight: roomSelectorCollapsed ? "none" : "1px solid #e2e8f0",
-            background: "#fff",
+            borderRight: roomSelectorCollapsed ? "none" : (isDark ? "1px solid #1e293b" : "1px solid #e2e8f0"),
+            background: isDark ? "#111827" : "#fff",
             boxShadow:
               isSmallScreen && !roomSelectorCollapsed
                 ? "4px 0 20px rgba(0,0,0,0.15)"
@@ -4674,7 +4729,7 @@ const RoomCanvasViewCommercial = () => {
           <div
             style={{
               padding: "12px 10px 8px",
-              borderBottom: "1px solid #f1f5f9",
+              borderBottom: isDark ? "1px solid #1e293b" : "1px solid #f1f5f9",
             }}
           >
             <button
@@ -4688,16 +4743,16 @@ const RoomCanvasViewCommercial = () => {
                 padding: "7px 10px",
                 marginBottom: "10px",
                 borderRadius: "8px",
-                border: "1px solid #e2e8f0",
-                background: "#f8fafc",
-                color: "#334155",
+                border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                background: isDark ? "#1e293b" : "#f8fafc",
+                color: isDark ? "#f8fafc" : "#334155",
                 fontSize: "11.5px",
                 fontWeight: 700,
                 cursor: "pointer",
                 transition: "all 0.15s ease",
               }}
             >
-              <ChevronLeft size={15} color="#475569" />
+              <ChevronLeft size={15} color={isDark ? "#94a3b8" : "#475569"} />
               <span>Back to Dashboard</span>
             </button>
             <div
@@ -4712,7 +4767,7 @@ const RoomCanvasViewCommercial = () => {
                 style={{
                   fontSize: "12px",
                   fontWeight: 800,
-                  color: "#64748b",
+                  color: isDark ? "#94a3b8" : "#64748b",
                 }}
               >
                 Room category
@@ -4723,8 +4778,8 @@ const RoomCanvasViewCommercial = () => {
                   onClick={() => setRoomSelectorCollapsed(true)}
                   style={{
                     border: "none",
-                    background: "#f1f5f9",
-                    color: "#475569",
+                    background: isDark ? "#1e293b" : "#f1f5f9",
+                    color: isDark ? "#94a3b8" : "#475569",
                     borderRadius: "6px",
                     width: "24px",
                     height: "24px",
@@ -4738,6 +4793,34 @@ const RoomCanvasViewCommercial = () => {
                 </button>
               )}
             </div>
+            {/* <button
+              type="button"
+              onClick={() => navigate("/panorama")}
+              style={{
+                width: "100%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "8px 12px",
+                borderRadius: "10px",
+                border: "none",
+                background: "linear-gradient(135deg, #0d9488 0%, #0f766e 100%)",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "11px",
+                marginBottom: "10px",
+                cursor: "pointer",
+                boxShadow: "0 4px 12px rgba(13, 148, 136, 0.25)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span>🌐</span>
+                <span>3D Panoramic Rooms</span>
+              </div>
+              <span style={{ fontSize: "10px", padding: "2px 6px", borderRadius: "12px", background: "rgba(0,0,0,0.25)" }}>
+                View 3D →
+              </span>
+            </button> */}
             <div
               style={{
                 display: "grid",
@@ -4753,10 +4836,12 @@ const RoomCanvasViewCommercial = () => {
                   style={{
                     border:
                       activeCategory === cat
-                        ? "1px solid #f97316"
-                        : "1px solid #e2e8f0",
-                    background: activeCategory === cat ? "#fff7ed" : "#fff",
-                    color: activeCategory === cat ? "#ea580c" : "#475569",
+                        ? (isDark ? "1px solid #38bdf8" : "1px solid #000F45")
+                        : isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
+                    background: activeCategory === cat ? (isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff") : (isDark ? "#1e293b" : "#fff"),
+                    color: activeCategory === cat ? (isDark ? "#38bdf8" : "#000F45") : (isDark ? "#e2e8f0" : "#475569"),
                     borderRadius: "8px",
                     padding: "6px",
                     fontSize: "11px",
@@ -4771,7 +4856,7 @@ const RoomCanvasViewCommercial = () => {
           </div>
           <div style={{ padding: "10px", overflowY: "auto", flex: 1 }}>
             {loading ? (
-              <div style={{ fontSize: "12px", color: "#94a3b8" }}>
+              <div style={{ fontSize: "12px", color: isDark ? "#94a3b8" : "#94a3b8" }}>
                 Loading rooms...
               </div>
             ) : roomImages.length ? (
@@ -4793,11 +4878,15 @@ const RoomCanvasViewCommercial = () => {
                     style={{
                       width: "100%",
                       border: isSelected
-                        ? "2px solid #f97316"
-                        : "1px solid #e2e8f0",
+                        ? (isDark ? "2px solid #38bdf8" : "2px solid #000F45")
+                        : isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
                       borderRadius: "12px",
                       marginBottom: "8px",
-                      background: "#fff",
+                      background: isSelected
+                        ? (isDark ? "rgba(0, 15, 69, 0.15)" : "#eef2ff")
+                        : (isDark ? "#1e293b" : "#fff"),
                       padding: "6px",
                       textAlign: "left",
                       cursor: "pointer",
@@ -4823,7 +4912,11 @@ const RoomCanvasViewCommercial = () => {
                       style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: "#334155",
+                        color: isSelected
+                          ? (isDark ? "#38bdf8" : "#000F45")
+                          : isDark
+                            ? "#f8fafc"
+                            : "#334155",
                       }}
                     >
                       {room.filename}
@@ -5194,7 +5287,7 @@ const RoomCanvasViewCommercial = () => {
                         onClick={() => setControlPanelOpen(true)}
                         style={{
                           padding: "8px 14px",
-                          background: "#f97316",
+                          background: "#000F45",
                           color: "#fff",
                           borderRadius: "20px",
                           fontSize: "12px",
@@ -5278,8 +5371,8 @@ const RoomCanvasViewCommercial = () => {
                   : "320px"
                 : 320,
               maxWidth: "100%",
-              borderLeft: "1px solid #e2e8f0",
-              background: "#fff",
+              borderLeft: isDark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+              background: isDark ? "#111827" : "#fff",
               boxShadow: isSmallScreen ? "-4px 0 20px rgba(0,0,0,0.15)" : "none",
               display: "flex",
               flexDirection: "column",
@@ -5292,8 +5385,8 @@ const RoomCanvasViewCommercial = () => {
             <div
               style={{
                 padding: "10px 12px",
-                borderBottom: "1px solid #e2e8f0",
-                background: "#f8fafc",
+                borderBottom: isDark ? "1px solid #1e293b" : "1px solid #e2e8f0",
+                background: isDark ? "#0f172a" : "#f8fafc",
                 display: "flex",
                 flexDirection: "column",
                 gap: "10px",
@@ -5318,9 +5411,9 @@ const RoomCanvasViewCommercial = () => {
                   }}
                   title="Back to Change Room"
                   style={{
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#0f172a",
+                    border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
+                    background: isDark ? "#1e293b" : "#ffffff",
+                    color: isDark ? "#f8fafc" : "#0f172a",
                     borderRadius: "6px",
                     padding: "4px 7px",
                     fontSize: "11px",
@@ -5334,14 +5427,14 @@ const RoomCanvasViewCommercial = () => {
                     transition: "all 0.15s ease",
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "#fff7ed";
-                    e.currentTarget.style.borderColor = "#f97316";
-                    e.currentTarget.style.color = "#ea580c";
+                    e.currentTarget.style.background = isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff";
+                    e.currentTarget.style.borderColor = isDark ? "#38bdf8" : "#000F45";
+                    e.currentTarget.style.color = isDark ? "#38bdf8" : "#000F45";
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "#ffffff";
-                    e.currentTarget.style.borderColor = "#cbd5e1";
-                    e.currentTarget.style.color = "#0f172a";
+                    e.currentTarget.style.background = isDark ? "#1e293b" : "#ffffff";
+                    e.currentTarget.style.borderColor = isDark ? "#334155" : "#cbd5e1";
+                    e.currentTarget.style.color = isDark ? "#f8fafc" : "#0f172a";
                   }}
                 >
                   <ChevronLeft size={13} />
@@ -5362,10 +5455,10 @@ const RoomCanvasViewCommercial = () => {
                     onClick={handleToggleCompareMode}
                     style={{
                       padding: "4px 7px",
-                      border: isCompareMode ? "none" : "1px solid #cbd5e1",
+                      border: isCompareMode ? "none" : (isDark ? "1px solid #334155" : "1px solid #cbd5e1"),
                       borderRadius: "6px",
-                      background: isCompareMode ? "#f97316" : "#ffffff",
-                      color: isCompareMode ? "#ffffff" : "#0f172a",
+                      background: isCompareMode ? "#000F45" : (isDark ? "#1e293b" : "#ffffff"),
+                      color: isCompareMode ? "#ffffff" : (isDark ? "#f8fafc" : "#0f172a"),
                       fontSize: "11px",
                       fontWeight: 700,
                       cursor: "pointer",
@@ -5382,10 +5475,10 @@ const RoomCanvasViewCommercial = () => {
                     title="Download 4K PNG"
                     style={{
                       padding: "4px 7px",
-                      border: "1px solid #cbd5e1",
+                      border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
                       borderRadius: "6px",
-                      background: "#ffffff",
-                      color: "#0f172a",
+                      background: isDark ? "#1e293b" : "#ffffff",
+                      color: isDark ? "#f8fafc" : "#0f172a",
                       fontSize: "11px",
                       fontWeight: 700,
                       cursor: downloading4K ? "wait" : "pointer",
@@ -5404,10 +5497,10 @@ const RoomCanvasViewCommercial = () => {
                     onClick={handleReset}
                     title="Reset visualizer"
                     style={{
-                      border: "1px solid #cbd5e1",
+                      border: isDark ? "1px solid #334155" : "1px solid #cbd5e1",
                       borderRadius: "6px",
-                      background: "#ffffff",
-                      color: "#475569",
+                      background: isDark ? "#1e293b" : "#ffffff",
+                      color: isDark ? "#94a3b8" : "#475569",
                       cursor: "pointer",
                       width: "24px",
                       height: "24px",
@@ -5427,8 +5520,8 @@ const RoomCanvasViewCommercial = () => {
                     title="Close panel"
                     style={{
                       border: "none",
-                      background: "#e2e8f0",
-                      color: "#475569",
+                      background: isDark ? "#1e293b" : "#e2e8f0",
+                      color: isDark ? "#94a3b8" : "#475569",
                       borderRadius: "6px",
                       width: "24px",
                       height: "24px",
@@ -5451,12 +5544,12 @@ const RoomCanvasViewCommercial = () => {
                   style={{
                     fontSize: "13px",
                     fontWeight: 800,
-                    color: "#0f172a",
+                    color: isDark ? "#f8fafc" : "#0f172a",
                   }}
                 >
                   {activeSurfaceLabel || "Surface options"}
                 </div>
-                <div style={{ fontSize: "11px", color: "#64748b" }}>
+                <div style={{ fontSize: "11px", color: isDark ? "#94a3b8" : "#64748b" }}>
                   Wall and floor are edited independently
                 </div>
               </div>
@@ -5464,11 +5557,11 @@ const RoomCanvasViewCommercial = () => {
             <div
               style={{
                 padding: "8px 10px",
-                borderBottom: "1px solid #f1f5f9",
+                borderBottom: isDark ? "1px solid #1e293b" : "1px solid #f1f5f9",
                 display: "grid",
                 gridTemplateColumns: selectedSurfaceType === "wall" ? "repeat(5,minmax(0,1fr))" : "repeat(4,minmax(0,1fr))",
                 gap: "4px",
-                background: "#f8fafc",
+                background: isDark ? "#0f172a" : "#f8fafc",
               }}
             >
               {[
@@ -5487,10 +5580,12 @@ const RoomCanvasViewCommercial = () => {
                   style={{
                     border:
                       sideTab === tab.id
-                        ? "1px solid #f97316"
-                        : "1px solid #e2e8f0",
-                    background: sideTab === tab.id ? "#fff7ed" : "#fff",
-                    color: sideTab === tab.id ? "#ea580c" : "#6b7280",
+                        ? (isDark ? "1px solid #38bdf8" : "1px solid #000F45")
+                        : isDark
+                          ? "1px solid #334155"
+                          : "1px solid #e2e8f0",
+                    background: sideTab === tab.id ? (isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff") : (isDark ? "#1e293b" : "#fff"),
+                    color: sideTab === tab.id ? (isDark ? "#38bdf8" : "#000F45") : (isDark ? "#e2e8f0" : "#6b7280"),
                     borderRadius: "8px",
                     padding: "6px 2px",
                     fontSize: "10.5px",
@@ -5539,10 +5634,12 @@ const RoomCanvasViewCommercial = () => {
                           onClick={() => handleIndicatorClick(surface.id)}
                           style={{
                             border: selected
-                              ? "1px solid #f97316"
-                              : "1px solid #e2e8f0",
-                            background: selected ? "#fff7ed" : "#fff",
-                            color: selected ? "#ea580c" : "#475569",
+                              ? (isDark ? "1px solid #38bdf8" : "1px solid #000F45")
+                              : isDark
+                                ? "1px solid #334155"
+                                : "1px solid #e2e8f0",
+                            background: selected ? (isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff") : (isDark ? "#1e293b" : "#fff"),
+                            color: selected ? (isDark ? "#38bdf8" : "#000F45") : (isDark ? "#e2e8f0" : "#475569"),
                             borderRadius: "8px",
                             padding: "7px",
                             fontSize: "12px",
@@ -5564,9 +5661,9 @@ const RoomCanvasViewCommercial = () => {
                         width: "100%",
                         padding: "10px 14px",
                         borderRadius: "10px",
-                        border: "1.5px dashed #ea580c",
-                        background: "#fff7ed",
-                        color: "#ea580c",
+                        border: "1.5px dashed #000F45",
+                        background: isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff",
+                        color: "#000F45",
                         fontSize: "13px",
                         fontWeight: 800,
                         cursor: "pointer",
@@ -5590,13 +5687,15 @@ const RoomCanvasViewCommercial = () => {
                           setTileFilter((f) => ({ ...f, size: e.target.value }))
                         }
                         style={{
-                          border: "1px solid #e2e8f0",
+                          border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                           borderRadius: "8px",
                           padding: "8px",
                           fontSize: "13px",
                           width: "100%",
                           maxWidth: "100%",
                           boxSizing: "border-box",
+                          background: isDark ? "#1e293b" : "#fff",
+                          color: isDark ? "#f8fafc" : "#0f172a",
                         }}
                       >
                         <option value="all">All sizes</option>
@@ -5616,19 +5715,21 @@ const RoomCanvasViewCommercial = () => {
                         }
                         placeholder="Search by tile names"
                         style={{
-                          border: "1px solid #e2e8f0",
+                          border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                           borderRadius: "8px",
                           padding: "6px 8px",
                           fontSize: "13px",
                           width: "100%",
                           maxWidth: "100%",
                           boxSizing: "border-box",
+                          background: isDark ? "#1e293b" : "#fff",
+                          color: isDark ? "#f8fafc" : "#0f172a",
                         }}
                       />
                     </>
                   )}
                   {tileLoading ? (
-                    <div style={{ fontSize: "12px", color: "#94a3b8" }}>
+                    <div style={{ fontSize: "12px", color: isDark ? "#94a3b8" : "#94a3b8" }}>
                       Loading tiles...
                     </div>
                   ) : (tilePickerMode === "dropdown"
@@ -5668,9 +5769,13 @@ const RoomCanvasViewCommercial = () => {
                               gap: "10px",
                               alignItems: "center",
                               border: selected
-                                ? "2px solid #f97316"
-                                : "1px solid #e2e8f0",
-                              background: selected ? "#fff7ed" : "#fff",
+                                ? (isDark ? "2px solid #38bdf8" : "2px solid #000F45")
+                                : isDark
+                                  ? "1px solid #334155"
+                                  : "1px solid #e2e8f0",
+                              background: selected
+                                ? (isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff")
+                                : (isDark ? "#1e293b" : "#fff"),
                               borderRadius: "12px",
                               padding: "8px",
                               textAlign: "left",
@@ -5693,7 +5798,11 @@ const RoomCanvasViewCommercial = () => {
                                 style={{
                                   fontSize: "12px",
                                   fontWeight: 800,
-                                  color: "#334155",
+                                  color: selected
+                                    ? (isDark ? "#38bdf8" : "#000F45")
+                                    : isDark
+                                      ? "#f8fafc"
+                                      : "#334155",
                                   whiteSpace: "nowrap",
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
@@ -5702,7 +5811,7 @@ const RoomCanvasViewCommercial = () => {
                                 {tile.name}
                               </div>
                               <div
-                                style={{ fontSize: "11px", color: "#64748b" }}
+                                style={{ fontSize: "11px", color: isDark ? "#94a3b8" : "#64748b" }}
                               >
                                 {tile.sizeLabel}
                               </div>
@@ -5742,10 +5851,10 @@ const RoomCanvasViewCommercial = () => {
                   {!!selectedDesigns.length && (
                     <div
                       style={{
-                        border: "1px solid #e2e8f0",
+                        border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                         borderRadius: "8px",
                         padding: "8px",
-                        background: "#f8fafc",
+                        background: isDark ? "#0f172a" : "#f8fafc",
                         display: "grid",
                         gap: "6px",
                       }}
@@ -5754,7 +5863,7 @@ const RoomCanvasViewCommercial = () => {
                         style={{
                           fontSize: "11px",
                           fontWeight: 700,
-                          color: "#475569",
+                          color: isDark ? "#94a3b8" : "#475569",
                         }}
                       >
                         Selected order (swappable)
@@ -5772,7 +5881,7 @@ const RoomCanvasViewCommercial = () => {
                           <div
                             style={{
                               fontSize: "10px",
-                              color: "#64748b",
+                              color: isDark ? "#94a3b8" : "#64748b",
                               flex: "1 1 180px",
                             }}
                           >
@@ -5784,21 +5893,21 @@ const RoomCanvasViewCommercial = () => {
                             type="button"
                             onClick={handleUndoLastBathroomRow}
                             style={{
-                              border: "1px solid #e2e8f0",
-                              background: "#fff",
+                              border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                              background: isDark ? "#1e293b" : "#fff",
                               borderRadius: "8px",
                               fontSize: "11px",
                               padding: "6px 10px",
                               cursor: "pointer",
                               fontWeight: 600,
-                              color: "#374151",
+                              color: isDark ? "#f8fafc" : "#374151",
                             }}
                           >
                             Undo last row
                           </button>
                         </div>
                       ) : (
-                        <div style={{ fontSize: "10px", color: "#64748b" }}>
+                        <div style={{ fontSize: "10px", color: isDark ? "#94a3b8" : "#64748b" }}>
                           1 = bottom band, last = top. Use ↑↓ to reorder. Rows =
                           share of height (2 + 1 = 66% / 33%).
                         </div>
@@ -5825,10 +5934,10 @@ const RoomCanvasViewCommercial = () => {
                           <div
                             key={design.layerId || `${design.name}-${index}`}
                             style={{
-                              border: "1px solid #e2e8f0",
+                              border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
                               borderRadius: "8px",
                               padding: "6px 8px",
-                              background: "#fff",
+                              background: isDark ? "#1e293b" : "#fff",
                               display: "flex",
                               flexDirection: "column",
                               gap: "6px",
@@ -5845,10 +5954,11 @@ const RoomCanvasViewCommercial = () => {
                               <div
                                 style={{
                                   fontSize: "12px",
-                                  color: "#334155",
+                                  color: isDark ? "#f8fafc" : "#334155",
                                   overflow: "hidden",
                                   textOverflow: "ellipsis",
                                   whiteSpace: "nowrap",
+                                  fontWeight: 700,
                                 }}
                               >
                                 {index + 1}. {design.name}
@@ -5859,8 +5969,9 @@ const RoomCanvasViewCommercial = () => {
                                   onClick={() => handleSwapDesign(index, -1)}
                                   disabled={index === 0}
                                   style={{
-                                    border: "1px solid #e2e8f0",
-                                    background: "#fff",
+                                    border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                                    background: isDark ? "#0f172a" : "#fff",
+                                    color: isDark ? "#f8fafc" : "#334155",
                                     borderRadius: "6px",
                                     fontSize: "10px",
                                     padding: "2px 6px",
@@ -5877,8 +5988,9 @@ const RoomCanvasViewCommercial = () => {
                                     index === selectedDesigns.length - 1
                                   }
                                   style={{
-                                    border: "1px solid #e2e8f0",
-                                    background: "#fff",
+                                    border: isDark ? "1px solid #334155" : "1px solid #e2e8f0",
+                                    background: isDark ? "#0f172a" : "#fff",
+                                    color: isDark ? "#f8fafc" : "#334155",
                                     borderRadius: "6px",
                                     fontSize: "10px",
                                     padding: "2px 6px",
@@ -6014,7 +6126,7 @@ const RoomCanvasViewCommercial = () => {
                             borderRadius: "10px",
                             background: color,
                             border: active
-                              ? "2px solid #f97316"
+                              ? "2px solid #000F45"
                               : "1px solid #d1d5db",
                             cursor: "pointer",
                             position: "relative",
@@ -6136,7 +6248,7 @@ const RoomCanvasViewCommercial = () => {
                           title={layout.label}
                           style={{
                             border: active
-                              ? "2px solid #f97316"
+                              ? "2px solid #000F45"
                               : "1px solid #d1d5db",
                             borderRadius: "8px",
                             background: "#fff",
@@ -6157,7 +6269,7 @@ const RoomCanvasViewCommercial = () => {
                               marginTop: "4px",
                               fontSize: "10px",
                               fontWeight: 700,
-                              color: active ? "#ea580c" : "#6b7280",
+                              color: active ? "#000F45" : "#6b7280",
                               whiteSpace: "nowrap",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -6378,15 +6490,15 @@ const RoomCanvasViewCommercial = () => {
                           borderRadius: "4px",
                           border:
                             (tileSettings.rotationDeg || 0) === deg
-                              ? "1.5px solid #f97316"
+                              ? "1.5px solid #000F45"
                               : "1px solid #d1d5db",
                           background:
                             (tileSettings.rotationDeg || 0) === deg
-                              ? "#fff7ed"
+                              ? "#eef2ff"
                               : "#fff",
                           color:
                             (tileSettings.rotationDeg || 0) === deg
-                              ? "#ea580c"
+                              ? "#000F45"
                               : "#374151",
                           cursor: "pointer",
                         }}
@@ -6482,7 +6594,7 @@ const RoomCanvasViewCommercial = () => {
                             borderRadius: "6px",
                             background: color,
                             border: active
-                              ? "2px solid #f97316"
+                              ? "2px solid #000F45"
                               : "1px solid #d1d5db",
                             cursor: "pointer",
                           }}
@@ -6497,7 +6609,7 @@ const RoomCanvasViewCommercial = () => {
                 <>
                   <div
                     style={{
-                      borderBottom: "1px solid #e5e7eb",
+                      borderBottom: isDark ? "1px solid #1e293b" : "1px solid #e5e7eb",
                       paddingBottom: "8px",
                     }}
                   >
@@ -6505,7 +6617,7 @@ const RoomCanvasViewCommercial = () => {
                       style={{
                         fontSize: "18px",
                         fontWeight: 700,
-                        color: "#374151",
+                        color: isDark ? "#f8fafc" : "#374151",
                       }}
                     >
                       Wall Tiles
@@ -6534,12 +6646,12 @@ const RoomCanvasViewCommercial = () => {
                             style={{
                               fontSize: "14px",
                               fontWeight: 700,
-                              color: "#4b5563",
+                              color: isDark ? "#f8fafc" : "#4b5563",
                             }}
                           >
                             {selectedDesigns[0].name}
                           </div>
-                          <div style={{ fontSize: "13px", color: "#6b7280" }}>
+                          <div style={{ fontSize: "13px", color: isDark ? "#94a3b8" : "#6b7280" }}>
                             {selectedDesigns[0].sizeLabel || "600 x 1200 MM"}
                           </div>
                         </div>
@@ -6549,7 +6661,7 @@ const RoomCanvasViewCommercial = () => {
                         style={{
                           marginTop: "8px",
                           fontSize: "12px",
-                          color: "#9ca3af",
+                          color: isDark ? "#94a3b8" : "#9ca3af",
                         }}
                       >
                         No wall tile selected.
@@ -6558,7 +6670,7 @@ const RoomCanvasViewCommercial = () => {
                   </div>
                   <div
                     style={{
-                      borderBottom: "1px solid #e5e7eb",
+                      borderBottom: isDark ? "1px solid #1e293b" : "1px solid #e5e7eb",
                       paddingBottom: "8px",
                     }}
                   >
@@ -6566,7 +6678,7 @@ const RoomCanvasViewCommercial = () => {
                       style={{
                         fontSize: "18px",
                         fontWeight: 700,
-                        color: "#374151",
+                        color: isDark ? "#f8fafc" : "#374151",
                       }}
                     >
                       Floor Tiles
@@ -6595,12 +6707,12 @@ const RoomCanvasViewCommercial = () => {
                             style={{
                               fontSize: "14px",
                               fontWeight: 700,
-                              color: "#4b5563",
+                              color: isDark ? "#f8fafc" : "#4b5563",
                             }}
                           >
                             {selectedDesigns[1].name}
                           </div>
-                          <div style={{ fontSize: "13px", color: "#6b7280" }}>
+                          <div style={{ fontSize: "13px", color: isDark ? "#94a3b8" : "#6b7280" }}>
                             {selectedDesigns[1].sizeLabel || "600 x 1200 MM"}
                           </div>
                         </div>
@@ -6610,7 +6722,7 @@ const RoomCanvasViewCommercial = () => {
                         style={{
                           marginTop: "8px",
                           fontSize: "12px",
-                          color: "#9ca3af",
+                          color: isDark ? "#94a3b8" : "#9ca3af",
                         }}
                       >
                         No floor tile selected.

@@ -121,7 +121,8 @@ const styles = {
     lineHeight: '16px',
   },
   labelActive: {
-    background: 'rgba(220, 38, 38, 0.95)',
+    background: '#000F45',
+    boxShadow: '0 4px 14px rgba(0, 15, 69, 0.45)',
   },
   circle: {
     width: '30px',
@@ -137,12 +138,12 @@ const styles = {
     transition: 'background 0.2s, border-color 0.2s',
   },
   circleActive: {
-    background: 'rgba(220, 38, 38, 0.90)',
+    background: '#000F45',
     borderColor: '#fff',
-    boxShadow: '0 2px 16px rgba(220,38,38,0.5), 0 0 0 1px rgba(255,255,255,0.20)',
+    boxShadow: '0 2px 16px rgba(0, 15, 69, 0.60), 0 0 0 2px rgba(255,255,255,0.35)',
   },
   circleHover: {
-    background: 'rgba(59, 130, 246, 0.80)',
+    background: '#001a6e',
     borderColor: '#fff',
   },
   // Pencil / edit icon (SVG inline)

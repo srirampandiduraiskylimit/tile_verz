@@ -13,7 +13,7 @@ const HOME_SHOWCASE_SURFACES = [
         image: '/assets/home_hero_showcase.jpg',
         specs: '24" x 48" Slab • Polished Gloss Finish',
         tag: 'PBR Reflection Engine',
-        badgeColor: '#b91c1c'
+        badgeColor: '#000F45'
     },
     {
         id: 'herringbone',
@@ -224,13 +224,13 @@ const SurfaceShowcaseFrame = () => {
                             style={{
                                 padding: '12px 22px',
                                 borderRadius: '12px',
-                                border: isSelected ? '2px solid #b91c1c' : '1px solid #e2e8f0',
+                                border: isSelected ? '2px solid #000F45' : '1px solid #e2e8f0',
                                 background: isSelected ? '#ffffff' : '#f8fafc',
-                                color: isSelected ? '#b91c1c' : '#475569',
+                                color: isSelected ? '#000F45' : '#475569',
                                 fontWeight: 800,
                                 fontSize: '0.9rem',
                                 cursor: 'pointer',
-                                boxShadow: isSelected ? '0 4px 14px rgba(185,28,28,0.15)' : 'none',
+                                boxShadow: isSelected ? '0 4px 14px rgba(0, 15, 69, 0.2)' : 'none',
                                 transition: 'all 0.2s ease',
                                 display: 'flex',
                                 alignItems: 'center',
@@ -368,7 +368,7 @@ const SurfaceShowcaseFrame = () => {
                                     width: idx === currentIndex ? '24px' : '8px',
                                     height: '8px',
                                     borderRadius: '4px',
-                                    background: idx === currentIndex ? '#b91c1c' : 'rgba(255,255,255,0.4)',
+                                    background: idx === currentIndex ? '#000F45' : 'rgba(255,255,255,0.4)',
                                     border: 'none',
                                     cursor: 'pointer',
                                     transition: 'all 0.3s ease'
@@ -437,13 +437,14 @@ const SurfaceShowcaseFrame = () => {
 
 const HomeView = () => {
     const [openFaqIndex, setOpenFaqIndex] = useState(null);
+    const [logoImgError, setLogoImgError] = useState(false);
 
     const toggleFaq = (index) => {
         setOpenFaqIndex(openFaqIndex === index ? null : index);
     };
 
     return (
-        <div style={{ background: '#ffffff', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", "Inter", system-ui, sans-serif', overflowX: 'hidden' }}>
+        <div className="marketing-page-root" style={{ background: '#ffffff', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", "Inter", system-ui, sans-serif', overflowX: 'hidden' }}>
             <SEO
                 title="Tileverz |  AI Surface & Room Visualizer Engine"
                 description="Tileverz — AI-powered room visualization for wall, flooring, rug, paint, tiles, wallpaper, carpet, and more. Try free."
@@ -451,24 +452,38 @@ const HomeView = () => {
             />
 
             {/* STICKY GLASS NAVIGATION */}
-            <nav style={{
+            <nav className="marketing-navbar" style={{
                 padding: '14px 5%',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: '12px',
-                background: 'rgba(255, 255, 255, 0.94)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                borderBottom: '1px solid rgba(0,0,0,0.06)',
+                background: '#ffffff',
+                borderBottom: '1px solid rgba(0,0,0,0.08)',
                 position: 'sticky',
                 top: 0,
                 zIndex: 100,
             }}>
-                <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#0f172a', flexShrink: 0 }}>
-                    <Box size={28} color="#b91c1c" strokeWidth={2.2} />
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>Tile<span style={{ color: '#b91c1c', fontWeight: 900 }}>verz</span></span>
+                <Link to="/" className="marketing-nav-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }} aria-label="Tileverz Home">
+                    {!logoImgError ? (
+                        <div className="marketing-logo-container">
+                            <img
+                                src="/logo.png"
+                                alt="Tileverz"
+                                className="marketing-logo-img"
+                                onError={() => setLogoImgError(true)}
+                            />
+                        </div>
+                    ) : (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Box size={28} className="marketing-nav-logo-icon" color="currentColor" strokeWidth={2.3} style={{ color: 'var(--primary, #ef4444)' }} />
+                            <span className="marketing-nav-logo-text" style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.02em', display: 'flex', alignItems: 'center' }}>
+                                <span className="logo-tile-text" style={{ color: '#0f172a' }}>Tile</span>
+                                <span className="logo-verz-text" style={{ color: 'var(--primary, #ef4444)', fontWeight: 900 }}>verz</span>
+                            </span>
+                        </div>
+                    )}
                 </Link>
                 <div style={{ display: 'flex', gap: '18px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                     <Link to="/features" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Features</Link>
@@ -476,7 +491,7 @@ const HomeView = () => {
                     <Link to="/login" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Login</Link>
                     <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.96 }}>
                         <Link to="/room-canvas" style={{
-                            background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                             padding: '10px 22px',
                             borderRadius: '8px',
                             color: 'white',
@@ -484,7 +499,7 @@ const HomeView = () => {
                             fontWeight: 800,
                             fontSize: '0.88rem',
                             letterSpacing: '0.02em',
-                            boxShadow: '0 4px 14px rgba(185,28,28,0.3)'
+                            boxShadow: '0 4px 14px rgba(0, 15, 69, 0.3)'
                         }}>
                             Get Started
                         </Link>
@@ -536,11 +551,11 @@ const HomeView = () => {
                             display: 'inline-flex',
                             alignItems: 'center',
                             gap: '6px',
-                            background: '#fef2f2',
-                            border: '1px solid #fecaca',
+                            background: 'rgba(0, 15, 69, 0.06)',
+                            border: '1px solid rgba(0, 15, 69, 0.15)',
                             padding: '6px 16px',
                             borderRadius: '20px',
-                            color: '#b91c1c',
+                            color: '#000F45',
                             fontSize: '0.78rem',
                             fontWeight: 800,
                             letterSpacing: '0.12em',
@@ -548,7 +563,7 @@ const HomeView = () => {
                             marginBottom: '16px'
                         }}
                     >
-                        <Sparkles size={14} color="#b91c1c" /> AI Surface Visualization Engine
+                        <Sparkles size={14} color="#000F45" /> AI Surface Visualization Engine
                     </motion.div>
 
                     <motion.h1
@@ -561,13 +576,16 @@ const HomeView = () => {
                             lineHeight: 1.08,
                             marginBottom: '20px',
                             letterSpacing: '-0.03em',
-                            color: '#0f172a',
+                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 50%, #0c2d82 100%)',
+                            WebkitBackgroundClip: 'text',
+                            WebkitTextFillColor: 'transparent',
+                            backgroundClip: 'text'
                         }}
                     >
                         See It First.
                         <br />
                         <span style={{
-                            background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ea580c 100%)',
+                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 50%, #0c2d82 100%)',
                             WebkitBackgroundClip: 'text',
                             WebkitTextFillColor: 'transparent',
                             backgroundClip: 'text'
@@ -593,7 +611,7 @@ const HomeView = () => {
                     >
                         <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
                             <Link to="/room-canvas" style={{
-                                background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                                background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                                 color: 'white',
                                 padding: '16px 32px',
                                 borderRadius: '12px',
@@ -604,7 +622,7 @@ const HomeView = () => {
                                 alignItems: 'center',
                                 gap: '10px',
                                 letterSpacing: '0.02em',
-                                boxShadow: '0 8px 24px rgba(185,28,28,0.38)'
+                                boxShadow: '0 8px 24px rgba(0, 15, 69, 0.35)'
                             }}>
                                 Try Visualizer Engine <ArrowRight size={20} strokeWidth={2.5} />
                             </Link>
@@ -640,7 +658,7 @@ const HomeView = () => {
                     {TRUSTED_BRANDS.map((brand) => (
                         <motion.span
                             key={brand}
-                            whileHover={{ y: -2, borderColor: '#b91c1c' }}
+                            whileHover={{ y: -2, borderColor: '#000F45' }}
                             style={{
                                 padding: '10px 22px',
                                 background: '#ffffff',
@@ -663,7 +681,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Interactive Visualizer Engine</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Interactive Visualizer Engine</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.8vw, 2.5rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>
                             Experience Real-Time Surface Visualization
                         </h2>
@@ -681,7 +699,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#fafafa', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Proprietary Technology</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Proprietary Technology</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.8vw, 2.5rem)', fontWeight: 900, marginTop: '4px', marginBottom: '12px', color: '#0f172a', letterSpacing: '-0.02em' }}>
                             Powered by 4 Core Surface Engines
                         </h2>
@@ -715,14 +733,14 @@ const HomeView = () => {
                                             <span style={{ position: 'absolute', top: '12px', left: '12px', background: 'rgba(15, 23, 42, 0.85)', backdropFilter: 'blur(6px)', color: '#ffffff', fontSize: '0.75rem', fontWeight: 900, padding: '4px 12px', borderRadius: '8px' }}>
                                                 {engine.number}
                                             </span>
-                                            <span style={{ position: 'absolute', top: '12px', right: '12px', background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.72rem', fontWeight: 800, padding: '4px 10px', borderRadius: '8px' }}>
+                                            <span style={{ position: 'absolute', top: '12px', right: '12px', background: 'rgba(0, 15, 69, 0.06)', border: '1px solid rgba(0, 15, 69, 0.15)', color: '#000F45', fontSize: '0.72rem', fontWeight: 800, padding: '4px 10px', borderRadius: '8px' }}>
                                                 {engine.badge}
                                             </span>
                                         </div>
 
                                         <div style={{ padding: '24px' }}>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                                                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                                <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(0, 15, 69, 0.06)', color: '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                                     <IconComp size={20} />
                                                 </div>
                                                 <h3 style={{ fontSize: '1.15rem', fontWeight: 900, color: '#0f172a' }}>
@@ -745,7 +763,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Material Library</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Material Library</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.3rem)', fontWeight: 900, marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>
                             One Platform. 12+ Surface Materials.
                         </h2>
@@ -768,7 +786,7 @@ const HomeView = () => {
                             {PRODUCT_TYPES.map((p) => (
                                 <motion.div
                                     key={p.name}
-                                    whileHover={{ scale: 1.02, borderColor: '#b91c1c' }}
+                                    whileHover={{ scale: 1.02, borderColor: '#000F45' }}
                                     style={{
                                         padding: '12px 14px',
                                         background: '#f8fafc',
@@ -779,7 +797,7 @@ const HomeView = () => {
                                         cursor: 'pointer'
                                     }}
                                 >
-                                    <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#b91c1c', background: '#fef2f2', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 900, color: '#000F45', background: 'rgba(0, 15, 69, 0.06)', padding: '2px 6px', borderRadius: '4px', textTransform: 'uppercase' }}>
                                         {p.tag}
                                     </span>
                                     <div style={{ fontSize: '0.86rem', fontWeight: 800, color: '#0f172a', marginTop: '4px' }}>
@@ -799,7 +817,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#fafafa', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Workflow</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Workflow</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.2rem)', fontWeight: 900, marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>
                             From Room Photo to Final PDF Quote
                         </h2>
@@ -836,7 +854,7 @@ const HomeView = () => {
                                 </div>
                                 <div style={{ padding: '20px' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '10px' }}>
-                                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                        <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 15, 69, 0.06)', color: '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                             <step.icon size={20} strokeWidth={2} />
                                         </div>
                                         <h3 style={{ fontSize: '1.08rem', fontWeight: 900, color: '#0f172a' }}>{step.title}</h3>
@@ -853,7 +871,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Built For Every Role</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Built For Every Role</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.2rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>
                             Tailored Solutions Across the Industry
                         </h2>
@@ -879,7 +897,7 @@ const HomeView = () => {
                                     </div>
                                     <div style={{ padding: '18px' }}>
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                                            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'rgba(0, 15, 69, 0.06)', color: '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                                 <r.icon size={16} strokeWidth={2} />
                                             </div>
                                             <h4 style={{ fontSize: '1.02rem', fontWeight: 900, color: '#0f172a' }}>{r.title}</h4>
@@ -887,7 +905,7 @@ const HomeView = () => {
                                         <p style={{ fontSize: '0.85rem', color: '#64748b', lineHeight: 1.5 }}>{r.desc}</p>
                                     </div>
                                 </div>
-                                <div style={{ padding: '12px 18px', background: '#ffffff', borderTop: '1px solid #e2e8f0', fontSize: '0.85rem', fontWeight: 900, color: '#b91c1c' }}>
+                                <div style={{ padding: '12px 18px', background: '#ffffff', borderTop: '1px solid #e2e8f0', fontSize: '0.85rem', fontWeight: 900, color: '#000F45' }}>
                                     Impact: {r.stats}
                                 </div>
                             </motion.div>
@@ -911,7 +929,7 @@ const HomeView = () => {
                         Zero software installation required. Runs smoothly in any web browser or showroom touch screen tablet.
                     </p>
                     <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                        <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '14px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '0.98rem', boxShadow: '0 8px 24px rgba(185,28,28,0.4)' }}>
+                        <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)', color: 'white', padding: '14px 32px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '0.98rem', boxShadow: '0 8px 24px rgba(0, 15, 69, 0.4)' }}>
                             Try Visualizer Engine <ArrowRight size={18} strokeWidth={2.5} />
                         </Link>
                     </motion.div>
@@ -936,7 +954,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#ffffff', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1100px', margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '48px', alignItems: 'center' }}>
                     <div>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>14-Day Free Trial</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>14-Day Free Trial</span>
                         <h2 style={{ fontSize: 'clamp(1.7rem, 3.5vw, 2.2rem)', fontWeight: 900, marginTop: '4px', marginBottom: '14px', color: '#0f172a', letterSpacing: '-0.02em', lineHeight: 1.2 }}>
                             Ready to Transform Your Showroom Sales?
                         </h2>
@@ -944,7 +962,7 @@ const HomeView = () => {
                             Improve sales conversions and customer satisfaction with realistic 2D and 3D surface visualization. Start your free trial today.
                         </p>
                         <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} style={{ display: 'inline-block' }}>
-                            <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', color: 'white', padding: '15px 30px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 6px 20px rgba(185,28,28,0.35)' }}>
+                            <Link to="/room-canvas" style={{ background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)', color: 'white', padding: '15px 30px', borderRadius: '12px', textDecoration: 'none', fontWeight: 800, fontSize: '0.98rem', display: 'inline-flex', alignItems: 'center', gap: '8px', boxShadow: '0 6px 20px rgba(0, 15, 69, 0.35)' }}>
                                 Get Started <ArrowRight size={18} strokeWidth={2.5} />
                             </Link>
                         </motion.div>
@@ -959,7 +977,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#fafafa', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '36px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Testimonials</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Testimonials</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>What Our Showroom Partners Say</h2>
                         <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.6 }}>Retailers, designers, and showrooms trust Tileverz.</p>
                     </div>
@@ -999,7 +1017,7 @@ const HomeView = () => {
             <section style={{ padding: '64px 5%', background: '#ffffff', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '920px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Support</span>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Support</span>
                         <h2 style={{ fontSize: 'clamp(1.75rem, 3.5vw, 2.1rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>Frequently Asked Questions</h2>
                         <p style={{ color: '#64748b', fontSize: '0.95rem', lineHeight: 1.6 }}>Quick answers about Tileverz room visualizer.</p>
                     </div>
@@ -1013,7 +1031,7 @@ const HomeView = () => {
                                     style={{
                                         border: '1px solid #e2e8f0',
                                         borderRadius: '14px',
-                                        background: isOpen ? '#fef2f2' : '#f8fafc',
+                                        background: isOpen ? 'rgba(0, 15, 69, 0.04)' : '#f8fafc',
                                         overflow: 'hidden'
                                     }}
                                 >
@@ -1037,7 +1055,7 @@ const HomeView = () => {
                                         <span>{faq.q}</span>
                                         <ChevronDown
                                             size={18}
-                                            color={isOpen ? '#b91c1c' : '#64748b'}
+                                            color={isOpen ? '#000F45' : '#64748b'}
                                             style={{
                                                 transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                                                 transition: 'transform 0.2s ease',
@@ -1059,7 +1077,7 @@ const HomeView = () => {
                                                     color: '#475569',
                                                     fontSize: '0.9rem',
                                                     lineHeight: 1.6,
-                                                    borderTop: '1px solid rgba(239, 68, 68, 0.1)',
+                                                    borderTop: '1px solid rgba(0, 15, 69, 0.08)',
                                                     paddingTop: '12px'
                                                 }}>
                                                     {faq.a}
@@ -1075,7 +1093,7 @@ const HomeView = () => {
             </section>
 
             {/* SECTION 10: FINAL CTA BANNER */}
-            <section style={{ padding: '64px 5%', background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
+            <section style={{ padding: '64px 5%', background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)', textAlign: 'center', position: 'relative', overflow: 'hidden' }}>
                 <div style={{ maxWidth: '640px', margin: '0 auto', position: 'relative', zIndex: 1 }}>
                     <h2 style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.2rem)', fontWeight: 900, marginBottom: '14px', color: '#ffffff', letterSpacing: '-0.02em', lineHeight: 1.25 }}>
                         Ready to Upgrade Your Wall &amp; Flooring Experience?
@@ -1084,7 +1102,7 @@ const HomeView = () => {
                         Join thousands of retailers, manufacturers, and interior designers. Start your free trial today.
                     </p>
                     <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} style={{ display: 'inline-block' }}>
-                        <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#ffffff', color: '#b91c1c', padding: '15px 34px', borderRadius: '12px', textDecoration: 'none', fontWeight: 900, fontSize: '0.98rem', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(0,0,0,0.2)' }}>
+                        <Link to="/room-canvas" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: '#ffffff', color: '#000F45', padding: '15px 34px', borderRadius: '12px', textDecoration: 'none', fontWeight: 900, fontSize: '0.98rem', letterSpacing: '0.02em', boxShadow: '0 8px 24px rgba(0, 15, 69, 0.25)' }}>
                             Get Started <ArrowRight size={18} strokeWidth={2.5} />
                         </Link>
                     </motion.div>
@@ -1097,8 +1115,8 @@ const HomeView = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '32px', marginBottom: '36px' }}>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                                <Box size={26} color="#dc2626" strokeWidth={2} />
-                                <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                                <Box size={26} color="#38bdf8" strokeWidth={2} />
+                                <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#38bdf8', fontWeight: 900 }}>verz</span></span>
                             </div>
                             <p style={{ fontSize: '0.85rem', lineHeight: 1.6, color: '#64748b' }}>
                                 Next-generation 2D &amp; 3D room visualizer engine for tiles, hardwood, marble, and wall coverings.
@@ -1116,7 +1134,7 @@ const HomeView = () => {
                         <div>
                             <h4 style={{ color: '#f8fafc', fontSize: '0.85rem', fontWeight: 900, marginBottom: '12px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Resources</h4>
                             <Link to="/login" style={{ display: 'block', color: '#94a3b8', fontSize: '0.85rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Login</Link>
-                            <Link to="/room-canvas" style={{ display: 'block', color: '#fca5a5', fontSize: '0.85rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
+                            <Link to="/room-canvas" style={{ display: 'block', color: '#93c5fd', fontSize: '0.85rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
                         </div>
                     </div>
                     <div style={{ borderTop: '1px solid #1e293b', paddingTop: '24px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b', fontWeight: 700 }}>

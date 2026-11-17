@@ -6,12 +6,17 @@
   <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
   <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="description" content="Tileverz — premium tile and room visualizer for walls, floors, and more." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,400&display=swap" rel="stylesheet" />
-  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;0,9..40,900;1,9..40,400&display=swap"
+    rel="stylesheet" />
+  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.svg" />
   <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
   <!--
       Notice the use of %PUBLIC_URL% in the tags above.
@@ -28,7 +33,7 @@
     window.deferredPwaPrompt = null;
     window.pwaInstalled = false;
 
-    window.addEventListener('beforeinstallprompt', function(e) {
+    window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       window.deferredPwaPrompt = e;
       console.log('[PWA] beforeinstallprompt captured early in head!');
@@ -37,7 +42,7 @@
       }
     });
 
-    window.addEventListener('appinstalled', function() {
+    window.addEventListener('appinstalled', function () {
       console.log('[PWA] App successfully installed!');
       window.pwaInstalled = true;
       window.deferredPwaPrompt = null;
@@ -47,17 +52,17 @@
     });
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').then(function(reg) {
+      navigator.serviceWorker.register('/sw.js').then(function (reg) {
         console.log('[PWA] ServiceWorker registered early:', reg.scope);
         reg.update();
-      }).catch(function(err) {
+      }).catch(function (err) {
         console.warn('[PWA] ServiceWorker registration error:', err);
       });
     }
   </script>
   <script>
     // React DevTools semver fix: ensure renderer.version is never empty (React 19 + DevTools)
-    (function() {
+    (function () {
       'use strict';
       var FALLBACK_VERSION = '19.0.0';
 
@@ -68,7 +73,7 @@
         return renderer;
       }
 
-      window.addEventListener('error', function(event) {
+      window.addEventListener('error', function (event) {
         if (event.message && (event.message.includes('semver') || event.message.includes('Invalid argument not valid semver'))) {
           event.preventDefault();
           event.stopPropagation();
@@ -77,7 +82,7 @@
         }
       }, true);
 
-      window.addEventListener('unhandledrejection', function(event) {
+      window.addEventListener('unhandledrejection', function (event) {
         if (event.reason && (event.reason.message && (event.reason.message.includes('semver') || event.reason.message.includes('Invalid argument')))) {
           event.preventDefault();
           console.warn('React DevTools semver error suppressed (React 19 compatibility).');
@@ -92,46 +97,46 @@
 
       var realMap = hook.renderers;
       var wrappedRenderers = {
-        get: function(key) { return ensureVersion(realMap.get(key)); },
-        set: function(key, val) { realMap.set(key, ensureVersion(val)); return wrappedRenderers; },
-        has: function(key) { return realMap.has(key); },
-        delete: function(key) { return realMap.delete(key); },
-        clear: function() { realMap.clear(); },
+        get: function (key) { return ensureVersion(realMap.get(key)); },
+        set: function (key, val) { realMap.set(key, ensureVersion(val)); return wrappedRenderers; },
+        has: function (key) { return realMap.has(key); },
+        delete: function (key) { return realMap.delete(key); },
+        clear: function () { realMap.clear(); },
         get size() { return realMap.size; },
-        forEach: function(cb, thiz) {
+        forEach: function (cb, thiz) {
           var self = this;
-          realMap.forEach(function(v, k, m) { cb.call(thiz, ensureVersion(v), k, self); });
+          realMap.forEach(function (v, k, m) { cb.call(thiz, ensureVersion(v), k, self); });
         },
-        keys: function() { return realMap.keys(); },
-        values: function() {
+        keys: function () { return realMap.keys(); },
+        values: function () {
           var it = realMap.values();
           return {
-            next: function() {
+            next: function () {
               var n = it.next();
               if (n.done) return n;
               return { value: ensureVersion(n.value), done: false };
             },
-            [Symbol.iterator]: function() { return this; }
+            [Symbol.iterator]: function () { return this; }
           };
         },
-        entries: function() {
+        entries: function () {
           var it = realMap.entries();
           return {
-            next: function() {
+            next: function () {
               var n = it.next();
               if (n.done) return n;
               return { value: [n.value[0], ensureVersion(n.value[1])], done: false };
             },
-            [Symbol.iterator]: function() { return this; }
+            [Symbol.iterator]: function () { return this; }
           };
         },
-        [Symbol.iterator]: function() { return wrappedRenderers.entries(); }
+        [Symbol.iterator]: function () { return wrappedRenderers.entries(); }
       };
       hook.renderers = wrappedRenderers;
 
       if (hook.registerRendererInterface) {
         var orig = hook.registerRendererInterface;
-        hook.registerRendererInterface = function(renderer) {
+        hook.registerRendererInterface = function (renderer) {
           ensureVersion(renderer);
           try { return orig.call(this, renderer); } catch (e) {
             if (e && e.message && (e.message.includes('semver') || e.message.includes('Invalid argument'))) return;
@@ -142,7 +147,7 @@
 
       var origConsoleError = (typeof console !== 'undefined' && typeof console.error === 'function') ? console.error.bind(console) : null;
       if (origConsoleError) {
-        console.error = function() {
+        console.error = function () {
           var msg = Array.prototype.join.call(arguments, ' ');
           if (msg && (msg.indexOf('semver') !== -1 || msg.indexOf('Invalid argument') !== -1)) return;
           origConsoleError.apply(console, arguments);
@@ -156,22 +161,28 @@
   <noscript>You need to enable JavaScript to run this app.</noscript>
   <div id="root"></div>
   <!-- Tileverz Installation Modal (Minimal, Clean UI) -->
-  <div id="pwa-install-modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 999999; align-items: center; justify-content: center; padding: 20px; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;">
-    <div id="pwa-modal-card" style="position: relative; background: #ffffff; width: 100%; max-width: 400px; border-radius: 20px; padding: 28px 24px 22px; box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05); text-align: center; border: 1px solid #e2e8f0; animation: pwaPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
-      
+  <div id="pwa-install-modal-overlay"
+    style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 999999; align-items: center; justify-content: center; padding: 20px; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;">
+    <div id="pwa-modal-card"
+      style="position: relative; background: #ffffff; width: 100%; max-width: 400px; border-radius: 20px; padding: 28px 24px 22px; box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(0, 0, 0, 0.05); text-align: center; border: 1px solid #e2e8f0; animation: pwaPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);">
+
       <!-- Minimalist Close Button -->
-      <button id="pwa-btn-close-x" style="position: absolute; top: 16px; right: 16px; width: 30px; height: 30px; border-radius: 50%; border: none; background: #f1f5f9; color: #64748b; font-size: 1.1rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;">
+      <button id="pwa-btn-close-x"
+        style="position: absolute; top: 16px; right: 16px; width: 30px; height: 30px; border-radius: 50%; border: none; background: #f1f5f9; color: #64748b; font-size: 1.1rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s ease;">
         &times;
       </button>
 
       <!-- App Icon -->
-      <div style="display: inline-flex; padding: 10px; border-radius: 18px; background: #ffffff; border: 1px solid #e2e8f0; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);">
-        <img src="%PUBLIC_URL%/logo192.png" alt="Tileverz Logo" style="width: 52px; height: 52px; border-radius: 12px; object-fit: contain;">
+      <div
+        style="display: inline-flex; padding: 10px 18px; border-radius: 18px; background: #ffffff; border: 1px solid #e2e8f0; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);">
+        <img src="%PUBLIC_URL%/logo_1.png" alt="Tileverz Logo"
+          style="height: 48px; max-width: 170px; object-fit: contain;">
       </div>
 
       <!-- Clean Minimal Badge -->
       <div style="margin-bottom: 8px;">
-        <span style="background: #f8fafc; color: #64748b; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; border: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.06em;">
+        <span
+          style="background: #f8fafc; color: #64748b; font-size: 0.7rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; border: 1px solid #e2e8f0; text-transform: uppercase; letter-spacing: 0.06em;">
           Desktop App
         </span>
       </div>
@@ -185,16 +196,19 @@
 
       <!-- Action Buttons -->
       <div id="pwa-standard-actions" style="display: flex; gap: 10px;">
-        <button id="pwa-btn-dismiss" style="flex: 1; padding: 11px 16px; border: 1px solid #e2e8f0; background: #ffffff; color: #475569; font-weight: 600; font-size: 0.88rem; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;">
+        <button id="pwa-btn-dismiss"
+          style="flex: 1; padding: 11px 16px; border: 1px solid #e2e8f0; background: #ffffff; color: #475569; font-weight: 600; font-size: 0.88rem; border-radius: 12px; cursor: pointer; transition: all 0.15s ease;">
           Maybe Later
         </button>
-        <button id="pwa-btn-install" style="flex: 1.25; padding: 11px 18px; border: none; background: #b91c1c; color: #ffffff; font-weight: 700; font-size: 0.88rem; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(185, 28, 28, 0.28); transition: all 0.15s ease;">
+        <button id="pwa-btn-install"
+          style="flex: 1.25; padding: 11px 18px; border: none; background: #0f172a; color: #ffffff; font-weight: 700; font-size: 0.88rem; border-radius: 12px; cursor: pointer; box-shadow: 0 4px 14px rgba(185, 28, 28, 0.28); transition: all 0.15s ease;">
           Install Now
         </button>
       </div>
 
       <!-- iOS Instructions Container -->
-      <div id="pwa-ios-instructions" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; text-align: left; margin-bottom: 10px;">
+      <div id="pwa-ios-instructions"
+        style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; text-align: left; margin-bottom: 10px;">
         <div style="font-weight: 700; color: #0f172a; font-size: 0.82rem; margin-bottom: 8px;">
           Install on iOS (Safari)
         </div>
@@ -203,13 +217,15 @@
           <li>Scroll down and tap Add to Home Screen.</li>
           <li>Tap Add in the top-right corner.</li>
         </ol>
-        <button id="pwa-btn-ios-close" style="width: 100%; margin-top: 12px; padding: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-weight: 600; font-size: 0.82rem; border-radius: 8px; cursor: pointer;">
+        <button id="pwa-btn-ios-close"
+          style="width: 100%; margin-top: 12px; padding: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-weight: 600; font-size: 0.82rem; border-radius: 8px; cursor: pointer;">
           Got it
         </button>
       </div>
 
       <!-- Subtle Desktop Address Bar Hint -->
-      <div id="pwa-desktop-hint" style="display: none; margin-top: 12px; font-size: 0.78rem; color: #64748b; background: #f8fafc; border: 1px solid #f1f5f9; padding: 8px 12px; border-radius: 10px; line-height: 1.4;">
+      <div id="pwa-desktop-hint"
+        style="display: none; margin-top: 12px; font-size: 0.78rem; color: #64748b; background: #f8fafc; border: 1px solid #f1f5f9; padding: 8px 12px; border-radius: 10px; line-height: 1.4;">
         You can also install directly from your browser's address bar.
       </div>
 
@@ -218,19 +234,30 @@
 
   <style>
     @keyframes pwaPop {
-      0% { opacity: 0; transform: scale(0.95) translateY(10px); }
-      100% { opacity: 1; transform: scale(1) translateY(0); }
+      0% {
+        opacity: 0;
+        transform: scale(0.95) translateY(10px);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+      }
     }
+
     #pwa-btn-install:hover {
       background: #991b1b;
     }
+
     #pwa-btn-install:active {
       transform: scale(0.98);
     }
+
     #pwa-btn-dismiss:hover {
       background: #f8fafc;
       border-color: #cbd5e1;
     }
+
     #pwa-btn-close-x:hover {
       background: #e2e8f0;
       color: #0f172a;
@@ -238,12 +265,12 @@
   </style>
 
   <script>
-    (function() {
+    (function () {
       // 1. Standalone / Already Installed Check
       function isAppAlreadyInstalled() {
         return window.matchMedia('(display-mode: standalone)').matches ||
-               window.navigator.standalone === true ||
-               document.referrer.includes('android-app://');
+          window.navigator.standalone === true ||
+          document.referrer.includes('android-app://');
       }
 
       var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
@@ -259,7 +286,7 @@
       var urlParams = new URLSearchParams(window.location.search);
       var forceInstallParam = urlParams.has('install');
 
-      window.showPwaModal = function() {
+      window.showPwaModal = function () {
         if (isAppAlreadyInstalled()) {
           console.log('[PWA] Tileverz is already running in standalone mode.');
           return;
@@ -272,7 +299,7 @@
 
         if (modalOverlay) {
           modalOverlay.style.display = 'flex';
-          
+
           if (isIOS) {
             if (stdActions) stdActions.style.display = 'none';
             if (iosBox) iosBox.style.display = 'block';
@@ -286,14 +313,14 @@
         }
       };
 
-      window.hideInstallModal = function() {
+      window.hideInstallModal = function () {
         if (modalOverlay) {
           modalOverlay.style.display = 'none';
         }
         sessionStorage.setItem('tv_install_dismissed', 'true');
       };
 
-      window.triggerInstallPrompt = function() {
+      window.triggerInstallPrompt = function () {
         sessionStorage.removeItem('tv_install_dismissed');
         window.showPwaModal();
       };
@@ -304,14 +331,14 @@
       function attemptInstall() {
         window.userWantsInstall = true;
         var p = window.deferredPwaPrompt;
-        
+
         if (p) {
-          p.prompt().then(function(result) {
+          p.prompt().then(function (result) {
             console.log('[PWA] User choice:', result ? result.outcome : 'unknown');
             if (result && result.outcome === 'accepted') {
               window.hideInstallModal();
             }
-          }).catch(function(err) {
+          }).catch(function (err) {
             console.warn('[PWA] Prompt error:', err);
           });
         } else if (isIOS) {
@@ -323,16 +350,16 @@
             btnInstall.innerHTML = 'Starting...';
           }
           var retries = 0;
-          var interval = setInterval(function() {
+          var interval = setInterval(function () {
             retries++;
             if (window.deferredPwaPrompt) {
               clearInterval(interval);
               if (btnInstall) btnInstall.innerHTML = 'Install Now';
-              window.deferredPwaPrompt.prompt().then(function(res) {
+              window.deferredPwaPrompt.prompt().then(function (res) {
                 if (res && res.outcome === 'accepted') {
                   window.hideInstallModal();
                 }
-              }).catch(function(e) {
+              }).catch(function (e) {
                 console.warn('[PWA] Delayed prompt error:', e);
               });
             } else if (retries >= 8) {
@@ -366,7 +393,7 @@
 
       // Close modal if user clicks on outer backdrop
       if (modalOverlay) {
-        modalOverlay.addEventListener('click', function(e) {
+        modalOverlay.addEventListener('click', function (e) {
           if (e.target === modalOverlay) {
             window.hideInstallModal();
           }
@@ -378,14 +405,14 @@
         if (window.deferredPwaPrompt) {
           window.showPwaModal();
         } else {
-          setTimeout(function() {
+          setTimeout(function () {
             window.showPwaModal();
           }, 500);
         }
       }
 
       // If user clicked Install while prompt was loading, auto-trigger immediately when event arrives
-      window.addEventListener('beforeinstallprompt', function(e) {
+      window.addEventListener('beforeinstallprompt', function (e) {
         if (window.userWantsInstall && window.deferredPwaPrompt) {
           window.deferredPwaPrompt.prompt();
         }

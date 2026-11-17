@@ -65,7 +65,7 @@ class ModelErrorBoundary extends React.Component {
               onClick={this.handleRetry}
               style={{
                 padding: "10px 20px",
-                background: "linear-gradient(135deg, #dc2626 0%, #ea580c 100%)",
+                background: "linear-gradient(135deg, #000F45 0%, #001a6e 100%)",
                 color: "white",
                 border: "none",
                 borderRadius: "8px",

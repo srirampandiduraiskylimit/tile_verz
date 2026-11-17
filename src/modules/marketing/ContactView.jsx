@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Mail, Phone, MapPin, Send, CheckCircle2, Box, Sparkles, Clock, ShieldCheck, ArrowRight, ChevronDown, MessageSquare, Building2, UserCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import SEO from '../../components/SEO';
+import { useApp } from '../../context/AppContext';
 import { contactApi } from '../../services/api';
 import { toastError, toastSuccess } from '../../utils/toast';
 
@@ -13,6 +14,9 @@ const CONTACT_FAQS = [
 ];
 
 const ContactView = () => {
+    const { settings } = useApp();
+    const isDark = settings?.theme === 'dark';
+
     const [sent, setSent] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -88,9 +92,9 @@ const ContactView = () => {
     };
 
     return (
-        <div style={{
-            background: '#ffffff',
-            color: '#0f172a',
+        <div className="marketing-page-root" style={{
+            background: isDark ? '#090d16' : '#ffffff',
+            color: isDark ? '#f8fafc' : '#0f172a',
             minHeight: '100vh',
             fontFamily: '"DM Sans", "Inter", system-ui, sans-serif',
             overflowX: 'hidden'
@@ -102,32 +106,35 @@ const ContactView = () => {
             />
 
             {/* STICKY GLASS NAVIGATION */}
-            <nav style={{
+            <nav className="marketing-navbar" style={{
                 padding: '14px 5%',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: '12px',
-                background: 'rgba(255, 255, 255, 0.94)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                borderBottom: '1px solid rgba(0,0,0,0.06)',
+                background: isDark ? '#0d1322' : '#ffffff',
+                borderBottom: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.08)',
                 position: 'sticky',
                 top: 0,
                 zIndex: 100,
             }}>
-                <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#0f172a', flexShrink: 0 }}>
-                    <Box size={28} color="#b91c1c" strokeWidth={2.2} />
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>Tile<span style={{ color: '#b91c1c', fontWeight: 900 }}>verz</span></span>
+                <Link to="/" className="marketing-nav-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }} aria-label="Tileverz Home">
+                    <div className="marketing-logo-container">
+                        <img
+                            src="/logo.png"
+                            alt="Tileverz"
+                            className="marketing-logo-img"
+                        />
+                    </div>
                 </Link>
                 <div style={{ display: 'flex', gap: '18px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-                    <Link to="/features" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Features</Link>
-                    <Link to="/contact" style={{ color: '#b91c1c', textDecoration: 'none', fontWeight: 800, fontSize: '0.88rem' }}>Contact</Link>
-                    <Link to="/login" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Login</Link>
+                    <Link to="/features" style={{ color: isDark ? '#94a3b8' : '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Features</Link>
+                    <Link to="/contact" style={{ color: isDark ? '#38bdf8' : '#000F45', textDecoration: 'none', fontWeight: 800, fontSize: '0.88rem', borderBottom: `2px solid ${isDark ? '#38bdf8' : '#000F45'}`, paddingBottom: '2px' }}>Contact</Link>
+                    <Link to="/login" style={{ color: isDark ? '#94a3b8' : '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Login</Link>
                     <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                         <Link to="/room-canvas" style={{
-                            background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                             padding: '10px 22px',
                             borderRadius: '8px',
                             color: 'white',
@@ -135,7 +142,7 @@ const ContactView = () => {
                             fontWeight: 800,
                             fontSize: '0.88rem',
                             letterSpacing: '0.02em',
-                            boxShadow: '0 4px 14px rgba(185,28,28,0.3)'
+                            boxShadow: '0 4px 14px rgba(0, 15, 69, 0.25)'
                         }}>
                             Get Started
                         </Link>
@@ -144,7 +151,7 @@ const ContactView = () => {
             </nav>
 
             {/* MAIN CONTACT CONTAINER */}
-            <section style={{ padding: '60px 5% 80px', background: 'linear-gradient(180deg, #ffffff 0%, #fafafa 100%)' }}>
+            <section style={{ padding: '60px 5% 80px', background: isDark ? 'linear-gradient(180deg, #090d16 0%, #0d1322 100%)' : 'linear-gradient(180deg, #ffffff 0%, #fafafa 100%)' }}>
                 <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
 
                     {/* PAGE HEADER */}
@@ -156,11 +163,11 @@ const ContactView = () => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                background: '#fef2f2',
-                                border: '1px solid #fecaca',
+                                background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.05)',
+                                border: isDark ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(0, 15, 69, 0.15)',
                                 padding: '6px 16px',
                                 borderRadius: '20px',
-                                color: '#b91c1c',
+                                color: isDark ? '#38bdf8' : '#000F45',
                                 fontSize: '0.78rem',
                                 fontWeight: 800,
                                 letterSpacing: '0.12em',
@@ -168,18 +175,25 @@ const ContactView = () => {
                                 marginBottom: '14px'
                             }}
                         >
-                            <Sparkles size={14} color="#b91c1c" /> Showroom &amp; Technical Support Team
+                            <Sparkles size={14} color={isDark ? '#38bdf8' : '#000F45'} /> Showroom &amp; Technical Support Team
                         </motion.div>
                         <h1 style={{
                             fontSize: 'clamp(2.2rem, 5vw, 3.2rem)',
                             fontWeight: 900,
-                            color: '#0f172a',
+                            color: isDark ? '#f8fafc' : '#0f172a',
                             letterSpacing: '-0.03em',
                             marginBottom: '14px'
                         }}>
-                            Let's Discuss <span style={{ background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', backgroundClip: 'text' }}>Your Space &amp; Catalog</span>
+                            Let's Discuss <span style={{
+                                background: isDark
+                                    ? 'linear-gradient(135deg, #60a5fa 0%, #93c5fd 50%, #38bdf8 100%)'
+                                    : 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
+                                WebkitBackgroundClip: 'text',
+                                WebkitTextFillColor: 'transparent',
+                                backgroundClip: 'text'
+                            }}>Your Space &amp; Catalog</span>
                         </h1>
-                        <p style={{ fontSize: '1.05rem', color: '#64748b', maxWidth: '620px', margin: '0 auto', lineHeight: 1.6 }}>
+                        <p style={{ fontSize: '1.05rem', color: isDark ? '#94a3b8' : '#64748b', maxWidth: '620px', margin: '0 auto', lineHeight: 1.6 }}>
                             Whether you are a showroom retailer, tile manufacturer, interior architect, or contractor, our surface visualizer team is here to support your growth.
                         </p>
                     </div>
@@ -203,33 +217,33 @@ const ContactView = () => {
                             </h2>
 
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', marginBottom: '36px' }}>
-                                <motion.div whileHover={{ x: 4 }} style={{ background: '#ffffff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <motion.div whileHover={{ x: 4 }} style={{ background: isDark ? '#111827' : '#ffffff', padding: '20px', borderRadius: '16px', border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)', color: isDark ? '#38bdf8' : '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         <Mail size={22} />
                                     </div>
                                     <div>
                                         <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Email Us</div>
-                                        <a href="mailto:tileverz.25@gmail.com" style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a', textDecoration: 'none' }}>tileverz.25@gmail.com</a>
+                                        <a href="mailto:tileverz.25@gmail.com" style={{ fontSize: '1rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', textDecoration: 'none' }}>tileverz.25@gmail.com</a>
                                     </div>
                                 </motion.div>
 
-                                <motion.div whileHover={{ x: 4 }} style={{ background: '#ffffff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <motion.div whileHover={{ x: 4 }} style={{ background: isDark ? '#111827' : '#ffffff', padding: '20px', borderRadius: '16px', border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)', color: isDark ? '#38bdf8' : '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         <Phone size={22} />
                                     </div>
                                     <div>
                                         <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Call Us Directly</div>
-                                        <a href="tel:+919789227222" style={{ fontSize: '1rem', fontWeight: 900, color: '#0f172a', textDecoration: 'none' }}>+91 9789227222</a>
+                                        <a href="tel:+919789227222" style={{ fontSize: '1rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', textDecoration: 'none' }}>+91 9789227222</a>
                                     </div>
                                 </motion.div>
 
-                                <motion.div whileHover={{ x: 4 }} style={{ background: '#ffffff', padding: '20px', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
-                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: '#fef2f2', color: '#b91c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <motion.div whileHover={{ x: 4 }} style={{ background: isDark ? '#111827' : '#ffffff', padding: '20px', borderRadius: '16px', border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0', boxShadow: '0 4px 16px rgba(0,0,0,0.02)', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                    <div style={{ width: '48px', height: '48px', borderRadius: '12px', background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)', color: isDark ? '#38bdf8' : '#000F45', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                                         <MapPin size={22} />
                                     </div>
                                     <div>
                                         <div style={{ fontSize: '0.78rem', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Headquarters</div>
-                                        <div style={{ fontSize: '0.95rem', fontWeight: 800, color: '#0f172a' }}>Bangalore, Karnataka, India</div>
+                                        <div style={{ fontSize: '0.95rem', fontWeight: 800, color: isDark ? '#f8fafc' : '#0f172a' }}>Bangalore, Karnataka, India</div>
                                     </div>
                                 </motion.div>
                             </div>
@@ -258,11 +272,11 @@ const ContactView = () => {
                             animate={{ opacity: 1, x: 0 }}
                             transition={{ duration: 0.4, delay: 0.1 }}
                             style={{
-                                background: '#ffffff',
+                                background: isDark ? '#111827' : '#ffffff',
                                 padding: 'clamp(28px, 4vw, 40px)',
                                 borderRadius: '24px',
                                 boxShadow: '0 20px 50px rgba(15, 23, 42, 0.08)',
-                                border: '1px solid #e2e8f0'
+                                border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0'
                             }}
                         >
                             {sent ? (
@@ -270,15 +284,15 @@ const ContactView = () => {
                                     <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 20px' }}>
                                         <CheckCircle2 size={40} />
                                     </div>
-                                    <h2 style={{ fontSize: '1.6rem', fontWeight: 900, color: '#0f172a', marginBottom: '8px', letterSpacing: '-0.02em' }}>Message Received</h2>
-                                    <p style={{ color: '#64748b', fontSize: '0.98rem', marginBottom: '28px', lineHeight: 1.6 }}>
+                                    <h2 style={{ fontSize: '1.6rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', marginBottom: '8px', letterSpacing: '-0.02em' }}>Message Received</h2>
+                                    <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.98rem', marginBottom: '28px', lineHeight: 1.6 }}>
                                         Thank you for reaching out! Our showroom specialist will review your request and get back to you within 24 hours.
                                     </p>
                                     <button
                                         type="button"
                                         onClick={() => setSent(false)}
                                         style={{
-                                            background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                                            background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                                             color: 'white',
                                             border: 'none',
                                             padding: '14px 28px',
@@ -286,7 +300,7 @@ const ContactView = () => {
                                             cursor: 'pointer',
                                             fontWeight: 800,
                                             fontSize: '0.95rem',
-                                            boxShadow: '0 4px 14px rgba(185,28,28,0.3)'
+                                            boxShadow: '0 4px 14px rgba(0, 15, 69, 0.25)'
                                         }}
                                     >
                                         Send Another Inquiry
@@ -294,12 +308,12 @@ const ContactView = () => {
                                 </div>
                             ) : (
                                 <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                                    <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a', marginBottom: '4px', letterSpacing: '-0.02em' }}>
+                                    <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', marginBottom: '4px', letterSpacing: '-0.02em' }}>
                                         Send Us a Message
                                     </h2>
 
                                     {error && (
-                                        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', padding: '12px 16px', borderRadius: '10px', fontSize: '0.88rem', fontWeight: 700 }}>
+                                        <div style={{ background: isDark ? 'rgba(0, 15, 69, 0.3)' : 'rgba(0, 15, 69, 0.05)', border: '1px solid rgba(0, 15, 69, 0.2)', color: isDark ? '#38bdf8' : '#000F45', padding: '12px 16px', borderRadius: '10px', fontSize: '0.88rem', fontWeight: 700 }}>
                                             {error}
                                         </div>
                                     )}
@@ -380,16 +394,17 @@ const ContactView = () => {
                                             style={{
                                                 padding: '14px 16px',
                                                 borderRadius: '10px',
-                                                border: '1px solid #e2e8f0',
+                                                border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                                                 minHeight: '130px',
                                                 outline: 'none',
                                                 fontSize: '0.92rem',
                                                 resize: 'vertical',
                                                 fontFamily: 'inherit',
-                                                background: '#ffffff'
+                                                background: isDark ? '#1e293b' : '#ffffff',
+                                                color: isDark ? '#f8fafc' : '#0f172a'
                                             }}
-                                            onFocus={(e) => { e.target.style.borderColor = '#b91c1c'; }}
-                                            onBlur={(e) => { e.target.style.borderColor = '#e2e8f0'; }}
+                                            onFocus={(e) => { e.target.style.borderColor = '#000F45'; }}
+                                            onBlur={(e) => { e.target.style.borderColor = isDark ? '#334155' : '#e2e8f0'; }}
                                         />
                                     </div>
 
@@ -397,7 +412,7 @@ const ContactView = () => {
                                         type="submit"
                                         disabled={loading}
                                         style={{
-                                            background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                                            background: loading ? '#cbd5e1' : 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                                             color: 'white',
                                             border: 'none',
                                             padding: '16px 24px',
@@ -410,7 +425,7 @@ const ContactView = () => {
                                             justifyContent: 'center',
                                             gap: '10px',
                                             marginTop: '6px',
-                                            boxShadow: loading ? 'none' : '0 6px 20px rgba(185,28,28,0.35)',
+                                            boxShadow: loading ? 'none' : '0 6px 20px rgba(0, 15, 69, 0.3)',
                                             transition: 'transform 0.2s ease'
                                         }}
                                     >
@@ -425,11 +440,11 @@ const ContactView = () => {
             </section>
 
             {/* FREQUENTLY ASKED QUESTIONS */}
-            <section style={{ padding: '60px 5%', background: '#fafafa', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+            <section style={{ padding: '60px 5%', background: isDark ? '#0d1322' : '#fafafa', borderTop: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '900px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Onboarding FAQ</span>
-                        <h2 style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.1rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: '#0f172a', letterSpacing: '-0.02em' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.18em', textTransform: 'uppercase' }}>Onboarding FAQ</span>
+                        <h2 style={{ fontSize: 'clamp(1.6rem, 3.5vw, 2.1rem)', fontWeight: 900, marginTop: '4px', marginBottom: '10px', color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em' }}>
                             Common Questions Before Getting Started
                         </h2>
                     </div>
@@ -441,9 +456,9 @@ const ContactView = () => {
                                 <div
                                     key={i}
                                     style={{
-                                        border: '1px solid #e2e8f0',
+                                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                         borderRadius: '14px',
-                                        background: isOpen ? '#fef2f2' : '#ffffff',
+                                        background: isOpen ? (isDark ? 'rgba(0, 15, 69, 0.4)' : 'rgba(0, 15, 69, 0.04)') : (isDark ? '#111827' : '#ffffff'),
                                         overflow: 'hidden',
                                         boxShadow: '0 2px 8px rgba(0,0,0,0.02)'
                                     }}
@@ -462,13 +477,13 @@ const ContactView = () => {
                                             textAlign: 'left',
                                             fontSize: '0.98rem',
                                             fontWeight: 800,
-                                            color: '#0f172a'
+                                            color: isDark ? '#f8fafc' : '#0f172a'
                                         }}
                                     >
                                         <span>{faq.q}</span>
                                         <ChevronDown
                                             size={18}
-                                            color={isOpen ? '#b91c1c' : '#64748b'}
+                                            color={isOpen ? (isDark ? '#38bdf8' : '#000F45') : '#64748b'}
                                             style={{
                                                 transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                                                 transition: 'transform 0.2s ease',
@@ -487,10 +502,10 @@ const ContactView = () => {
                                             >
                                                 <div style={{
                                                     padding: '0 20px 16px',
-                                                    color: '#475569',
+                                                    color: isDark ? '#cbd5e1' : '#475569',
                                                     fontSize: '0.9rem',
                                                     lineHeight: 1.6,
-                                                    borderTop: '1px solid rgba(239, 68, 68, 0.1)',
+                                                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 15, 69, 0.08)',
                                                     paddingTop: '12px'
                                                 }}>
                                                     {faq.a}
@@ -511,8 +526,8 @@ const ContactView = () => {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '32px', marginBottom: '36px' }}>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '14px' }}>
-                                <Box size={26} color="#dc2626" strokeWidth={2} />
-                                <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#dc2626', fontWeight: 900 }}>verz</span></span>
+                                <Box size={26} color="#38bdf8" strokeWidth={2} />
+                                <span style={{ fontWeight: 900, color: '#f8fafc', fontSize: '1.2rem', letterSpacing: '-0.02em' }}>Tile<span style={{ color: '#38bdf8', fontWeight: 900 }}>verz</span></span>
                             </div>
                             <p style={{ fontSize: '0.85rem', lineHeight: 1.6, color: '#64748b' }}>
                                 Next-generation 2D &amp; 3D room visualizer engine for tiles, hardwood, marble, and wall coverings.
@@ -530,7 +545,7 @@ const ContactView = () => {
                         <div>
                             <h4 style={{ color: '#f8fafc', fontSize: '0.85rem', fontWeight: 900, marginBottom: '12px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Resources</h4>
                             <Link to="/login" style={{ display: 'block', color: '#94a3b8', fontSize: '0.85rem', textDecoration: 'none', marginBottom: '8px', fontWeight: 700 }}>Login</Link>
-                            <Link to="/room-canvas" style={{ display: 'block', color: '#fca5a5', fontSize: '0.85rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
+                            <Link to="/room-canvas" style={{ display: 'block', color: '#93c5fd', fontSize: '0.85rem', textDecoration: 'none', fontWeight: 800 }}>Try for Free</Link>
                         </div>
                     </div>
                     <div style={{ borderTop: '1px solid #1e293b', paddingTop: '24px', textAlign: 'center', fontSize: '0.8rem', color: '#64748b', fontWeight: 700 }}>
@@ -575,9 +590,9 @@ const InputGroup = ({ label, type, placeholder, value = '', onChange, onBlur, re
                 background: '#ffffff',
                 color: '#0f172a'
             }}
-            onFocus={(e) => { e.target.style.borderColor = error ? '#ef4444' : '#b91c1c'; }}
+            onFocus={(e) => { e.target.style.borderColor = error ? '#ef4444' : '#000F45'; }}
         />
-        {error && <span style={{ fontSize: '0.78rem', color: '#dc2626', fontWeight: 700 }}>{error}</span>}
+        {error && <span style={{ fontSize: '0.78rem', color: '#ef4444', fontWeight: 700 }}>{error}</span>}
     </div>
 );
 

@@ -30,26 +30,20 @@ export function beginNewAuthSession() {
 
 export function clearAllAuthStorage() {
   try {
-    localStorage.clear();
-  } catch (_) {
-    try {
-      localStorage.removeItem('token');
-      localStorage.removeItem(LS_AUTH_SESSION_ID);
-      localStorage.removeItem('guestSessionExpiry');
-      localStorage.removeItem('guestUsedAt');
-      localStorage.removeItem('guestEverUsed');
-      localStorage.removeItem('guestCooldownUntil');
-      localStorage.removeItem('tv_manual_logout_at');
-    } catch (_) {}
-  }
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    localStorage.removeItem(LS_AUTH_SESSION_ID);
+    localStorage.removeItem('guestSessionExpiry');
+    localStorage.removeItem('guestUsedAt');
+    localStorage.removeItem('guestEverUsed');
+    localStorage.removeItem('guestCooldownUntil');
+    localStorage.removeItem('tv_manual_logout_at');
+  } catch (_) {}
   try {
-    sessionStorage.clear();
-  } catch (_) {
-    try {
-      sessionStorage.removeItem(SS_BOUND_SESSION);
-      sessionStorage.removeItem(SS_SUPERSEDED);
-    } catch (_) {}
-  }
+    sessionStorage.removeItem(SS_BOUND_SESSION);
+    sessionStorage.removeItem(SS_SUPERSEDED);
+    sessionStorage.removeItem('tv_toast_session_superseded');
+  } catch (_) {}
 }
 
 export function isAuthSuperseded() {
@@ -98,13 +92,23 @@ export function syncTabAuthSessionWithStorage() {
   }
 }
 
-/** Redux initial token: null if this tab was superseded by a login elsewhere. */
+/** Redux initial token: returns token from localStorage if valid; cleans up superseded state on explicit reload. */
 export function readInitialAuthTokenForStore() {
   if (typeof window === 'undefined') return null;
-  syncTabAuthSessionWithStorage();
-  if (isAuthSuperseded()) return null;
   try {
-    return localStorage.getItem('token') || null;
+    const token = localStorage.getItem('token');
+    if (!token) return null;
+
+    // When the user is reloading or actively visiting the site in this tab with a valid token,
+    // re-bind to the active session id so reload NEVER signs out the user.
+    let sid = localStorage.getItem(LS_AUTH_SESSION_ID);
+    if (!sid) {
+      sid = newSessionId();
+      localStorage.setItem(LS_AUTH_SESSION_ID, sid);
+    }
+    sessionStorage.setItem(SS_BOUND_SESSION, sid);
+    sessionStorage.removeItem(SS_SUPERSEDED);
+    return token;
   } catch (_) {
     return null;
   }

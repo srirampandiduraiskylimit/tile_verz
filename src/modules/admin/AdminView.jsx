@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useAppSelector } from '../../store/hooks';
+import { useApp } from '../../context/AppContext';
 import {
     getAppSettings,
     updateAppSettings,
@@ -14,7 +15,7 @@ import {
     deleteVisualizerTile,
     updateVisualizerTile,
 } from '../../services/api';
-import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff } from 'lucide-react';
+import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff, ShieldCheck, ShieldAlert, KeyRound } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
 import { TILE_SIZE_OPTIONS, UPLOAD_TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
 function summarizeTileVisibility(tile, userLabelById) {
@@ -35,6 +36,8 @@ function summarizeTileVisibility(tile, userLabelById) {
 }
 
 export default function AdminView() {
+    const { settings } = useApp();
+    const isDark = (settings?.theme || 'dark') === 'dark';
     const user = useAppSelector((state) => state.auth.user);
     const isSuperAdmin = user?.role === 'superAdmin';
     const isAdmin = user?.role === 'admin';
@@ -277,6 +280,27 @@ export default function AdminView() {
         } catch (err) {
             setError(err.response?.data?.error || 'Failed to delete');
             toastError(err, 'Failed to delete user');
+        } finally {
+            setActioningId(null);
+        }
+    };
+
+    const handleResetUser2FA = async (targetUser) => {
+        const ok = await confirmToast({
+            title: 'Reset 2FA for user?',
+            description: `Two-Factor Authentication for ${targetUser.name} (${targetUser.email}) will be disabled. They will be able to log in with just their password.`,
+            confirmLabel: 'Reset 2FA',
+        });
+        if (!ok) return;
+        setActioningId(targetUser._id);
+        setError(null);
+        try {
+            await authApi.resetUser2FA(targetUser._id);
+            setUsers((prev) => prev.map((u) => (u._id === targetUser._id ? { ...u, isTwoFactorEnabled: false } : u)));
+            toastSuccess(`2FA has been disabled for ${targetUser.name}`);
+        } catch (err) {
+            setError(err.response?.data?.error || 'Failed to reset 2FA');
+            toastError(err, 'Failed to reset 2FA');
         } finally {
             setActioningId(null);
         }
@@ -573,7 +597,8 @@ export default function AdminView() {
                         className={activeModule === 'control' ? 'active' : ''}
                         onClick={() => setActiveModule('control')}
                     >
-                        <Database size={18} /> Control Setting
+                        <span className="admin-tab-icon"><Database size={18} /></span>
+                        <span className="admin-tab-label">Control Setting</span>
                     </button>
                 )}
                 <button
@@ -581,7 +606,9 @@ export default function AdminView() {
                     className={activeModule === 'users' ? 'active' : ''}
                     onClick={() => setActiveModule('users')}
                 >
-                    <Users size={18} /> User Module
+                    <span className="admin-tab-icon"><Users size={18} /></span>
+                    <span className="admin-tab-label">User Module</span>
+                    {users?.length > 0 && <span className="admin-tab-badge">{users.length}</span>}
                 </button>
                 {(isSuperAdmin || isAdmin) && (
                     <button
@@ -589,7 +616,8 @@ export default function AdminView() {
                         className={activeModule === 'assets' ? 'active' : ''}
                         onClick={() => setActiveModule('assets')}
                     >
-                        <FolderOpen size={18} /> Room Assets
+                        <span className="admin-tab-icon"><FolderOpen size={18} /></span>
+                        <span className="admin-tab-label">Room Assets</span>
                     </button>
                 )}
                 <button
@@ -597,7 +625,9 @@ export default function AdminView() {
                     className={activeModule === 'contact' ? 'active' : ''}
                     onClick={() => setActiveModule('contact')}
                 >
-                    <Mail size={18} /> Contact
+                    <span className="admin-tab-icon"><Mail size={18} /></span>
+                    <span className="admin-tab-label">Contact</span>
+                    {contacts?.length > 0 && <span className="admin-tab-badge">{contacts.length}</span>}
                 </button>
             </div>
 
@@ -632,14 +662,14 @@ export default function AdminView() {
                         </>
                     )}
 
-                    <hr style={{ margin: '1.5rem 0', border: 'none', borderTop: '1px solid #e2e8f0' }} />
+                    <hr style={{ margin: '1.5rem 0', border: 'none', borderTop: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}` }} />
 
-                    <h2 style={{ marginBottom: '0.5rem', fontSize: '1.25rem', color: '#0f172a' }}>Design &amp; Room Canvas</h2>
+                    <h2 style={{ marginBottom: '0.5rem', fontSize: '1.25rem', color: isDark ? '#f8fafc' : '#0f172a' }}>Design &amp; Room Canvas</h2>
                     <p className="admin-card__hint">Configure tile picker UI and role features. All changes require OTP verification.</p>
 
                     <div style={{ marginBottom: '1.25rem' }}>
-                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem' }}>Tile picker UI mode</div>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 0.5rem 0' }}>How tiles are shown in Room Canvas sidepanel: dropdown + search, or full list only.</p>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#475569', marginBottom: '0.5rem' }}>Tile picker UI mode</div>
+                        <p style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', margin: '0 0 0.5rem 0' }}>How tiles are shown in Room Canvas sidepanel: dropdown + search, or full list only.</p>
                         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                             <button
                                 type="button"
@@ -648,9 +678,9 @@ export default function AdminView() {
                                 style={{
                                     padding: '0.6rem 1rem',
                                     borderRadius: '10px',
-                                    border: tilePickerMode === 'dropdown' ? '2px solid #dc2626' : '1px solid #e2e8f0',
-                                    background: tilePickerMode === 'dropdown' ? '#fef2f2' : '#fff',
-                                    color: tilePickerMode === 'dropdown' ? '#dc2626' : '#64748b',
+                                    border: tilePickerMode === 'dropdown' ? '2px solid #000F45' : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
+                                    background: tilePickerMode === 'dropdown' ? (isDark ? 'rgba(0, 15, 69, 0.4)' : '#eef2ff') : (isDark ? '#1e293b' : '#fff'),
+                                    color: tilePickerMode === 'dropdown' ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#cbd5e1' : '#64748b'),
                                     fontWeight: 600,
                                     fontSize: '0.875rem',
                                     cursor: featureSavePending ? 'not-allowed' : 'pointer',
@@ -665,9 +695,9 @@ export default function AdminView() {
                                 style={{
                                     padding: '0.6rem 1rem',
                                     borderRadius: '10px',
-                                    border: tilePickerMode === 'fullList' ? '2px solid #0f172a' : '1px solid #e2e8f0',
-                                    background: tilePickerMode === 'fullList' ? '#0f172a' : '#fff',
-                                    color: tilePickerMode === 'fullList' ? '#fff' : '#64748b',
+                                    border: tilePickerMode === 'fullList' ? (isDark ? '2px solid #ef4444' : '2px solid #0f172a') : (isDark ? '1px solid #334155' : '1px solid #e2e8f0'),
+                                    background: tilePickerMode === 'fullList' ? (isDark ? 'rgba(239, 68, 68, 0.2)' : '#0f172a') : (isDark ? '#1e293b' : '#fff'),
+                                    color: tilePickerMode === 'fullList' ? (isDark ? '#f87171' : '#fff') : (isDark ? '#cbd5e1' : '#64748b'),
                                     fontWeight: 600,
                                     fontSize: '0.875rem',
                                     cursor: featureSavePending ? 'not-allowed' : 'pointer',
@@ -676,36 +706,36 @@ export default function AdminView() {
                                 Full List
                             </button>
                         </div>
-                        {featureSavePending && <span style={{ fontSize: '0.8rem', color: '#64748b', marginLeft: '0.5rem' }}>Saving…</span>}
+                        {featureSavePending && <span style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', marginLeft: '0.5rem' }}>Saving…</span>}
                     </div>
 
                     <div style={{ marginBottom: '1rem' }}>
-                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem' }}>Room delete (×)</div>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', margin: 0 }}>Delete button for rooms is <strong>only for Super Admin</strong>. Admin and users do not see room delete; no toggle needed.</p>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#475569', marginBottom: '0.5rem' }}>Room delete (×)</div>
+                        <p style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', margin: 0 }}>Delete button for rooms is <strong>only for Super Admin</strong>. Admin and users do not see room delete; no toggle needed.</p>
                     </div>
 
                     <div style={{ marginBottom: '1rem' }}>
-                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem' }}>Role features (Admin &amp; User)</div>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 0.75rem 0' }}>Super Admin has all features by default. Configure what Admin and User can do in Room Canvas. Saving requires OTP.</p>
+                        <div style={{ fontSize: '0.875rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#475569', marginBottom: '0.5rem' }}>Role features (Admin &amp; User)</div>
+                        <p style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', margin: '0 0 0.75rem 0' }}>Super Admin has all features by default. Configure what Admin and User can do in Room Canvas. Saving requires OTP.</p>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', maxWidth: '520px' }}>
-                            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 1rem', background: '#f8fafc' }}>
-                                <div style={{ fontWeight: 700, color: '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>Admin</div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                            <div className="admin-role-box" style={{ border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`, borderRadius: '10px', padding: '0.75rem 1rem', background: isDark ? '#0f172a' : '#f8fafc' }}>
+                                <div style={{ fontWeight: 700, color: isDark ? '#60a5fa' : '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>Admin</div>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', cursor: 'pointer', fontSize: '0.85rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input type="checkbox" checked={roleFeatures.admin.canUploadTiles} onChange={(e) => setRoleFeatures((r) => ({ ...r, admin: { ...r.admin, canUploadTiles: e.target.checked } }))} />
                                     Can upload tiles
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input type="checkbox" checked={roleFeatures.admin.canDeleteOwnTiles} onChange={(e) => setRoleFeatures((r) => ({ ...r, admin: { ...r.admin, canDeleteOwnTiles: e.target.checked } }))} />
                                     Can delete own tiles
                                 </label>
                             </div>
-                            <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', padding: '0.75rem 1rem', background: '#f8fafc' }}>
-                                <div style={{ fontWeight: 700, color: '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>User</div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                            <div className="admin-role-box" style={{ border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`, borderRadius: '10px', padding: '0.75rem 1rem', background: isDark ? '#0f172a' : '#f8fafc' }}>
+                                <div style={{ fontWeight: 700, color: isDark ? '#60a5fa' : '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.9rem' }}>User</div>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', cursor: 'pointer', fontSize: '0.85rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input type="checkbox" checked={roleFeatures.user.canUploadTiles} onChange={(e) => setRoleFeatures((r) => ({ ...r, user: { ...r.user, canUploadTiles: e.target.checked } }))} />
                                     Can upload tiles
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input type="checkbox" checked={roleFeatures.user.canDeleteOwnTiles} onChange={(e) => setRoleFeatures((r) => ({ ...r, user: { ...r.user, canDeleteOwnTiles: e.target.checked } }))} />
                                     Can delete own tiles
                                 </label>
@@ -720,7 +750,7 @@ export default function AdminView() {
                                 padding: '0.5rem 1rem',
                                 borderRadius: '8px',
                                 border: 'none',
-                                background: featureSavePending ? '#cbd5e1' : '#dc2626',
+                                background: featureSavePending ? (isDark ? '#334155' : '#cbd5e1') : '#000F45',
                                 color: '#fff',
                                 fontWeight: 600,
                                 fontSize: '0.875rem',
@@ -760,6 +790,7 @@ export default function AdminView() {
                                         <th>Email</th>
                                         <th>Role</th>
                                         <th>Status</th>
+                                        <th>2FA</th>
                                         <th>Created</th>
                                         <th>Actions</th>
                                     </tr>
@@ -775,6 +806,28 @@ export default function AdminView() {
                                                     {u.isActive ? 'Active' : 'Inactive'}
                                                 </span>
                                             </td>
+                                            <td>
+                                                <span style={{
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '5px',
+                                                    fontSize: '0.75rem',
+                                                    fontWeight: 600,
+                                                    padding: '3px 8px',
+                                                    borderRadius: '6px',
+                                                    background: u.isTwoFactorEnabled
+                                                        ? (isDark ? 'rgba(34, 197, 94, 0.15)' : '#dcfce7')
+                                                        : (isDark ? '#1e293b' : '#f1f5f9'),
+                                                    color: u.isTwoFactorEnabled
+                                                        ? (isDark ? '#4ade80' : '#15803d')
+                                                        : (isDark ? '#94a3b8' : '#64748b'),
+                                                }}>
+                                                    {u.isTwoFactorEnabled ? <ShieldCheck size={13} /> : <ShieldAlert size={13} />}
+                                                    {u.isTwoFactorEnabled
+                                                        ? (u.twoFactorMethod === 'email' ? 'Email OTP' : 'Authenticator')
+                                                        : 'Off'}
+                                                </span>
+                                            </td>
                                             <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : '—'}</td>
                                             <td>
                                                 <div className="admin-actions">
@@ -787,6 +840,18 @@ export default function AdminView() {
                                                             className="btn-icon"
                                                         >
                                                             <Edit3 size={16} />
+                                                        </button>
+                                                    )}
+                                                    {isSuperAdmin && u.isTwoFactorEnabled && (
+                                                        <button
+                                                            type="button"
+                                                            title="Reset 2FA (Emergency Unlock)"
+                                                            onClick={() => handleResetUser2FA(u)}
+                                                            disabled={actioningId === u._id}
+                                                            className="btn-icon"
+                                                            style={{ color: '#f59e0b' }}
+                                                        >
+                                                            <KeyRound size={16} />
                                                         </button>
                                                     )}
                                                     <button
@@ -829,11 +894,11 @@ export default function AdminView() {
                                 <select value={assetCategory} onChange={(e) => setAssetCategory(e.target.value)} className="admin-select">
                                     {roomCategories.map((c) => <option key={c} value={c}>{c}</option>)}
                                 </select>
-                                <label className="admin-btn-upload">
+                                <label className="admin-btn-upload" style={{ color: isDark ? '#f8fafc' : '#0f172a', background: isDark ? '#1e293b' : '#f1f5f9', border: `1px solid ${isDark ? '#334155' : '#e2e8f0'}` }}>
                                     {assetUploading ? 'Uploading…' : 'Upload room'}
                                     <input type="file" accept="image/*" onChange={handleRoomAssetUpload} style={{ display: 'none' }} />
                                 </label>
-                                {assetLoading && <span className="admin-loading-text">Refreshing…</span>}
+                                {assetLoading && <span className="admin-loading-text" style={{ color: isDark ? '#94a3b8' : '#64748b' }}>Refreshing…</span>}
                             </div>
                             <div className="admin-rooms-grid">
                                 {categoryRooms.map((room) => (
@@ -860,14 +925,14 @@ export default function AdminView() {
                         </>
                     )}
                     {selectedTilePreviewUrl ? (
-                        <div className="admin-tile-preview">
-                            <span className="admin-tile-preview-label">Preview — confirm then click Upload</span>
+                        <div className="admin-tile-preview" style={{ background: isDark ? '#0f172a' : '#f8fafc', border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}` }}>
+                            <span className="admin-tile-preview-label" style={{ color: isDark ? '#cbd5e1' : '#64748b' }}>Preview — confirm then click Upload</span>
                             <img src={selectedTilePreviewUrl} alt="Selected tile preview" className="admin-tile-preview-img" />
                             <button type="button" onClick={handleClearTilePreview} className="admin-btn-small">Clear</button>
                         </div>
                     ) : lastUploadedTileUrl ? (
-                        <div className="admin-tile-preview">
-                            <span className="admin-tile-preview-label">Last uploaded</span>
+                        <div className="admin-tile-preview" style={{ background: isDark ? '#0f172a' : '#f8fafc', border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}` }}>
+                            <span className="admin-tile-preview-label" style={{ color: isDark ? '#cbd5e1' : '#64748b' }}>Last uploaded</span>
                             <img src={lastUploadedTileUrl} alt="Last uploaded tile" className="admin-tile-preview-img" />
                             <button type="button" onClick={() => setLastUploadedTileUrl(null)} className="admin-btn-small">Clear</button>
                         </div>
@@ -907,9 +972,9 @@ export default function AdminView() {
                                     justifyContent: 'center',
                                     padding: '12px 14px',
                                     borderRadius: 10,
-                                    border: `2px dashed ${tileDropActive ? '#dc2626' : '#e2e8f0'}`,
-                                    background: tileDropActive ? '#fff1f2' : '#f8fafc',
-                                    color: '#0f172a',
+                                    border: `2px dashed ${tileDropActive ? '#000F45' : (isDark ? '#334155' : '#e2e8f0')}`,
+                                    background: tileDropActive ? (isDark ? 'rgba(220, 38, 38, 0.2)' : '#fff1f2') : (isDark ? '#0f172a' : '#f8fafc'),
+                                    color: isDark ? '#f8fafc' : '#0f172a',
                                     cursor: 'pointer',
                                     userSelect: 'none',
                                     gridColumn: '1 / -1',
@@ -917,14 +982,14 @@ export default function AdminView() {
                                 }}
                                 title="Click to select, drag & drop, or paste an image"
                             >
-                                <div style={{ fontWeight: 800, fontSize: '0.95rem' }}>
+                                <div style={{ fontWeight: 800, fontSize: '0.95rem', color: isDark ? '#f8fafc' : '#0f172a' }}>
                                     Tile image
                                 </div>
-                                <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
+                                <div style={{ fontSize: '0.8125rem', color: isDark ? '#94a3b8' : '#64748b' }}>
                                     Click to select • Drag & drop • Paste (Ctrl+V)
                                 </div>
                                 {selectedTileFile ? (
-                                    <div style={{ fontSize: '0.8125rem', color: '#334155' }}>
+                                    <div style={{ fontSize: '0.8125rem', color: isDark ? '#60a5fa' : '#334155' }}>
                                         Selected: {selectedTileFile.name}
                                     </div>
                                 ) : null}
@@ -943,9 +1008,9 @@ export default function AdminView() {
                                 <option value="wall">Wall</option>
                                 <option value="both">Floor &amp; Wall</option>
                             </select>
-                            <div className="admin-tile-visibility" style={{ gridColumn: '1 / -1', border: '1px solid #e2e8f0', borderRadius: 8, padding: '12px 14px', background: '#f8fafc' }}>
-                                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: 8 }}>Who can use this tile</div>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.875rem' }}>
+                            <div className="admin-tile-visibility" style={{ gridColumn: '1 / -1', border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`, borderRadius: 8, padding: '12px 14px', background: isDark ? '#0f172a' : '#f8fafc' }}>
+                                <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#334155', marginBottom: 8 }}>Who can use this tile</div>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: '0.875rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input
                                         type="radio"
                                         name="tileVis"
@@ -954,7 +1019,7 @@ export default function AdminView() {
                                     />
                                     Default — show to all admins and users
                                 </label>
-                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer', fontSize: '0.875rem' }}>
+                                <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, cursor: 'pointer', fontSize: '0.875rem', color: isDark ? '#f1f5f9' : '#1e293b' }}>
                                     <input
                                         type="radio"
                                         name="tileVis"
@@ -1039,7 +1104,7 @@ export default function AdminView() {
                                         <td>{tile.name}</td>
                                         <td>{tile.category}</td>
                                         <td>{tile.surfaceType}</td>
-                                        <td style={{ fontSize: '0.8125rem', color: '#475569', maxWidth: 240 }}>{summarizeTileVisibility(tile, userLabelById)}</td>
+                                        <td style={{ fontSize: '0.8125rem', color: isDark ? '#cbd5e1' : '#475569', maxWidth: 240 }}>{summarizeTileVisibility(tile, userLabelById)}</td>
                                         <td>
                                             <button type="button" onClick={() => setTilePreviewTile(tile)} className="admin-tile-thumb-btn" title="Click to preview">
                                                 <img src={tile.url} alt={tile._id || tile.name} className="admin-tile-thumb-img" />
@@ -1275,10 +1340,82 @@ export default function AdminView() {
                 .admin-view__header { margin-bottom: 1.5rem; }
                 .admin-view__header h1 { font-size: 1.75rem; margin: 0 0 0.25rem 0; color: #0f172a; }
                 .admin-view__header p { margin: 0; color: #64748b; font-size: 0.9rem; }
-                .admin-view__tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
-                .admin-view__tabs button { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 0.5rem; border: 1px solid #e2e8f0; background: #fff; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-                .admin-view__tabs button:hover { background: #f8fafc; color: #0f172a; }
-                .admin-view__tabs button.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+                .admin-view__tabs {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 6px;
+                    padding: 6px;
+                    background: #f1f5f9;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 14px;
+                    margin-bottom: 1.75rem;
+                    max-width: 100%;
+                    overflow-x: auto;
+                    -webkit-overflow-scrolling: touch;
+                    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+                }
+                .admin-view__tabs button {
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 8px;
+                    padding: 9px 18px;
+                    border-radius: 10px;
+                    border: 1px solid transparent;
+                    background: transparent;
+                    color: #64748b;
+                    font-size: 0.88rem;
+                    font-weight: 600;
+                    font-family: inherit;
+                    cursor: pointer;
+                    white-space: nowrap;
+                    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+                    position: relative;
+                    user-select: none;
+                }
+                .admin-view__tabs button .admin-tab-icon {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    transition: transform 0.2s ease, color 0.2s ease;
+                }
+                .admin-view__tabs button:hover:not(.active) {
+                    background: rgba(255, 255, 255, 0.85);
+                    color: #0f172a;
+                    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+                }
+                .admin-view__tabs button:hover:not(.active) .admin-tab-icon {
+                    transform: translateY(-1px);
+                    color: #0f172a;
+                }
+                .admin-view__tabs button.active {
+                    background: #0f172a;
+                    color: #ffffff;
+                    border-color: #0f172a;
+                    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2), 0 1px 2px rgba(15, 23, 42, 0.08);
+                }
+                .admin-view__tabs button.active .admin-tab-icon {
+                    color: #38bdf8;
+                }
+                .admin-view__tabs button:active {
+                    transform: scale(0.97);
+                }
+                .admin-tab-badge {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    font-size: 0.72rem;
+                    font-weight: 700;
+                    padding: 1px 7px;
+                    border-radius: 9999px;
+                    background: rgba(0, 0, 0, 0.07);
+                    color: #475569;
+                    line-height: 1.4;
+                    transition: all 0.2s ease;
+                }
+                .admin-view__tabs button.active .admin-tab-badge {
+                    background: rgba(255, 255, 255, 0.2);
+                    color: #ffffff;
+                }
                 .admin-card { background: #fff; border-radius: 1rem; border: 1px solid #e2e8f0; padding: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
                 .admin-card h2 { margin: 0 0 0.5rem 0; font-size: 1.25rem; color: #0f172a; }
                 .admin-card__hint { margin: 0 0 1rem 0; font-size: 0.875rem; color: #64748b; }
@@ -1287,10 +1424,10 @@ export default function AdminView() {
                 @keyframes spin { to { transform: rotate(360deg); } }
                 .admin-storage-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
                 .admin-storage-btns button { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; border-radius: 0.5rem; border: 2px solid #e2e8f0; background: #f8fafc; color: #64748b; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-                .admin-storage-btns button:hover:not(:disabled) { border-color: #dc2626; background: #fef2f2; color: #dc2626; }
-                .admin-storage-btns button.active { border-color: #dc2626; background: #fef2f2; color: #dc2626; }
+                .admin-storage-btns button:hover:not(:disabled) { border-color: #000F45; background: #eef2ff; color: #000F45; }
+                .admin-storage-btns button.active { border-color: #000F45; background: #eef2ff; color: #000F45; }
                 .admin-storage-btns button:disabled { opacity: 0.7; cursor: not-allowed; }
-                .admin-error { margin: 0.5rem 0 0; color: #dc2626; font-size: 0.875rem; }
+                .admin-error { margin: 0.5rem 0 0; color: #dc2626 ; font-size: 0.875rem; }
                 .admin-success { margin: 0.5rem 0 0; color: #16a34a; font-size: 0.875rem; }
                 .admin-table-wrap { overflow-x: auto; }
                 .admin-table { width: 100%; border-collapse: collapse; }
@@ -1302,42 +1439,42 @@ export default function AdminView() {
                 .role-user { background: #f3e8ff; color: #6b21a8; }
                 .status-badge { display: inline-block; padding: 0.2rem 0.5rem; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 600; }
                 .status-badge.active { background: #dcfce7; color: #16a34a; }
-                .status-badge.inactive { background: #fee2e2; color: #dc2626; }
+                .status-badge.inactive { background: #fee2e2; color: #dc2626 ; }
                 .admin-actions { display: flex; gap: 0.5rem; }
                 .btn-icon { padding: 0.4rem; border: 1px solid #e2e8f0; background: #fff; border-radius: 0.375rem; color: #64748b; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s; }
                 .btn-icon:hover:not(:disabled) { background: #f1f5f9; color: #0f172a; }
-                .btn-icon.danger:hover:not(:disabled) { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+                .btn-icon.danger:hover:not(:disabled) { background: #fef2f2; color: #dc2626 ; border-color: #fecaca; }
                 .btn-icon:disabled { opacity: 0.6; cursor: not-allowed; }
                 .admin-empty { padding: 2rem; text-align: center; color: #64748b; font-size: 0.9rem; margin: 0; }
                 .admin-card__row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-                .admin-btn-create { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; background: #dc2626; color: #fff; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
-                .admin-btn-create:hover { background: #b91c1c; }
+                .admin-btn-create { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; background: #000F45; color: #fff; border: none; border-radius: 0.5rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
+                .admin-btn-create:hover { background: #001a6e; }
                 .admin-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 1rem; }
                 .admin-modal { background: #fff; border-radius: 1rem; padding: 1.5rem; min-width: 340px; max-width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
                 .admin-modal h3 { margin: 0 0 1rem 0; font-size: 1.25rem; color: #0f172a; }
                 .admin-form-group { margin-bottom: 1rem; }
                 .admin-form-group label { display: block; font-size: 0.875rem; font-weight: 600; color: #374151; margin-bottom: 0.375rem; }
                 .admin-form-group input, .admin-form-group select { width: 100%; padding: 0.6rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.9rem; }
-                .admin-form-group input:focus, .admin-form-group select:focus { outline: none; border-color: #dc2626; }
+                .admin-form-group input:focus, .admin-form-group select:focus { outline: none; border-color: #000F45; }
                 .admin-modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.25rem; }
                 .admin-modal-actions button { padding: 0.6rem 1.25rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
                 .admin-modal-actions button[type="button"] { background: #f1f5f9; border: 1px solid #e2e8f0; color: #64748b; }
                 .admin-modal-actions button[type="button"]:hover:not(:disabled) { background: #e2e8f0; color: #0f172a; }
-                .admin-modal-actions button[type="submit"] { background: #dc2626; color: #fff; border: none; display: inline-flex; align-items: center; gap: 0.5rem; }
-                .admin-modal-actions button[type="submit"]:hover:not(:disabled) { background: #b91c1c; }
+                .admin-modal-actions button[type="submit"] { background: #000F45; color: #fff; border: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+                .admin-modal-actions button[type="submit"]:hover:not(:disabled) { background: #001a6e; }
                 .admin-modal-actions button:disabled { opacity: 0.7; cursor: not-allowed; }
                 .admin-assets-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
                 .admin-select { padding: 0.6rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.9rem; }
                 .admin-btn-upload { padding: 0.6rem 1rem; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-weight: 600; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; }
-                .admin-btn-upload.primary { background: #dc2626; color: #fff; border-color: #dc2626; }
-                .admin-btn-upload.primary:hover { background: #b91c1c; }
+                .admin-btn-upload.primary { background: #000F45; color: #fff; border-color: #000F45; }
+                .admin-btn-upload.primary:hover { background: #001a6e; }
                 .admin-loading-text { font-size: 0.85rem; color: #64748b; }
                 .admin-rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
                 .admin-room-card { border: 1px solid #e2e8f0; border-radius: 0.5rem; overflow: hidden; background: #f8fafc; }
                 .admin-room-card img { width: 100%; height: 90px; object-fit: cover; }
                 .admin-room-card-body { padding: 0.5rem; }
                 .admin-room-filename { font-size: 0.75rem; color: #334155; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-                .admin-btn-small { margin-top: 0.4rem; border: 1px solid #fecaca; color: #dc2626; background: #fef2f2; border-radius: 0.25rem; padding: 0.2rem 0.5rem; font-size: 0.75rem; cursor: pointer; }
+                .admin-btn-small { margin-top: 0.4rem; border: 1px solid #fecaca; color: #dc2626 ; background: #fef2f2; border-radius: 0.25rem; padding: 0.2rem 0.5rem; font-size: 0.75rem; cursor: pointer; }
                 .admin-empty-inline { font-size: 0.85rem; color: #94a3b8; grid-column: 1 / -1; }
                 .admin-card-h3 { margin: 1rem 0 0.75rem; font-size: 1rem; color: #0f172a; }
                 .admin-tile-form { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; align-items: center; }
@@ -1346,22 +1483,81 @@ export default function AdminView() {
                 .admin-td-empty { padding: 0.75rem; color: #94a3b8; }
                 .admin-filter-row { margin-bottom: 1rem; }
                 .admin-filter-input { width: 100%; max-width: 400px; padding: 0.6rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-size: 0.9rem; }
-                .admin-filter-input:focus { outline: none; border-color: #dc2626; }
+                .admin-filter-input:focus { outline: none; border-color: #000F45; }
                 .admin-msg-cell { max-width: 500px; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: 0.875rem; color: #334155; }
-                .admin-btn-reply { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; background: #dc2626; color: #fff; border: none; border-radius: 0.375rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
-                .admin-btn-reply:hover { background: #b91c1c; }
+                .admin-btn-reply { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.75rem; background: #000F45; color: #fff; border: none; border-radius: 0.375rem; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+                .admin-btn-reply:hover { background: #001a6e; }
                 .admin-tile-preview { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; padding: 0.75rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
                 .admin-tile-preview-label { font-size: 0.8rem; font-weight: 600; color: #64748b; }
                 .admin-tile-preview-img { width: 80px; height: 80px; object-fit: cover; border-radius: 0.375rem; border: 1px solid #e2e8f0; }
                 .admin-tile-thumb-btn { padding: 0; border: none; background: none; cursor: pointer; border-radius: 0.375rem; overflow: hidden; display: inline-block; }
                 .admin-tile-thumb-btn .admin-tile-thumb-img { width: 40px; height: 40px; object-fit: cover; display: block; }
-                .admin-tile-thumb-btn:hover { opacity: 0.9; outline: 2px solid #dc2626; outline-offset: 2px; }
+                .admin-tile-thumb-btn:hover { opacity: 0.9; outline: 2px solid #000F45; outline-offset: 2px; }
                 .admin-preview-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 1001; padding: 1.5rem; }
-                .admin-preview-modal { background: #fff; border-radius: 1rem; padding: 1.25rem; max-width: 90vw; max-height: 90vh; box-shadow: 0 25px 60px rgba(0,0,0,0.3); display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
+                .admin-preview-modal { background: #fff; border-radius: 1rem; padding: 1.25rem; max-width: 90vw; max-height: 90vh; box-shadow: 0 25px 60px rgba(0,0,0,0.2); display: flex; flex-direction: column; align-items: center; gap: 0.75rem; }
                 .admin-preview-modal img { max-width: 100%; max-height: 70vh; width: auto; height: auto; object-fit: contain; border-radius: 0.5rem; }
                 .admin-preview-modal .admin-preview-name { font-size: 1rem; font-weight: 700; color: #0f172a; }
                 .admin-preview-modal .admin-preview-close { padding: 0.5rem 1rem; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 0.5rem; font-weight: 600; cursor: pointer; color: #475569; }
                 .admin-preview-modal .admin-preview-close:hover { background: #e2e8f0; color: #0f172a; }
+
+                /* Dark mode component styles */
+                [data-theme='dark'] .admin-view__tabs, .dark .admin-view__tabs {
+                    background: #0f172a !important;
+                    border-color: #1e293b !important;
+                    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4) !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button, .dark .admin-view__tabs button {
+                    color: #94a3b8 !important;
+                    background: transparent !important;
+                    border-color: transparent !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button:hover:not(.active), .dark .admin-view__tabs button:hover:not(.active) {
+                    background: rgba(255, 255, 255, 0.08) !important;
+                    color: #f8fafc !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button:hover:not(.active) .admin-tab-icon, .dark .admin-view__tabs button:hover:not(.active) .admin-tab-icon {
+                    color: #f8fafc !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button.active, .dark .admin-view__tabs button.active {
+                    background: #1e293b !important;
+                    color: #ffffff !important;
+                    border-color: #334155 !important;
+                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button.active .admin-tab-icon, .dark .admin-view__tabs button.active .admin-tab-icon {
+                    color: #38bdf8 !important;
+                }
+                [data-theme='dark'] .admin-tab-badge, .dark .admin-tab-badge {
+                    background: rgba(255, 255, 255, 0.1) !important;
+                    color: #94a3b8 !important;
+                }
+                [data-theme='dark'] .admin-view__tabs button.active .admin-tab-badge, .dark .admin-view__tabs button.active .admin-tab-badge {
+                    background: rgba(56, 189, 248, 0.2) !important;
+                    color: #38bdf8 !important;
+                }
+                [data-theme='dark'] .admin-view__header h1, .dark .admin-view__header h1 { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-view__header p, .dark .admin-view__header p { color: #94a3b8 !important; }
+                [data-theme='dark'] .admin-card, .dark .admin-card { background: #111827 !important; border-color: #1e293b !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-card h2, [data-theme='dark'] .admin-card-h3, .dark .admin-card h2, .dark .admin-card-h3 { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-card__hint, .dark .admin-card__hint { color: #94a3b8 !important; }
+                [data-theme='dark'] .admin-btn-upload, .dark .admin-btn-upload { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-btn-upload:hover, .dark .admin-btn-upload:hover { background: #334155 !important; color: #ffffff !important; }
+                [data-theme='dark'] .admin-btn-upload.primary, .dark .admin-btn-upload.primary { background: #000F45 !important; border-color: #000F45 !important; color: #ffffff !important; }
+                [data-theme='dark'] .admin-select, [data-theme='dark'] .admin-input, [data-theme='dark'] .admin-filter-input, .dark .admin-select, .dark .admin-input, .dark .admin-filter-input { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-role-box, .dark .admin-role-box { background: #0f172a !important; border-color: #1e293b !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-role-box label, .dark .admin-role-box label { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-tile-visibility, .dark .admin-tile-visibility { background: #0f172a !important; border-color: #1e293b !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-tile-visibility label, .dark .admin-tile-visibility label { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-room-card, .dark .admin-room-card { background: #1e293b !important; border-color: #334155 !important; }
+                [data-theme='dark'] .admin-room-filename, .dark .admin-room-filename { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-msg-cell, .dark .admin-msg-cell { color: #cbd5e1 !important; }
+                [data-theme='dark'] .admin-table th, .dark .admin-table th { background: #1e293b !important; color: #94a3b8 !important; border-bottom: 1px solid #334155 !important; }
+                [data-theme='dark'] .admin-table td, .dark .admin-table td { color: #f8fafc !important; border-bottom: 1px solid #1e293b !important; }
+                [data-theme='dark'] .btn-icon, .dark .btn-icon { background: #1e293b !important; border-color: #334155 !important; color: #cbd5e1 !important; }
+                [data-theme='dark'] .btn-icon:hover:not(:disabled), .dark .btn-icon:hover:not(:disabled) { background: #334155 !important; color: #ffffff !important; }
+                [data-theme='dark'] .admin-preview-modal, .dark .admin-preview-modal { background: #111827 !important; border: 1px solid #1e293b !important; color: #f8fafc !important; }
+                [data-theme='dark'] .admin-preview-modal .admin-preview-name, .dark .admin-preview-modal .admin-preview-name { color: #f8fafc !important; }
+                [data-theme='dark'] .admin-preview-modal .admin-preview-close, .dark .admin-preview-modal .admin-preview-close { background: #1e293b !important; border-color: #334155 !important; color: #f8fafc !important; }
             `}</style>
         </div>
     );

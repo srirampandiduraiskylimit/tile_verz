@@ -222,12 +222,12 @@ export default class ExportEngine {
 
     ctx.shadowColor = 'transparent';
 
-    // Accent orange indicator dot
+    // Accent brand indicator dot
     const dotX = boxX + paddingX + dotSize;
     const dotY = boxY + boxHeight / 2;
     ctx.beginPath();
     ctx.arc(dotX, dotY, dotSize, 0, Math.PI * 2);
-    ctx.fillStyle = '#f97316';
+    ctx.fillStyle = '#38bdf8';
     ctx.fill();
 
     // Brand text - crisp white

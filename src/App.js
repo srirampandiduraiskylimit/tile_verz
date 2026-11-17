@@ -18,6 +18,7 @@ const LoginView = lazy(() => import("./modules/auth/LoginView"));
 const DashboardView = lazy(() => import("./modules/dashboard/DashboardView"));
 const VisualizerView = lazy(() => import("./modules/visualizer/VisualizerView"));
 const RoomCanvasView = lazy(() => import("./modules/visualizer/RoomCanvasViewCommercial"));
+const PanoramaRoomView = lazy(() => import("./components/panaroma/PanoramaRoomView"));
 const AdminView = lazy(() => import("./modules/admin/AdminView"));
 const SettingsView = lazy(() => import("./modules/settings/SettingsView"));
 const HomeView = lazy(() => import("./modules/marketing/HomeView"));
@@ -38,12 +39,12 @@ function App() {
   const isGuest = contextUser?.role === "guest" && Boolean(isGuestSessionValid?.());
   const isAuthenticated = Boolean(reduxAuth || isGuest);
 
-  // Rehydrate: when token exists, load profile so user is set (skip if this tab was signed out by a newer login elsewhere)
+  // Rehydrate profile: when token exists, fetch profile to keep state fresh without blocking or dropping auth
   useEffect(() => {
-    if (token && !user && !isAuthSuperseded()) {
+    if (token && !isAuthSuperseded()) {
       dispatch(getProfile());
     }
-  }, [token, user, dispatch]);
+  }, [token, dispatch]);
 
   // Other tab signed in → new authSessionId; or shared logout cleared token
   useEffect(() => {
@@ -79,6 +80,9 @@ function App() {
     <Suspense fallback={<PageLoader />}>
       <Routes>
         <Route path="/" element={<PageAnimation><HomeView /></PageAnimation>} />
+        <Route path="/panorama" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
+        <Route path="/3d" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
+        <Route path="/360" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
         <Route path="/features" element={<PageAnimation><FeaturesView /></PageAnimation>} />
         <Route path="/demo" element={<PageAnimation><DemoView /></PageAnimation>} />
         <Route path="/contact" element={<PageAnimation><ContactView /></PageAnimation>} />
@@ -86,7 +90,10 @@ function App() {
 
         <Route element={isAuthenticated ? <Layout /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={<PageAnimation><DashboardView /></PageAnimation>} />
-          {/* <Route path="/visualizer" element={<PageAnimation><VisualizerView /></PageAnimation>} /> */}
+          <Route path="/visualizer" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
+          <Route path="/panorama" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
+          <Route path="/3d" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
+          <Route path="/360" element={<PageAnimation><PanoramaRoomView /></PageAnimation>} />
           <Route path="/room-canvas" element={<PageAnimation><RoomCanvasView /></PageAnimation>} />
           <Route
             path="/admin"

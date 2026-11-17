@@ -32,6 +32,7 @@ import {
     Sparkle
 } from 'lucide-react';
 import SEO from '../../components/SEO';
+import { useApp } from '../../context/AppContext';
 
 // --- DATA STRUCTURES ---
 
@@ -243,7 +244,7 @@ const WORKFLOW_STEPS = [
         image: '/assets/workflow_step1_upload.jpg',
         imageAlt: 'Smartphone Room Photo Capture with AI Grid',
         icon: Upload,
-        accent: '#dc2626'
+        accent: '#000F45'
     },
     {
         step: '02',
@@ -252,7 +253,7 @@ const WORKFLOW_STEPS = [
         image: '/assets/workflow_step2_customize.jpg',
         imageAlt: 'Tablet UI Customizing Tile Patterns & Grout Tone',
         icon: Palette,
-        accent: '#b91c1c'
+        accent: '#001a6e'
     },
     {
         step: '03',
@@ -261,7 +262,7 @@ const WORKFLOW_STEPS = [
         image: '/assets/workflow_step3_export.jpg',
         imageAlt: 'Exported Client Proposal PDF Quote on Tablet',
         icon: Share2,
-        accent: '#991b1b'
+        accent: '#1e3a8a'
     }
 ];
 
@@ -345,6 +346,9 @@ const FAQ_LIST = [
 // --- MAIN COMPONENT ---
 
 const FeaturesView = () => {
+    const { settings } = useApp();
+    const isDark = settings?.theme === 'dark';
+
     const [selectedTexture, setSelectedTexture] = useState(PLAYGROUND_TEXTURES[0]);
     const [selectedPattern, setSelectedPattern] = useState(PLAYGROUND_PATTERNS[1]);
     const [selectedGrout, setSelectedGrout] = useState(PLAYGROUND_GROUTS[0]);
@@ -359,7 +363,7 @@ const FeaturesView = () => {
     const activeCategory = FEATURE_CATEGORIES.find((c) => c.id === activeTabId) || FEATURE_CATEGORIES[0];
 
     return (
-        <div style={{ background: '#ffffff', color: '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", "Inter", system-ui, sans-serif', overflowX: 'hidden' }}>
+        <div className="marketing-page-root" style={{ background: isDark ? '#090d16' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a', minHeight: '100vh', fontFamily: '"DM Sans", "Inter", system-ui, sans-serif', overflowX: 'hidden' }}>
             <SEO
                 title="Features | Tileverz - 2D & 3D Surface Visualization Engine"
                 description="Explore Tileverz features: AI room segmentation, 3D photorealistic rendering, real-time tile pattern generator, grout tuner, and instant PDF quoting."
@@ -367,33 +371,36 @@ const FeaturesView = () => {
             />
 
             {/* STICKY GLASS NAVIGATION - FULLY RESPONSIVE */}
-            <nav style={{
+            <nav className="marketing-navbar" style={{
                 padding: '12px 5%',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 flexWrap: 'wrap',
                 gap: '12px',
-                background: 'rgba(255, 255, 255, 0.94)',
-                backdropFilter: 'blur(16px)',
-                WebkitBackdropFilter: 'blur(16px)',
-                borderBottom: '1px solid rgba(0,0,0,0.06)',
+                background: isDark ? '#0d1322' : '#ffffff',
+                borderBottom: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.08)',
                 position: 'sticky',
                 top: 0,
                 zIndex: 100,
             }}>
-                <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#0f172a', flexShrink: 0 }}>
-                    <Box size={28} color="#b91c1c" strokeWidth={2.2} />
-                    <span style={{ fontSize: '1.35rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#0f172a' }}>Tile<span style={{ color: '#b91c1c', fontWeight: 900 }}>verz</span></span>
+                <Link to="/" className="marketing-nav-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }} aria-label="Tileverz Home">
+                    <div className="marketing-logo-container">
+                        <img
+                            src="/logo.png"
+                            alt="Tileverz"
+                            className="marketing-logo-img"
+                        />
+                    </div>
                 </Link>
 
                 <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <Link to="/" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Home</Link>
-                    <Link to="/features" style={{ color: '#b91c1c', textDecoration: 'none', fontWeight: 900, fontSize: '0.88rem', borderBottom: '2px solid #b91c1c', paddingBottom: '2px' }}>Features</Link>
-                    <Link to="/contact" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Contact</Link>
-                    <Link to="/login" style={{ color: '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Login</Link>
+                    <Link to="/" style={{ color: isDark ? '#94a3b8' : '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Home</Link>
+                    <Link to="/features" style={{ color: isDark ? '#38bdf8' : '#000F45', textDecoration: 'none', fontWeight: 900, fontSize: '0.88rem', borderBottom: `2px solid ${isDark ? '#38bdf8' : '#000F45'}`, paddingBottom: '2px' }}>Features</Link>
+                    <Link to="/contact" style={{ color: isDark ? '#94a3b8' : '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Contact</Link>
+                    <Link to="/login" style={{ color: isDark ? '#94a3b8' : '#475569', textDecoration: 'none', fontWeight: 700, fontSize: '0.88rem' }}>Login</Link>
                     <Link to="/room-canvas" style={{
-                        background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                        background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                         padding: '8px 18px',
                         borderRadius: '8px',
                         color: 'white',
@@ -401,7 +408,7 @@ const FeaturesView = () => {
                         fontWeight: 800,
                         fontSize: '0.88rem',
                         letterSpacing: '0.02em',
-                        boxShadow: '0 4px 14px rgba(185,28,28,0.3)'
+                        boxShadow: '0 4px 14px rgba(0, 15, 69, 0.25)'
                     }}>
                         Get Started
                     </Link>
@@ -412,8 +419,10 @@ const FeaturesView = () => {
             <header style={{
                 position: 'relative',
                 padding: '36px 5% 44px',
-                background: 'radial-gradient(ellipse at 80% 20%, rgba(254, 226, 226, 0.45) 0%, transparent 60%), linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
-                borderBottom: '1px solid rgba(0,0,0,0.05)'
+                background: isDark
+                    ? 'radial-gradient(ellipse at 80% 20%, rgba(0, 15, 69, 0.45) 0%, transparent 60%), linear-gradient(180deg, #090d16 0%, #0d1322 100%)'
+                    : 'radial-gradient(ellipse at 80% 20%, rgba(0, 15, 69, 0.04) 0%, transparent 60%), linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)',
+                borderBottom: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)'
             }}>
                 <div style={{
                     maxWidth: '1400px',
@@ -432,11 +441,11 @@ const FeaturesView = () => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '6px',
-                                background: '#fef2f2',
-                                border: '1px solid #fecaca',
+                                background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.05)',
+                                border: isDark ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(0, 15, 69, 0.15)',
                                 padding: '5px 12px',
                                 borderRadius: '16px',
-                                color: '#b91c1c',
+                                color: isDark ? '#38bdf8' : '#000F45',
                                 fontSize: '0.75rem',
                                 fontWeight: 800,
                                 letterSpacing: '0.08em',
@@ -456,13 +465,15 @@ const FeaturesView = () => {
                                 fontWeight: 900,
                                 lineHeight: 1.12,
                                 letterSpacing: '-0.03em',
-                                color: '#0f172a',
+                                color: isDark ? '#f8fafc' : '#0f172a',
                                 marginBottom: '14px'
                             }}
                         >
                             Everything You Need to Visualize, <br style={{ display: 'var(--mobile-hide, block)' }} />
                             <span style={{
-                                background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 50%, #ea580c 100%)',
+                                background: isDark
+                                    ? 'linear-gradient(135deg, #60a5fa 0%, #93c5fd 50%, #38bdf8 100%)'
+                                    : 'linear-gradient(135deg, #000F45 0%, #001a6e 50%, #1e40af 100%)',
                                 WebkitBackgroundClip: 'text',
                                 WebkitTextFillColor: 'transparent',
                                 backgroundClip: 'text'
@@ -477,7 +488,7 @@ const FeaturesView = () => {
                             transition={{ delay: 0.12 }}
                             style={{
                                 fontSize: '1rem',
-                                color: '#475569',
+                                color: isDark ? '#94a3b8' : '#475569',
                                 lineHeight: 1.6,
                                 maxWidth: '580px',
                                 marginBottom: '24px',
@@ -494,7 +505,7 @@ const FeaturesView = () => {
                             style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '28px' }}
                         >
                             <Link to="/room-canvas" style={{
-                                background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                                background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                                 color: 'white',
                                 padding: '13px 26px',
                                 borderRadius: '10px',
@@ -504,19 +515,19 @@ const FeaturesView = () => {
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '8px',
-                                boxShadow: '0 6px 20px rgba(185,28,28,0.3)'
+                                boxShadow: '0 6px 20px rgba(0, 15, 69, 0.28)'
                             }}>
                                 Launch Visualizer App <ArrowRight size={18} />
                             </Link>
                             <a href="#playground" style={{
-                                background: '#ffffff',
-                                color: '#0f172a',
+                                background: isDark ? '#1e293b' : '#ffffff',
+                                color: isDark ? '#f8fafc' : '#0f172a',
                                 padding: '13px 22px',
                                 borderRadius: '10px',
                                 textDecoration: 'none',
                                 fontWeight: 800,
                                 fontSize: '0.92rem',
-                                border: '1.5px solid #e2e8f0',
+                                border: isDark ? '1.5px solid #334155' : '1.5px solid #e2e8f0',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '6px'
@@ -525,18 +536,18 @@ const FeaturesView = () => {
                             </a>
                         </motion.div>
 
-                        <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+                        <div style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', borderTop: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0', paddingTop: '16px' }}>
                             <div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>60 FPS</div>
-                                <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700 }}>WebGL Engine</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a' }}>60 FPS</div>
+                                <div style={{ fontSize: '0.75rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700 }}>WebGL Engine</div>
                             </div>
                             <div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#b91c1c' }}>99.2%</div>
-                                <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700 }}>AI Accuracy</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45' }}>99.2%</div>
+                                <div style={{ fontSize: '0.75rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700 }}>AI Accuracy</div>
                             </div>
                             <div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: '#0f172a' }}>1-Click</div>
-                                <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 700 }}>Client Quotes</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a' }}>1-Click</div>
+                                <div style={{ fontSize: '0.75rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 700 }}>Client Quotes</div>
                             </div>
                         </div>
                     </div>
@@ -611,7 +622,7 @@ const FeaturesView = () => {
                                 alignItems: 'center',
                                 gap: '8px'
                             }}>
-                                <div style={{ background: '#b91c1c', padding: '5px', borderRadius: '6px' }}>
+                                <div style={{ background: '#000F45', padding: '5px', borderRadius: '6px' }}>
                                     <Sparkles size={14} color="#ffffff" />
                                 </div>
                                 <div>
@@ -647,14 +658,14 @@ const FeaturesView = () => {
             </header>
 
             {/* INTERACTIVE PLAYGROUND - RESPONSIVE GRID */}
-            <section id="playground" style={{ padding: '44px 5%', background: '#ffffff', borderBottom: '1px solid rgba(0,0,0,0.05)' }}>
+            <section id="playground" style={{ padding: '44px 5%', background: isDark ? '#090d16' : '#ffffff', borderBottom: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Interactive Demo</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Interactive Demo</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             Test the Pattern &amp; Grout Engine Live
                         </h2>
-                        <p style={{ color: '#64748b', fontSize: '0.92rem', maxWidth: '520px', margin: '6px auto 0' }}>
+                        <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.92rem', maxWidth: '520px', margin: '6px auto 0' }}>
                             Select textures, switch layout patterns, and adjust grout lines to see instant surface rendering.
                         </p>
                     </div>
@@ -663,8 +674,8 @@ const FeaturesView = () => {
                         display: 'grid',
                         gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
                         gap: '24px',
-                        background: '#f8fafc',
-                        border: '1px solid #e2e8f0',
+                        background: isDark ? '#111827' : '#f8fafc',
+                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                         borderRadius: '18px',
                         padding: '18px',
                         boxShadow: '0 6px 20px rgba(0,0,0,0.03)'
@@ -691,11 +702,11 @@ const FeaturesView = () => {
                                         linear-gradient(to bottom, ${selectedGrout.hex} ${groutWidth}px, transparent ${groutWidth}px)
                                     `,
                                     backgroundSize: selectedPattern.id === 'straight' ? '55px 55px' :
-                                                    selectedPattern.id === 'herringbone' ? '65px 32px' :
-                                                    selectedPattern.id === 'diagonal' ? '45px 45px' : '75px 38px',
+                                        selectedPattern.id === 'herringbone' ? '65px 32px' :
+                                            selectedPattern.id === 'diagonal' ? '45px 45px' : '75px 38px',
                                     transform: selectedPattern.id === 'diagonal' ? 'rotate(45deg) scale(1.4)' :
-                                               selectedPattern.id === 'herringbone' ? 'rotate(15deg) scale(1.1)' :
-                                               selectedPattern.id === 'chevron' ? 'rotate(-30deg) scale(1.2)' : 'none',
+                                        selectedPattern.id === 'herringbone' ? 'rotate(15deg) scale(1.1)' :
+                                            selectedPattern.id === 'chevron' ? 'rotate(-30deg) scale(1.2)' : 'none',
                                     opacity: 0.85,
                                     transition: 'all 0.25s ease'
                                 }} />
@@ -783,8 +794,8 @@ const FeaturesView = () => {
                                                     gap: '6px',
                                                     padding: '8px 10px',
                                                     borderRadius: '8px',
-                                                    border: isSelected ? '2px solid #b91c1c' : '1px solid #cbd5e1',
-                                                    background: isSelected ? '#fef2f2' : '#ffffff',
+                                                    border: isSelected ? '2px solid #000F45' : '1px solid #cbd5e1',
+                                                    background: isSelected ? 'rgba(0, 15, 69, 0.05)' : '#ffffff',
                                                     cursor: 'pointer',
                                                     textAlign: 'left'
                                                 }}
@@ -797,7 +808,7 @@ const FeaturesView = () => {
                                                     border: '1px solid rgba(0,0,0,0.2)',
                                                     flexShrink: 0
                                                 }} />
-                                                <span style={{ fontSize: '0.75rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? '#b91c1c' : '#334155' }}>
+                                                <span style={{ fontSize: '0.75rem', fontWeight: isSelected ? 800 : 600, color: isSelected ? '#000F45' : '#334155' }}>
                                                     {tex.name.split(' ')[0]} {tex.name.split(' ')[1]}
                                                 </span>
                                             </button>
@@ -824,15 +835,15 @@ const FeaturesView = () => {
                                                     gap: '8px',
                                                     padding: '9px 10px',
                                                     borderRadius: '8px',
-                                                    border: isSelected ? '2px solid #b91c1c' : '1px solid #cbd5e1',
-                                                    background: isSelected ? '#b91c1c' : '#ffffff',
+                                                    border: isSelected ? '2px solid #000F45' : '1px solid #cbd5e1',
+                                                    background: isSelected ? '#000F45' : '#ffffff',
                                                     color: isSelected ? '#ffffff' : '#334155',
                                                     fontWeight: 800,
                                                     fontSize: '0.8rem',
                                                     cursor: 'pointer'
                                                 }}
                                             >
-                                                <IconComp size={16} color={isSelected ? '#ffffff' : '#b91c1c'} />
+                                                <IconComp size={16} color={isSelected ? '#ffffff' : '#000F45'} />
                                                 {pat.name}
                                             </button>
                                         );
@@ -845,7 +856,7 @@ const FeaturesView = () => {
                                     <label style={{ fontSize: '0.78rem', fontWeight: 900, color: '#0f172a', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                                         3. Custom Grout &amp; Joint Width
                                     </label>
-                                    <span style={{ fontSize: '0.8rem', fontWeight: 900, color: '#b91c1c' }}>{groutWidth} mm</span>
+                                    <span style={{ fontSize: '0.8rem', fontWeight: 900, color: '#000F45' }}>{groutWidth} mm</span>
                                 </div>
 
                                 <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
@@ -864,7 +875,7 @@ const FeaturesView = () => {
                                                     gap: '3px',
                                                     padding: '6px',
                                                     borderRadius: '6px',
-                                                    border: isSelected ? '2px solid #b91c1c' : '1px solid #e2e8f0',
+                                                    border: isSelected ? '2px solid #000F45' : '1px solid #e2e8f0',
                                                     background: '#ffffff',
                                                     cursor: 'pointer'
                                                 }}
@@ -888,7 +899,7 @@ const FeaturesView = () => {
                                     max="8"
                                     value={groutWidth}
                                     onChange={(e) => setGroutWidth(Number(e.target.value))}
-                                    style={{ width: '100%', accentColor: '#b91c1c', cursor: 'pointer' }}
+                                    style={{ width: '100%', accentColor: '#000F45', cursor: 'pointer' }}
                                 />
                             </div>
                         </div>
@@ -897,14 +908,14 @@ const FeaturesView = () => {
             </section>
 
             {/* TABBED FEATURE EXPLORER - MOBILE RESPONSIVE */}
-            <section style={{ padding: '44px 5%', background: '#fafafa' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? '#0d1322' : '#fafafa' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Comprehensive Capabilities</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Comprehensive Capabilities</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             Explore Tileverz Feature Modules
                         </h2>
-                        <p style={{ color: '#64748b', fontSize: '0.92rem', maxWidth: '540px', margin: '6px auto 0' }}>
+                        <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.92rem', maxWidth: '540px', margin: '6px auto 0' }}>
                             Purpose-built tools for retailers, manufacturers, interior designers, and commercial contractors.
                         </p>
                     </div>
@@ -923,9 +934,9 @@ const FeaturesView = () => {
                                         gap: '8px',
                                         padding: '10px 18px',
                                         borderRadius: '10px',
-                                        border: isSelected ? '2px solid #b91c1c' : '1px solid #e2e8f0',
-                                        background: isSelected ? '#ffffff' : '#f1f5f9',
-                                        color: isSelected ? '#b91c1c' : '#475569',
+                                        border: isSelected ? (isDark ? '2px solid #38bdf8' : '2px solid #000F45') : (isDark ? '1px solid #1e293b' : '1px solid #e2e8f0'),
+                                        background: isSelected ? (isDark ? '#1e293b' : '#ffffff') : (isDark ? '#090d16' : '#f1f5f9'),
+                                        color: isSelected ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#94a3b8' : '#475569'),
                                         fontWeight: 800,
                                         fontSize: '0.88rem',
                                         cursor: 'pointer',
@@ -933,7 +944,7 @@ const FeaturesView = () => {
                                         transition: 'all 0.2s ease'
                                     }}
                                 >
-                                    <IconComp size={16} color={isSelected ? '#b91c1c' : '#64748b'} />
+                                    <IconComp size={16} color={isSelected ? (isDark ? '#38bdf8' : '#000F45') : (isDark ? '#94a3b8' : '#64748b')} />
                                     {cat.tabLabel}
                                 </button>
                             );
@@ -948,8 +959,8 @@ const FeaturesView = () => {
                             exit={{ opacity: 0, y: -12 }}
                             transition={{ duration: 0.2 }}
                             style={{
-                                background: '#ffffff',
-                                border: '1px solid #e2e8f0',
+                                background: isDark ? '#111827' : '#ffffff',
+                                border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                 borderRadius: '18px',
                                 padding: '24px 20px',
                                 boxShadow: '0 8px 30px rgba(0,0,0,0.04)'
@@ -957,20 +968,20 @@ const FeaturesView = () => {
                         >
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', alignItems: 'center', marginBottom: '24px' }}>
                                 <div>
-                                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Feature Focus</span>
-                                    <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: '#0f172a', marginTop: '2px', marginBottom: '8px' }}>
+                                    <span style={{ fontSize: '0.72rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Feature Focus</span>
+                                    <h3 style={{ fontSize: '1.5rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', marginTop: '2px', marginBottom: '8px' }}>
                                         {activeCategory.title}
                                     </h3>
-                                    <p style={{ color: '#64748b', fontSize: '0.92rem', lineHeight: 1.55, marginBottom: '16px' }}>
+                                    <p style={{ color: isDark ? '#94a3b8' : '#64748b', fontSize: '0.92rem', lineHeight: 1.55, marginBottom: '16px' }}>
                                         {activeCategory.description}
                                     </p>
                                     <Link to="/room-canvas" style={{
                                         display: 'inline-flex',
                                         alignItems: 'center',
                                         gap: '6px',
-                                        background: '#fef2f2',
-                                        color: '#b91c1c',
-                                        border: '1px solid #fecaca',
+                                        background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.05)',
+                                        color: isDark ? '#38bdf8' : '#000F45',
+                                        border: isDark ? '1px solid rgba(56, 189, 248, 0.3)' : '1px solid rgba(0, 15, 69, 0.15)',
                                         padding: '8px 16px',
                                         borderRadius: '8px',
                                         fontWeight: 800,
@@ -1012,8 +1023,8 @@ const FeaturesView = () => {
                                         <div
                                             key={feat.title}
                                             style={{
-                                                background: '#f8fafc',
-                                                border: '1px solid #e2e8f0',
+                                                background: isDark ? '#0f172a' : '#f8fafc',
+                                                border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                                 borderRadius: '14px',
                                                 padding: '16px',
                                                 display: 'flex',
@@ -1032,19 +1043,19 @@ const FeaturesView = () => {
                                                         width: '36px',
                                                         height: '36px',
                                                         borderRadius: '10px',
-                                                        background: '#fef2f2',
+                                                        background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)',
                                                         display: 'flex',
                                                         alignItems: 'center',
                                                         justifyContent: 'center',
-                                                        color: '#b91c1c'
+                                                        color: isDark ? '#38bdf8' : '#000F45'
                                                     }}>
                                                         <FeatIcon size={18} />
                                                     </div>
                                                     <span style={{
                                                         fontSize: '0.68rem',
                                                         fontWeight: 800,
-                                                        color: '#b91c1c',
-                                                        background: '#fee2e2',
+                                                        color: isDark ? '#38bdf8' : '#000F45',
+                                                        background: isDark ? 'rgba(56, 189, 248, 0.15)' : 'rgba(0, 15, 69, 0.08)',
                                                         padding: '3px 8px',
                                                         borderRadius: '10px'
                                                     }}>
@@ -1052,10 +1063,10 @@ const FeaturesView = () => {
                                                     </span>
                                                 </div>
 
-                                                <h4 style={{ fontSize: '0.98rem', fontWeight: 800, color: '#0f172a', marginBottom: '6px' }}>
+                                                <h4 style={{ fontSize: '0.98rem', fontWeight: 800, color: isDark ? '#f8fafc' : '#0f172a', marginBottom: '6px' }}>
                                                     {feat.title}
                                                 </h4>
-                                                <p style={{ fontSize: '0.84rem', color: '#64748b', lineHeight: 1.5 }}>
+                                                <p style={{ fontSize: '0.84rem', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.5 }}>
                                                     {feat.desc}
                                                 </p>
                                             </div>
@@ -1069,11 +1080,11 @@ const FeaturesView = () => {
             </section>
 
             {/* 3-STEP WORKFLOW - FLUID RESPONSIVE CARDS */}
-            <section style={{ padding: '44px 5%', background: 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? 'linear-gradient(180deg, #090d16 0%, #0d1322 100%)' : 'linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)', borderTop: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Simple 3-Step Process</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Simple 3-Step Process</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             How Tileverz Works in Practice
                         </h2>
                     </div>
@@ -1085,8 +1096,8 @@ const FeaturesView = () => {
                                 <div
                                     key={s.step}
                                     style={{
-                                        background: '#ffffff',
-                                        border: '1px solid #e2e8f0',
+                                        background: isDark ? '#111827' : '#ffffff',
+                                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                         borderRadius: '18px',
                                         overflow: 'hidden',
                                         boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
@@ -1133,20 +1144,20 @@ const FeaturesView = () => {
                                                 width: '36px',
                                                 height: '36px',
                                                 borderRadius: '10px',
-                                                background: '#fef2f2',
+                                                background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)',
                                                 display: 'flex',
                                                 alignItems: 'center',
                                                 justifyContent: 'center',
-                                                color: s.accent
+                                                color: isDark ? '#38bdf8' : s.accent
                                             }}>
                                                 <StepIcon size={20} />
                                             </div>
-                                            <h3 style={{ fontSize: '1.08rem', fontWeight: 900, color: '#0f172a' }}>
+                                            <h3 style={{ fontSize: '1.08rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a' }}>
                                                 {s.title}
                                             </h3>
                                         </div>
 
-                                        <p style={{ fontSize: '0.86rem', color: '#64748b', lineHeight: 1.5 }}>
+                                        <p style={{ fontSize: '0.86rem', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.5 }}>
                                             {s.desc}
                                         </p>
                                     </div>
@@ -1158,11 +1169,11 @@ const FeaturesView = () => {
             </section>
 
             {/* USE CASES BY ROLE */}
-            <section style={{ padding: '44px 5%', background: '#ffffff', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? '#090d16' : '#ffffff', borderTop: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Built For Your Role</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Built For Your Role</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             Tailored Solutions Across the Industry
                         </h2>
                     </div>
@@ -1174,8 +1185,8 @@ const FeaturesView = () => {
                                 <div
                                     key={uc.title}
                                     style={{
-                                        background: '#f8fafc',
-                                        border: '1px solid #e2e8f0',
+                                        background: isDark ? '#111827' : '#f8fafc',
+                                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                         borderRadius: '18px',
                                         overflow: 'hidden',
                                         display: 'flex',
@@ -1218,28 +1229,28 @@ const FeaturesView = () => {
                                                     width: '32px',
                                                     height: '32px',
                                                     borderRadius: '8px',
-                                                    background: '#fef2f2',
+                                                    background: isDark ? 'rgba(56, 189, 248, 0.12)' : 'rgba(0, 15, 69, 0.06)',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',
-                                                    color: '#b91c1c',
+                                                    color: isDark ? '#38bdf8' : '#000F45',
                                                     flexShrink: 0
                                                 }}>
                                                     <UcIcon size={16} />
                                                 </div>
-                                                <h3 style={{ fontSize: '1.02rem', fontWeight: 900, color: '#0f172a' }}>
+                                                <h3 style={{ fontSize: '1.02rem', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a' }}>
                                                     {uc.title}
                                                 </h3>
                                             </div>
 
-                                            <p style={{ fontSize: '0.83rem', color: '#64748b', lineHeight: 1.45, marginBottom: '14px' }}>
+                                            <p style={{ fontSize: '0.83rem', color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.45, marginBottom: '14px' }}>
                                                 {uc.desc}
                                             </p>
 
                                             <ul style={{ listStyle: 'none', padding: 0, margin: '0 0 14px 0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                                                 {uc.bullets.map((b) => (
-                                                    <li key={b} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: '#334155', fontWeight: 600 }}>
-                                                        <CheckCircle2 size={14} color="#b91c1c" /> {b}
+                                                    <li key={b} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.78rem', color: isDark ? '#cbd5e1' : '#334155', fontWeight: 600 }}>
+                                                        <CheckCircle2 size={14} color={isDark ? '#38bdf8' : '#000F45'} /> {b}
                                                     </li>
                                                 ))}
                                             </ul>
@@ -1248,11 +1259,11 @@ const FeaturesView = () => {
 
                                     <div style={{
                                         padding: '12px 18px',
-                                        background: '#ffffff',
-                                        borderTop: '1px solid #e2e8f0',
+                                        background: isDark ? '#1e293b' : '#ffffff',
+                                        borderTop: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
                                         fontSize: '0.88rem',
                                         fontWeight: 900,
-                                        color: '#b91c1c'
+                                        color: isDark ? '#38bdf8' : '#000F45'
                                     }}>
                                         Impact: {uc.stats}
                                     </div>
@@ -1264,18 +1275,18 @@ const FeaturesView = () => {
             </section>
 
             {/* FEATURE COMPARISON MATRIX - TOUCH TOUCH SCROLLABLE */}
-            <section style={{ padding: '44px 5%', background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? 'linear-gradient(180deg, #0d1322 0%, #090d16 100%)' : 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)', borderTop: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Side-By-Side Comparison</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Side-By-Side Comparison</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             Why Tileverz Leads the Market
                         </h2>
                     </div>
 
                     <div style={{
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        background: isDark ? '#111827' : '#ffffff',
+                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                         borderRadius: '18px',
                         overflow: 'hidden',
                         boxShadow: '0 6px 24px rgba(0,0,0,0.04)'
@@ -1285,7 +1296,7 @@ const FeaturesView = () => {
                                 <thead>
                                     <tr style={{ background: '#0f172a', color: '#ffffff' }}>
                                         <th style={{ padding: '14px 20px', fontSize: '0.88rem', fontWeight: 900 }}>Feature Capability</th>
-                                        <th style={{ padding: '14px 16px', fontSize: '0.88rem', fontWeight: 900, color: '#f87171', textAlign: 'center' }}>Tileverz</th>
+                                        <th style={{ padding: '14px 16px', fontSize: '0.88rem', fontWeight: 900, color: '#38bdf8', textAlign: 'center' }}>Tileverz</th>
                                         <th style={{ padding: '14px 16px', fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>Physical Samples</th>
                                         <th style={{ padding: '14px 16px', fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', textAlign: 'center' }}>Basic 2D Apps</th>
                                     </tr>
@@ -1295,15 +1306,15 @@ const FeaturesView = () => {
                                         <tr
                                             key={row.feature}
                                             style={{
-                                                borderBottom: idx === COMPARISON_ITEMS.length - 1 ? 'none' : '1px solid #e2e8f0',
-                                                background: idx % 2 === 0 ? '#ffffff' : '#f8fafc'
+                                                borderBottom: idx === COMPARISON_ITEMS.length - 1 ? 'none' : (isDark ? '1px solid #1e293b' : '1px solid #e2e8f0'),
+                                                background: idx % 2 === 0 ? (isDark ? '#111827' : '#ffffff') : (isDark ? '#0f172a' : '#f8fafc')
                                             }}
                                         >
-                                            <td style={{ padding: '12px 20px', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>
+                                            <td style={{ padding: '12px 20px', fontSize: '0.85rem', fontWeight: 700, color: isDark ? '#f8fafc' : '#0f172a' }}>
                                                 {row.feature}
                                             </td>
                                             <td style={{ padding: '12px 16px', textAlign: 'center' }}>
-                                                {row.tileverz ? <Check size={18} color="#b91c1c" strokeWidth={3} style={{ margin: '0 auto' }} /> : <X size={18} color="#cbd5e1" style={{ margin: '0 auto' }} />}
+                                                {row.tileverz ? <Check size={18} color={isDark ? '#38bdf8' : '#000F45'} strokeWidth={3} style={{ margin: '0 auto' }} /> : <X size={18} color="#cbd5e1" style={{ margin: '0 auto' }} />}
                                             </td>
                                             <td style={{ padding: '12px 16px', textAlign: 'center' }}>
                                                 {row.traditional ? <Check size={18} color="#16a34a" style={{ margin: '0 auto' }} /> : <X size={18} color="#cbd5e1" style={{ margin: '0 auto' }} />}
@@ -1321,11 +1332,11 @@ const FeaturesView = () => {
             </section>
 
             {/* FREQUENTLY ASKED QUESTIONS */}
-            <section style={{ padding: '44px 5%', background: '#ffffff', borderTop: '1px solid rgba(0,0,0,0.05)' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? '#090d16' : '#ffffff', borderTop: isDark ? '1px solid #1e293b' : '1px solid rgba(0,0,0,0.05)' }}>
                 <div style={{ maxWidth: '940px', margin: '0 auto' }}>
                     <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: '#b91c1c', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Got Questions?</span>
-                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
+                        <span style={{ fontSize: '0.75rem', fontWeight: 900, color: isDark ? '#38bdf8' : '#000F45', letterSpacing: '0.15em', textTransform: 'uppercase' }}>Got Questions?</span>
+                        <h2 style={{ fontSize: 'clamp(1.5rem, 3.5vw, 2.2rem)', fontWeight: 900, color: isDark ? '#f8fafc' : '#0f172a', letterSpacing: '-0.02em', marginTop: '4px' }}>
                             Frequently Asked Questions
                         </h2>
                     </div>
@@ -1337,9 +1348,9 @@ const FeaturesView = () => {
                                 <div
                                     key={faq.q}
                                     style={{
-                                        border: '1px solid #e2e8f0',
+                                        border: isDark ? '1px solid #1e293b' : '1px solid #e2e8f0',
                                         borderRadius: '12px',
-                                        background: isOpen ? '#fef2f2' : '#f8fafc',
+                                        background: isOpen ? (isDark ? 'rgba(0, 15, 69, 0.4)' : 'rgba(0, 15, 69, 0.04)') : (isDark ? '#111827' : '#f8fafc'),
                                         overflow: 'hidden'
                                     }}
                                 >
@@ -1357,13 +1368,13 @@ const FeaturesView = () => {
                                             textAlign: 'left',
                                             fontSize: '0.95rem',
                                             fontWeight: 800,
-                                            color: '#0f172a'
+                                            color: isDark ? '#f8fafc' : '#0f172a'
                                         }}
                                     >
                                         <span>{faq.q}</span>
                                         <ChevronDown
                                             size={18}
-                                            color={isOpen ? '#b91c1c' : '#64748b'}
+                                            color={isOpen ? (isDark ? '#38bdf8' : '#000F45') : '#64748b'}
                                             style={{
                                                 transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
                                                 transition: 'transform 0.2s ease',
@@ -1382,10 +1393,10 @@ const FeaturesView = () => {
                                             >
                                                 <div style={{
                                                     padding: '0 20px 14px',
-                                                    color: '#475569',
+                                                    color: isDark ? '#cbd5e1' : '#475569',
                                                     fontSize: '0.88rem',
                                                     lineHeight: 1.5,
-                                                    borderTop: '1px solid rgba(239, 68, 68, 0.1)',
+                                                    borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(0, 15, 69, 0.08)',
                                                     paddingTop: '10px'
                                                 }}>
                                                     {faq.a}
@@ -1401,7 +1412,7 @@ const FeaturesView = () => {
             </section>
 
             {/* CALL TO ACTION BANNER */}
-            <section style={{ padding: '44px 5%', background: '#fafafa' }}>
+            <section style={{ padding: '44px 5%', background: isDark ? '#0d1322' : '#fafafa' }}>
                 <div style={{
                     maxWidth: '1400px',
                     margin: '0 auto',
@@ -1421,7 +1432,7 @@ const FeaturesView = () => {
                         width: '450px',
                         height: '450px',
                         borderRadius: '50%',
-                        background: 'radial-gradient(circle, rgba(220,38,38,0.25) 0%, transparent 70%)',
+                        background: 'radial-gradient(circle, rgba(0, 15, 69, 0.5) 0%, transparent 70%)',
                         pointerEvents: 'none'
                     }} />
 
@@ -1434,14 +1445,14 @@ const FeaturesView = () => {
                         </p>
                         <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
                             <Link to="/room-canvas" style={{
-                                background: 'linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)',
+                                background: 'linear-gradient(135deg, #000F45 0%, #001a6e 100%)',
                                 color: 'white',
                                 padding: '14px 30px',
                                 borderRadius: '10px',
                                 textDecoration: 'none',
                                 fontWeight: 800,
                                 fontSize: '0.95rem',
-                                boxShadow: '0 6px 20px rgba(220,38,38,0.4)'
+                                boxShadow: '0 6px 20px rgba(0, 15, 69, 0.35)'
                             }}>
                                 Launch Visualizer Engine
                             </Link>
@@ -1474,8 +1485,8 @@ const FeaturesView = () => {
                     }}>
                         <div>
                             <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '8px', textDecoration: 'none', color: '#ffffff', marginBottom: '12px' }}>
-                                <Box size={26} color="#dc2626" />
-                                <span style={{ fontSize: '1.25rem', fontWeight: 900 }}>Tile<span style={{ color: '#dc2626' }}>verz</span></span>
+                                <Box size={26} color="#38bdf8" />
+                                <span style={{ fontSize: '1.25rem', fontWeight: 900 }}>Tile<span style={{ color: '#38bdf8' }}>verz</span></span>
                             </Link>
                             <p style={{ fontSize: '0.82rem', color: '#64748b', lineHeight: 1.5 }}>
                                 Next-generation 2D &amp; 3D room visualization engine for tiles, hardwood, marble, and wall coverings.

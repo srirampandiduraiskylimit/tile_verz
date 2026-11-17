@@ -1,12 +1,14 @@
 // Tileverz PWA Service Worker
-const CACHE_NAME = 'tileverz-v4';
+const CACHE_NAME = 'tileverz-v7';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
   '/manifest.json',
-  '/favicon.ico',
-  '/logo192.png',
-  '/logo512.png'
+  '/favicon.svg',
+  '/logo192.svg',
+  '/logo512.svg',
+  '/logo_1.png',
+  '/logo.png'
 ];
 
 self.addEventListener('install', (event) => {

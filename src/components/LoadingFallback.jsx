@@ -18,7 +18,7 @@ export function PageLoader() {
           width: "48px",
           height: "48px",
           border: "4px solid #e2e8f0",
-          borderTopColor: "#dc2626",
+          borderTopColor: "#000F45",
           borderRadius: "50%",
           animation: "spin 0.8s linear infinite",
         }}
@@ -60,7 +60,7 @@ export function ModelLoaderOverlay({ progress, onRetry }) {
           width: "40px",
           height: "40px",
           border: "3px solid #e2e8f0",
-          borderTopColor: "#dc2626",
+          borderTopColor: "#000F45",
           borderRadius: "50%",
           animation: "spin 0.7s linear infinite",
         }}
@@ -79,7 +79,7 @@ export function ModelLoaderOverlay({ progress, onRetry }) {
             style={{
               width: `${Math.min(100, progress)}%`,
               height: "100%",
-              background: "#dc2626",
+              background: "#000F45",
               transition: "width 0.2s ease",
             }}
           />
