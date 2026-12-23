@@ -24,6 +24,13 @@ import {
     Sparkles,
     ArrowRight,
     Eye,
+    Play,
+    Pause,
+    Repeat,
+    Waves,
+    Compass,
+    Sliders,
+    Maximize2,
 } from "lucide-react";
 import PanoramaViewer from "./PanoramaViewer";
 import { LIGHTING_PRESETS } from "./LightingMoodSelector";
@@ -40,6 +47,63 @@ import { useAppSelector } from "../../store/hooks";
 import { useApp } from "../../context/AppContext";
 import { getTileThumbnailUrl } from "../../utils/tileTextureGenerator";
 import { toastSuccess, toastError } from "../../utils/toast";
+
+export const ROTATION_STYLES = [
+    {
+        id: "orbit",
+        name: "360° Orbit",
+        badge: "Classic",
+        description: "Continuous horizontal turntable orbit around the room",
+        icon: RotateCw,
+        color: "#38bdf8",
+    },
+    {
+        id: "wide",
+        name: "Full Zoom-Out Orbit",
+        badge: "Ultra-Wide",
+        description: "Expands camera to full wide-angle view and rotates 360°",
+        icon: Maximize2,
+        color: "#a855f7",
+    },
+    {
+        id: "wave",
+        name: "Cinematic Wave",
+        badge: "Dynamic",
+        description: "360° horizontal pan with gentle vertical tilt undulation",
+        icon: Waves,
+        color: "#06b6d4",
+    },
+    {
+        id: "pendulum",
+        name: "Ping-Pong Swing",
+        badge: "Focused",
+        description: "Smooth back-and-forth panoramic sweep across focal area",
+        icon: Repeat,
+        color: "#818cf8",
+    },
+    {
+        id: "tour",
+        name: "Architectural Tour",
+        badge: "Showcase",
+        description: "Smooth glide & pause at key viewing angles to inspect tiles",
+        icon: Compass,
+        color: "#f59e0b",
+    },
+    {
+        id: "spiral",
+        name: "Floor-Ceiling Scan",
+        badge: "Inspection",
+        description: "Helical sweep inspecting floor and wall tiles",
+        icon: SlidersHorizontal,
+        color: "#10b981",
+    },
+];
+
+export const ROTATION_SPEEDS = [
+    { value: 0.5, label: "0.5x", desc: "Slow" },
+    { value: 1.0, label: "1.0x", desc: "Normal" },
+    { value: 1.8, label: "1.8x", desc: "Fast" },
+];
 
 const LAYOUT_PRESETS = [
     {
@@ -303,7 +367,15 @@ export default function PanoramaRoomView() {
 
     // Viewer Interaction
     const [autoRotate, setAutoRotate] = useState(false);
+    const [autoRotateStyle, setAutoRotateStyle] = useState("orbit");
+    const [autoRotateSpeed, setAutoRotateSpeed] = useState(1.0);
+    const [autoRotateDirection, setAutoRotateDirection] = useState(1);
+    const [isRotateMenuOpen, setIsRotateMenuOpen] = useState(false);
     const viewerApiRef = useRef(null);
+
+    const activeStyleObj = useMemo(() => {
+        return ROTATION_STYLES.find((s) => s.id === autoRotateStyle) || ROTATION_STYLES[0];
+    }, [autoRotateStyle]);
 
     // Ensure window is at top on mount
     useEffect(() => {
@@ -729,6 +801,9 @@ export default function PanoramaRoomView() {
             panoramaUrl={panoramaUrl}
             autoRotate={autoRotate}
             rotationSpeed={0.08}
+            autoRotateStyle={autoRotateStyle}
+            autoRotateSpeed={autoRotateSpeed}
+            autoRotateDirection={autoRotateDirection}
             fov={currentRoom?.fov || 52}
             minFov={20}
             maxFov={115}
@@ -1734,7 +1809,7 @@ export default function PanoramaRoomView() {
                             marginBottom: "16px",
                         }}
                     >
-                        <Sparkles size={14} />
+                        {/* <Sparkles size={14} /> */}
                         <span>IMMERSIVE 360° ARCHITECTURAL ENVIRONMENTS</span>
                     </div>
 
@@ -1992,7 +2067,7 @@ export default function PanoramaRoomView() {
                                             gap: "4px",
                                         }}
                                     >
-                                        <Sparkles size={11} /> {room.badge}
+                                        {room.badge}
                                     </div>
 
                                     {/* 360 Indicator */}
@@ -2868,9 +2943,62 @@ export default function PanoramaRoomView() {
                             width: "36px",
                             height: "36px",
                             borderRadius: "10px",
-                            background: autoRotate ? "#001a6e" : "rgba(15, 23, 42, 0.88)",
-                            border: autoRotate ? "1px solid #001a6e" : "1px solid rgba(255, 255, 255, 0.2)",
+                            background: autoRotate
+                                ? "linear-gradient(135deg, #0284c7 0%, #001a6e 100%)"
+                                : "rgba(15, 23, 42, 0.88)",
+                            border: autoRotate
+                                ? "1px solid #38bdf8"
+                                : "1px solid rgba(255, 255, 255, 0.2)",
                             color: "#ffffff",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            cursor: "pointer",
+                            backdropFilter: "blur(8px)",
+                            boxShadow: autoRotate
+                                ? "0 0 16px rgba(56, 189, 248, 0.5), 0 6px 16px rgba(0,0,0,0.4)"
+                                : "0 6px 16px rgba(0,0,0,0.4)",
+                            transition: "all 0.2s ease",
+                            position: "relative",
+                        }}
+                        title={autoRotate ? `Pause Auto-Rotation (${activeStyleObj?.name})` : "Start 360° Auto-Rotation"}
+                    >
+                        <RotateCw
+                            size={16}
+                            style={{
+                                animation: autoRotate ? "spin 3.5s linear infinite" : "none",
+                                color: autoRotate ? "#38bdf8" : "#ffffff",
+                            }}
+                        />
+                        {autoRotate && (
+                            <span
+                                style={{
+                                    position: "absolute",
+                                    top: "-3px",
+                                    right: "-3px",
+                                    width: "8px",
+                                    height: "8px",
+                                    borderRadius: "50%",
+                                    background: "#38bdf8",
+                                    boxShadow: "0 0 6px #38bdf8",
+                                }}
+                            />
+                        )}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setIsRotateMenuOpen((prev) => !prev)}
+                        style={{
+                            width: "36px",
+                            height: "36px",
+                            borderRadius: "10px",
+                            background: isRotateMenuOpen
+                                ? "rgba(56, 189, 248, 0.25)"
+                                : "rgba(15, 23, 42, 0.88)",
+                            border: isRotateMenuOpen
+                                ? "1px solid #38bdf8"
+                                : "1px solid rgba(255, 255, 255, 0.2)",
+                            color: isRotateMenuOpen ? "#38bdf8" : "#ffffff",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -2879,9 +3007,9 @@ export default function PanoramaRoomView() {
                             boxShadow: "0 6px 16px rgba(0,0,0,0.4)",
                             transition: "all 0.15s ease",
                         }}
-                        title={autoRotate ? "Pause Auto-Rotation" : "Start Auto-Rotation"}
+                        title="Choose Rotation Style & Settings (360 Orbit, Full Zoom-Out, Wave, Swing, Tour, Scan)"
                     >
-                        <RotateCw size={16} style={{ animation: autoRotate ? "spin 4s linear infinite" : "none" }} />
+                        <SlidersHorizontal size={15} />
                     </button>
                     <button
                         type="button"
@@ -2929,6 +3057,480 @@ export default function PanoramaRoomView() {
                         {downloadingPNG ? <RefreshCw size={15} className="animate-spin" /> : <Download size={16} />}
                     </button>
                 </aside>
+
+                {/* Floating Auto-Rotate Interactive HUD Bar */}
+                {autoRotate && (
+                    <div
+                        style={{
+                            position: "absolute",
+                            bottom: "24px",
+                            left: "50%",
+                            transform: "translateX(-50%)",
+                            zIndex: 26,
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                            padding: "6px 12px",
+                            borderRadius: "999px",
+                            background: "rgba(15, 23, 42, 0.92)",
+                            backdropFilter: "blur(14px)",
+                            border: "1px solid rgba(56, 189, 248, 0.4)",
+                            boxShadow: "0 10px 30px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.25)",
+                            color: "#ffffff",
+                            maxWidth: "calc(100vw - 32px)",
+                        }}
+                    >
+                        {/* Play/Pause Button */}
+                        <button
+                            type="button"
+                            onClick={() => setAutoRotate((prev) => !prev)}
+                            style={{
+                                background: "rgba(56, 189, 248, 0.2)",
+                                border: "1px solid rgba(56, 189, 248, 0.4)",
+                                color: "#38bdf8",
+                                width: "28px",
+                                height: "28px",
+                                borderRadius: "50%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                padding: 0,
+                            }}
+                            title="Pause Auto-Rotation"
+                        >
+                            <Pause size={13} />
+                        </button>
+
+                        {/* Current Style Quick Switch Pill */}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const curIdx = ROTATION_STYLES.findIndex((s) => s.id === autoRotateStyle);
+                                const nextStyle = ROTATION_STYLES[(curIdx + 1) % ROTATION_STYLES.length];
+                                setAutoRotateStyle(nextStyle.id);
+                            }}
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "6px",
+                                background: "rgba(255, 255, 255, 0.08)",
+                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                color: "#ffffff",
+                                borderRadius: "999px",
+                                padding: "4px 10px",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                cursor: "pointer",
+                                transition: "all 0.15s ease",
+                            }}
+                            title="Click to cycle rotation styles (Orbit, Full Zoom-Out, Wave, Swing, Tour, Scan)"
+                        >
+                            {activeStyleObj && <activeStyleObj.icon size={13} style={{ color: activeStyleObj.color }} />}
+                            <span>{activeStyleObj?.name || "Rotate"}</span>
+                            <span style={{ fontSize: "10px", opacity: 0.6, marginLeft: "2px" }}>⇄</span>
+                        </button>
+
+                        {/* Direction Switch */}
+                        <button
+                            type="button"
+                            onClick={() => setAutoRotateDirection((prev) => (prev === 1 ? -1 : 1))}
+                            style={{
+                                background: "rgba(255, 255, 255, 0.08)",
+                                border: "1px solid rgba(255, 255, 255, 0.15)",
+                                color: "#94a3b8",
+                                width: "28px",
+                                height: "28px",
+                                borderRadius: "50%",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                padding: 0,
+                                fontSize: "12px",
+                            }}
+                            title={autoRotateDirection === 1 ? "Direction: Clockwise (Click to reverse)" : "Direction: Counter-Clockwise (Click to reverse)"}
+                        >
+                            {autoRotateDirection === 1 ? <RotateCw size={13} color="#38bdf8" /> : <RotateCcw size={13} color="#38bdf8" />}
+                        </button>
+
+                        {/* Speed Selector Segment */}
+                        <div style={{ display: "flex", alignItems: "center", gap: "2px", background: "rgba(0, 0, 0, 0.3)", padding: "2px", borderRadius: "999px" }}>
+                            {ROTATION_SPEEDS.map((sp) => (
+                                <button
+                                    key={sp.value}
+                                    type="button"
+                                    onClick={() => setAutoRotateSpeed(sp.value)}
+                                    style={{
+                                        background: autoRotateSpeed === sp.value ? "#38bdf8" : "transparent",
+                                        color: autoRotateSpeed === sp.value ? "#0f172a" : "#94a3b8",
+                                        border: "none",
+                                        borderRadius: "999px",
+                                        padding: "3px 7px",
+                                        fontSize: "11px",
+                                        fontWeight: 700,
+                                        cursor: "pointer",
+                                        transition: "all 0.15s ease",
+                                    }}
+                                    title={`Speed: ${sp.desc} (${sp.label})`}
+                                >
+                                    {sp.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Studio Button */}
+                        <button
+                            type="button"
+                            onClick={() => setIsRotateMenuOpen((prev) => !prev)}
+                            style={{
+                                background: isRotateMenuOpen ? "rgba(56, 189, 248, 0.25)" : "rgba(255, 255, 255, 0.08)",
+                                border: isRotateMenuOpen ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.15)",
+                                color: isRotateMenuOpen ? "#38bdf8" : "#ffffff",
+                                borderRadius: "999px",
+                                padding: "4px 8px",
+                                fontSize: "11px",
+                                fontWeight: 600,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "4px",
+                                cursor: "pointer",
+                            }}
+                            title="Open 360° Auto-Rotate Studio"
+                        >
+                            <SlidersHorizontal size={12} />
+                            <span>Styles</span>
+                        </button>
+
+                        {/* Stop / Dismiss */}
+                        <button
+                            type="button"
+                            onClick={() => setAutoRotate(false)}
+                            style={{
+                                background: "transparent",
+                                border: "none",
+                                color: "#64748b",
+                                width: "22px",
+                                height: "22px",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                padding: 0,
+                            }}
+                            title="Stop Auto-Rotation"
+                        >
+                            <X size={14} />
+                        </button>
+                    </div>
+                )}
+
+                {/* Auto-Rotate Styles Studio Popover Modal */}
+                {isRotateMenuOpen && (
+                    <div
+                        style={{
+                            position: "absolute",
+                            right: isSidebarOpen ? "16px" : "60px",
+                            bottom: "80px",
+                            zIndex: 35,
+                            width: "360px",
+                            maxWidth: "calc(100vw - 32px)",
+                            borderRadius: "16px",
+                            background: "rgba(15, 23, 42, 0.95)",
+                            backdropFilter: "blur(20px)",
+                            border: "1px solid rgba(56, 189, 248, 0.35)",
+                            boxShadow: "0 25px 60px rgba(0, 0, 0, 0.75), 0 0 25px rgba(56, 189, 248, 0.15)",
+                            color: "#ffffff",
+                            overflow: "hidden",
+                        }}
+                    >
+                        {/* Header */}
+                        <div
+                            style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                padding: "14px 16px",
+                                borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
+                                background: "linear-gradient(to right, rgba(56, 189, 248, 0.1), transparent)",
+                            }}
+                        >
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                                <div
+                                    style={{
+                                        width: "28px",
+                                        height: "28px",
+                                        borderRadius: "8px",
+                                        background: "rgba(56, 189, 248, 0.18)",
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        color: "#38bdf8",
+                                    }}
+                                >
+                                    <RotateCw size={15} style={{ animation: autoRotate ? "spin 3s linear infinite" : "none" }} />
+                                </div>
+                                <div>
+                                    <h4 style={{ margin: 0, fontSize: "13px", fontWeight: 700, color: "#f8fafc" }}>
+                                        360° Auto-Rotate Studio
+                                    </h4>
+                                    <p style={{ margin: 0, fontSize: "10.5px", color: autoRotate ? "#38bdf8" : "#94a3b8" }}>
+                                        {autoRotate ? "● Rotation Active" : "○ Currently Paused"}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsRotateMenuOpen(false)}
+                                style={{
+                                    background: "rgba(255, 255, 255, 0.05)",
+                                    border: "1px solid rgba(255, 255, 255, 0.1)",
+                                    borderRadius: "6px",
+                                    width: "26px",
+                                    height: "26px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    color: "#94a3b8",
+                                    cursor: "pointer",
+                                }}
+                            >
+                                <X size={14} />
+                            </button>
+                        </div>
+
+                        {/* Master Play / Pause Action Button */}
+                        <div style={{ padding: "12px 16px 8px 16px" }}>
+                            <button
+                                type="button"
+                                onClick={() => setAutoRotate((prev) => !prev)}
+                                style={{
+                                    width: "100%",
+                                    padding: "9px 14px",
+                                    borderRadius: "10px",
+                                    background: autoRotate
+                                        ? "linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(220, 38, 38, 0.3))"
+                                        : "linear-gradient(135deg, #0284c7 0%, #0369a1 100%)",
+                                    border: autoRotate
+                                        ? "1px solid rgba(239, 68, 68, 0.45)"
+                                        : "1px solid rgba(56, 189, 248, 0.5)",
+                                    color: autoRotate ? "#fca5a5" : "#ffffff",
+                                    fontSize: "12px",
+                                    fontWeight: 700,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    gap: "8px",
+                                    cursor: "pointer",
+                                    boxShadow: autoRotate ? "none" : "0 4px 14px rgba(2, 132, 199, 0.4)",
+                                    transition: "all 0.15s ease",
+                                }}
+                            >
+                                {autoRotate ? (
+                                    <>
+                                        <Pause size={14} /> Pause Auto-Rotation
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play size={14} /> Start Auto-Rotation
+                                    </>
+                                )}
+                            </button>
+                        </div>
+
+                        {/* Rotation Style Cards */}
+                        <div style={{ padding: "8px 16px", maxHeight: "260px", overflowY: "auto" }}>
+                            <label
+                                style={{
+                                    display: "block",
+                                    fontSize: "10.5px",
+                                    fontWeight: 700,
+                                    textTransform: "uppercase",
+                                    letterSpacing: "0.06em",
+                                    color: "#94a3b8",
+                                    marginBottom: "8px",
+                                }}
+                            >
+                                Select Rotation Style ({ROTATION_STYLES.length})
+                            </label>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                                {ROTATION_STYLES.map((st) => {
+                                    const isSelected = autoRotateStyle === st.id;
+                                    const IconComp = st.icon;
+                                    return (
+                                        <div
+                                            key={st.id}
+                                            onClick={() => {
+                                                setAutoRotateStyle(st.id);
+                                                if (!autoRotate) setAutoRotate(true);
+                                            }}
+                                            style={{
+                                                display: "flex",
+                                                alignItems: "center",
+                                                gap: "10px",
+                                                padding: "8px 10px",
+                                                borderRadius: "10px",
+                                                cursor: "pointer",
+                                                background: isSelected
+                                                    ? "linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(2, 132, 199, 0.1))"
+                                                    : "rgba(255, 255, 255, 0.03)",
+                                                border: isSelected
+                                                    ? "1px solid #38bdf8"
+                                                    : "1px solid rgba(255, 255, 255, 0.08)",
+                                                boxShadow: isSelected ? "0 0 12px rgba(56, 189, 248, 0.2)" : "none",
+                                                transition: "all 0.15s ease",
+                                            }}
+                                        >
+                                            <div
+                                                style={{
+                                                    width: "30px",
+                                                    height: "30px",
+                                                    borderRadius: "8px",
+                                                    background: isSelected ? "rgba(56, 189, 248, 0.25)" : "rgba(255, 255, 255, 0.06)",
+                                                    display: "flex",
+                                                    alignItems: "center",
+                                                    justifyContent: "center",
+                                                    color: isSelected ? "#38bdf8" : st.color,
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                <IconComp size={16} />
+                                            </div>
+                                            <div style={{ flex: 1, minWidth: 0 }}>
+                                                <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "2px" }}>
+                                                    <span style={{ fontSize: "12px", fontWeight: 700, color: isSelected ? "#38bdf8" : "#f1f5f9" }}>
+                                                        {st.name}
+                                                    </span>
+                                                    <span
+                                                        style={{
+                                                            fontSize: "9.5px",
+                                                            fontWeight: 700,
+                                                            padding: "1px 5px",
+                                                            borderRadius: "4px",
+                                                            background: isSelected ? "rgba(56, 189, 248, 0.25)" : "rgba(255, 255, 255, 0.08)",
+                                                            color: isSelected ? "#38bdf8" : "#94a3b8",
+                                                        }}
+                                                    >
+                                                        {st.badge}
+                                                    </span>
+                                                </div>
+                                                <p style={{ margin: 0, fontSize: "10.5px", color: "#94a3b8", lineHeight: 1.3 }}>
+                                                    {st.description}
+                                                </p>
+                                            </div>
+                                            {isSelected && (
+                                                <div
+                                                    style={{
+                                                        width: "18px",
+                                                        height: "18px",
+                                                        borderRadius: "50%",
+                                                        background: "#38bdf8",
+                                                        color: "#0f172a",
+                                                        display: "flex",
+                                                        alignItems: "center",
+                                                        justifyContent: "center",
+                                                        flexShrink: 0,
+                                                    }}
+                                                >
+                                                    <Check size={11} strokeWidth={3} />
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Direction & Speed Controls */}
+                        <div
+                            style={{
+                                padding: "12px 16px",
+                                borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                                background: "rgba(0, 0, 0, 0.25)",
+                                display: "flex",
+                                flexDirection: "column",
+                                gap: "10px",
+                            }}
+                        >
+                            {/* Direction */}
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#cbd5e1" }}>Direction</span>
+                                <div style={{ display: "flex", gap: "6px" }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAutoRotateDirection(1)}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "4px",
+                                            padding: "4px 8px",
+                                            borderRadius: "6px",
+                                            background: autoRotateDirection === 1 ? "rgba(56, 189, 248, 0.2)" : "rgba(255, 255, 255, 0.05)",
+                                            border: autoRotateDirection === 1 ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.1)",
+                                            color: autoRotateDirection === 1 ? "#38bdf8" : "#94a3b8",
+                                            fontSize: "11px",
+                                            fontWeight: 600,
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        <RotateCw size={11} /> Clockwise
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setAutoRotateDirection(-1)}
+                                        style={{
+                                            display: "flex",
+                                            alignItems: "center",
+                                            gap: "4px",
+                                            padding: "4px 8px",
+                                            borderRadius: "6px",
+                                            background: autoRotateDirection === -1 ? "rgba(56, 189, 248, 0.2)" : "rgba(255, 255, 255, 0.05)",
+                                            border: autoRotateDirection === -1 ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.1)",
+                                            color: autoRotateDirection === -1 ? "#38bdf8" : "#94a3b8",
+                                            fontSize: "11px",
+                                            fontWeight: 600,
+                                            cursor: "pointer",
+                                        }}
+                                    >
+                                        <RotateCcw size={11} /> Counter-CW
+                                    </button>
+                                </div>
+                            </div>
+
+                            {/* Speed */}
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                                <span style={{ fontSize: "11px", fontWeight: 600, color: "#cbd5e1" }}>Speed</span>
+                                <div style={{ display: "flex", gap: "4px" }}>
+                                    {ROTATION_SPEEDS.map((sp) => (
+                                        <button
+                                            key={sp.value}
+                                            type="button"
+                                            onClick={() => setAutoRotateSpeed(sp.value)}
+                                            style={{
+                                                padding: "4px 9px",
+                                                borderRadius: "6px",
+                                                background: autoRotateSpeed === sp.value ? "#38bdf8" : "rgba(255, 255, 255, 0.05)",
+                                                border: autoRotateSpeed === sp.value ? "1px solid #38bdf8" : "1px solid rgba(255, 255, 255, 0.1)",
+                                                color: autoRotateSpeed === sp.value ? "#0f172a" : "#94a3b8",
+                                                fontSize: "11px",
+                                                fontWeight: 700,
+                                                cursor: "pointer",
+                                                transition: "all 0.15s ease",
+                                            }}
+                                        >
+                                            {sp.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Hint */}
+                            <p style={{ margin: 0, fontSize: "10px", color: "#64748b", fontStyle: "italic", textAlign: "center" }}>
+                                💡 Dragging camera pauses rotation and resumes smoothly
+                            </p>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* RIGHT: Design Sidebar */}

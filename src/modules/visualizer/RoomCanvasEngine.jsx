@@ -701,7 +701,7 @@ const RoomCanvasEngine = forwardRef(function RoomCanvasEngine(
           maxHeight: '100%',
           width: '100%',
           height: '100%',
-          objectFit: 'contain',
+          objectFit: 'fill',
           display: 'block',
           borderRadius: 0,
           boxShadow: 'none',

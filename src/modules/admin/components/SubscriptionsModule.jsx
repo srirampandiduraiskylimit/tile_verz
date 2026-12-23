@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import {
     CreditCard, Search, Filter, Loader2, Sparkles, AlertTriangle, CheckCircle2,
-    Calendar, RefreshCw, ArrowUpRight
+    Calendar, RefreshCw, ArrowUpRight, Plus
 } from 'lucide-react';
 import { subscriptionApi } from '../../../services/api';
+import { CreateSubscriptionModal } from './OrganizationModals';
 
 export default function SubscriptionsModule({
     onOpenRenewModal,
@@ -15,6 +16,7 @@ export default function SubscriptionsModule({
     const [searchTerm, setSearchTerm] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'expiring' | 'expired'
     const [planFilter, setPlanFilter] = useState('all');
+    const [createSubModalOpen, setCreateSubModalOpen] = useState(false);
 
     const loadSubscriptions = async () => {
         setLoading(true);
@@ -91,16 +93,26 @@ export default function SubscriptionsModule({
                         Track license durations, 3D apply limits, and renewal dates across all client organizations.
                     </p>
                 </div>
-                <button
-                    type="button"
-                    className="btn-icon"
-                    onClick={loadSubscriptions}
-                    disabled={loading}
-                    title="Refresh subscriptions"
-                    style={{ padding: '0.6rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
-                >
-                    <RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh
-                </button>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <button
+                        type="button"
+                        className="btn-icon"
+                        onClick={loadSubscriptions}
+                        disabled={loading}
+                        title="Refresh subscriptions"
+                        style={{ padding: '0.6rem 1rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                    >
+                        <RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh
+                    </button>
+                    <button
+                        type="button"
+                        className="admin-btn-create"
+                        onClick={() => setCreateSubModalOpen(true)}
+                        style={{ padding: '0.6rem 1rem' }}
+                    >
+                        <Plus size={16} /> Create Subscription
+                    </button>
+                </div>
             </div>
 
             {/* Metrics */}
@@ -313,6 +325,13 @@ export default function SubscriptionsModule({
                     </table>
                 </div>
             )}
+
+            <CreateSubscriptionModal
+                isOpen={createSubModalOpen}
+                onClose={() => setCreateSubModalOpen(false)}
+                onSuccess={loadSubscriptions}
+                isDark={isDark}
+            />
         </section>
     );
 }

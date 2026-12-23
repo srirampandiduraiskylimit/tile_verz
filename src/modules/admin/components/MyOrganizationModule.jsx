@@ -12,6 +12,8 @@ export default function MyOrganizationModule({
     onNavigateToUsers,
     onOpenCreateUser,
     onOpenRenewModal,
+    onOpenCreateOrg,
+    isSuperAdmin,
     isDark
 }) {
     if (loading) {
@@ -31,11 +33,20 @@ export default function MyOrganizationModule({
                     <Building2 size={36} style={{ color: '#94a3b8', margin: '0 auto 0.75rem', display: 'block' }} />
                     <p style={{ margin: 0, fontWeight: 600 }}>Organization profile not found</p>
                     <p style={{ margin: '0.25rem 0 1rem', fontSize: '0.85rem' }}>
-                        Your account is not linked to an active organization or data is syncing.
+                        {isSuperAdmin
+                            ? 'No organization selected or no client organizations have been registered yet.'
+                            : 'Your account is not linked to an active organization or data is syncing.'}
                     </p>
-                    <button type="button" className="admin-btn-create" onClick={onRefresh} style={{ margin: '0 auto' }}>
-                        <RefreshCw size={16} /> Retry Sync
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+                        <button type="button" className="btn-icon" onClick={onRefresh} style={{ padding: '0.6rem 1rem' }}>
+                            <RefreshCw size={16} /> Retry Sync
+                        </button>
+                        {onOpenCreateOrg && (
+                            <button type="button" className="admin-btn-create" onClick={onOpenCreateOrg}>
+                                <Building2 size={16} /> + Create Organization
+                            </button>
+                        )}
+                    </div>
                 </div>
             </section>
         );

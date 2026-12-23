@@ -36,12 +36,13 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const url = String(error.config?.url || '');
     const isAuthLoginRoute = url.includes('/auth/login');
+    const isAuthProfileRoute = url.includes('/auth/profile');
     const isLoginPage = typeof window !== 'undefined' && window.location.pathname === '/login';
     const hasAuthToken = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('token'));
     const hadAuthHeader = Boolean(error.config?.headers?.Authorization);
     const isGuest = typeof localStorage !== 'undefined' && Boolean(localStorage.getItem('guestSessionExpiry'));
 
-    if (status === 401 && !isGuest && (hadAuthHeader || hasAuthToken) && !isAuthLoginRoute && !isLoginPage) {
+    if (status === 401 && !isGuest && (hadAuthHeader || hasAuthToken) && !isAuthLoginRoute && !isAuthProfileRoute && !isLoginPage) {
       const msg = String(error.response?.data?.error || '');
       if (msg.toLowerCase().includes('session expired due to another login')) {
         // Avoid duplicate toasts during redirect loops.
@@ -93,7 +94,6 @@ export const authApi = {
   setup2FA: (method) => api.post('/auth/2fa/setup', { method }).then(res => res.data),
   verify2FASetup: (code) => api.post('/auth/2fa/verify-setup', { code }).then(res => res.data),
   disable2FA: (password) => api.post('/auth/2fa/disable', { password }).then(res => res.data),
-  regenerateBackupCodes: (password) => api.post('/auth/2fa/backup-codes', { password }).then(res => res.data),
   resetUser2FA: (id) => api.post(`/auth/users/${id}/reset-2fa`).then(res => res.data),
   getProfile: () => api.get('/auth/profile').then(res => res.data),
   updateProfile: (data) => api.put('/auth/profile', data).then(res => res.data),
@@ -110,102 +110,175 @@ export const authApi = {
   resetUserPassword: (id) => api.post(`/auth/users/${id}/reset-password`).then(res => res.data),
 };
 
-// Organization Management APIs
-export const organizationApi = {
+// Subscription Plans Management APIs (Public list, SuperAdmin manage)
+export const subscriptionPlanApi = {
   getAll: (params = {}) =>
-    api.get('/organizations', { params })
+    api.get('/api/subscription-plans', { params })
       .catch((err) => {
-        if (err.response?.status === 404) return api.get('/api/organizations', { params });
+        if (err.response?.status === 404) return api.get('/subscription-plans', { params });
         throw err;
       })
       .then((res) => res.data),
 
   getById: (id) =>
-    api.get(`/organizations/${id}`)
+    api.get(`/api/subscription-plans/${id}`)
       .catch((err) => {
-        if (err.response?.status === 404) return api.get(`/api/organizations/${id}`);
+        if (err.response?.status === 404) return api.get(`/subscription-plans/${id}`);
         throw err;
       })
       .then((res) => res.data),
 
   create: (data) =>
-    api.post('/organizations', data)
+    api.post('/api/subscription-plans', data)
       .catch((err) => {
-        if (err.response?.status === 404) return api.post('/api/organizations', data);
+        if (err.response?.status === 404) return api.post('/subscription-plans', data);
         throw err;
       })
       .then((res) => res.data),
 
   update: (id, data) =>
-    api.put(`/organizations/${id}`, data)
+    api.put(`/api/subscription-plans/${id}`, data)
       .catch((err) => {
-        if (err.response?.status === 404) return api.put(`/api/organizations/${id}`, data);
-        throw err;
-      })
-      .then((res) => res.data),
-
-  updateStatus: (id, isActive) =>
-    api.patch(`/organizations/${id}/status`, { isActive })
-      .catch((err) => {
-        if (err.response?.status === 404) return api.patch(`/api/organizations/${id}/status`, { isActive });
+        if (err.response?.status === 404) return api.put(`/subscription-plans/${id}`, data);
         throw err;
       })
       .then((res) => res.data),
 
   delete: (id) =>
-    api.delete(`/organizations/${id}`)
+    api.delete(`/api/subscription-plans/${id}`)
       .catch((err) => {
-        if (err.response?.status === 404) return api.delete(`/api/organizations/${id}`);
+        if (err.response?.status === 404) return api.delete(`/subscription-plans/${id}`);
+        throw err;
+      })
+      .then((res) => res.data),
+};
+export const subscriptionPlansApi = subscriptionPlanApi;
+
+// Organization Management APIs
+export const organizationApi = {
+  getAll: (params = {}) =>
+    api.get('/api/organizations', { params })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get('/organizations', { params });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  getById: (id) =>
+    api.get(`/api/organizations/${id}`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get(`/organizations/${id}`);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  create: (data) =>
+    api.post('/api/organizations', data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.post('/organizations', data);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  update: (id, data) =>
+    api.put(`/api/organizations/${id}`, data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.put(`/organizations/${id}`, data);
+        throw err;
+      })
+      .then((res) => res.data),
+
+  updateStatus: (id, isActive) =>
+    api.patch(`/api/organizations/${id}/status`, { isActive })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.patch(`/organizations/${id}/status`, { isActive });
+        throw err;
+      })
+      .then((res) => res.data),
+
+  delete: (id) =>
+    api.delete(`/api/organizations/${id}`)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.delete(`/organizations/${id}`);
         throw err;
       })
       .then((res) => res.data),
 
   // Organization-scoped users (with userLimit enforcement)
   getUsers: (orgId) =>
-    api.get(`/organizations/${orgId}/users`)
+    api.get(`/api/organizations/${orgId}/users`)
       .catch((err) => {
-        if (err.response?.status === 404) return api.get('/auth/users', { params: { organizationId: orgId } });
+        if (err.response?.status === 404) {
+          return api.get(`/organizations/${orgId}/users`)
+            .catch(() => api.get('/auth/users', { params: { organizationId: orgId } }));
+        }
         throw err;
       })
       .then((res) => res.data),
 
   addUser: (orgId, data) =>
-    api.post(`/organizations/${orgId}/users`, data)
+    api.post(`/api/organizations/${orgId}/users`, data)
       .catch((err) => {
-        if (err.response?.status === 404) return api.post('/auth/users', { ...data, organizationId: orgId });
+        if (err.response?.status === 404) {
+          return api.post(`/organizations/${orgId}/users`, data)
+            .catch(() => api.post('/auth/users', { ...data, organizationId: orgId }));
+        }
+        throw err;
+      })
+      .then((res) => res.data),
+
+  updateUser: (orgId, userId, data) =>
+    api.put(`/api/organizations/${orgId}/users/${userId}`, data)
+      .catch((err) => {
+        if (err.response?.status === 404) {
+          return api.put(`/organizations/${orgId}/users/${userId}`, data)
+            .catch(() => api.patch(`/auth/users/${userId}`, data));
+        }
         throw err;
       })
       .then((res) => res.data),
 
   updateUserStatus: (orgId, userId, isActive) =>
-    api.patch(`/organizations/${orgId}/users/${userId}/status`, { isActive })
+    api.patch(`/api/organizations/${orgId}/users/${userId}/status`, { isActive })
       .catch((err) => {
-        if (err.response?.status === 404) return api.patch(`/auth/users/${userId}/status`, { isActive });
+        if (err.response?.status === 404) {
+          return api.patch(`/organizations/${orgId}/users/${userId}/status`, { isActive })
+            .catch(() => api.patch(`/auth/users/${userId}/status`, { isActive }));
+        }
         throw err;
       })
       .then((res) => res.data),
 
   deleteUser: (orgId, userId) =>
-    api.delete(`/organizations/${orgId}/users/${userId}`)
+    api.delete(`/api/organizations/${orgId}/users/${userId}`)
       .catch((err) => {
-        if (err.response?.status === 404) return api.delete(`/auth/users/${userId}`);
+        if (err.response?.status === 404) {
+          return api.delete(`/organizations/${orgId}/users/${userId}`)
+            .catch(() => api.delete(`/auth/users/${userId}`));
+        }
         throw err;
       })
       .then((res) => res.data),
 
-  // Subscription & Renewal
+  // Subscriptions & Renewal
   getSubscription: (orgId) =>
-    api.get(`/organizations/${orgId}/subscription`)
+    api.get(`/api/subscriptions/organization/${orgId}`)
       .catch((err) => {
-        if (err.response?.status === 404) return api.get(`/subscriptions/organization/${orgId}`);
+        if (err.response?.status === 404) {
+          return api.get(`/organizations/${orgId}/subscription`)
+            .catch(() => api.get(`/subscriptions/organization/${orgId}`));
+        }
         throw err;
       })
       .then((res) => res.data),
 
   renewSubscription: (orgId, data) =>
-    api.post(`/organizations/${orgId}/subscription/renew`, data)
+    api.post(`/api/subscriptions/organization/${orgId}/renew`, data)
       .catch((err) => {
-        if (err.response?.status === 404) return api.post('/auth/renew', { ...data, organizationId: orgId });
+        if (err.response?.status === 404) {
+          return api.post(`/organizations/${orgId}/subscription/renew`, data)
+            .catch(() => api.post('/auth/renew', { ...data, organizationId: orgId }));
+        }
         throw err;
       })
       .then((res) => res.data),
@@ -213,7 +286,20 @@ export const organizationApi = {
 
 // Subscription APIs
 export const subscriptionApi = {
-  getAll: () => api.get('/subscriptions').then((res) => res.data),
+  getAll: (params = {}) =>
+    api.get('/api/subscriptions', { params })
+      .catch((err) => {
+        if (err.response?.status === 404) return api.get('/subscriptions', { params });
+        throw err;
+      })
+      .then((res) => res.data),
+  create: (data) =>
+    api.post('/api/subscriptions', data)
+      .catch((err) => {
+        if (err.response?.status === 404) return api.post('/subscriptions', data);
+        throw err;
+      })
+      .then((res) => res.data),
   getByOrgId: (orgId) => organizationApi.getSubscription(orgId),
   renew: (orgId, data) => organizationApi.renewSubscription(orgId, data),
 };

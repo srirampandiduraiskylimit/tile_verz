@@ -562,67 +562,52 @@ export function loadNewLivingRoom1Panorama(baseUrl, onSuccess, onError, maxAniso
     const isBathroom = baseDir.includes("bathroom");
     const isKitchen = baseDir.includes("kitchen");
     const candidates = {
-        glossyA: isBathroom
-            ? [
-                `${baseDir}/glossy_A.png`,
-                "/panaroma/bathroom/bathroom_1/glossy_A.png",
-            ]
-            : isBedroom
-                ? [
-                    `${baseDir}/glossy_A.png`,
-                    `${baseDir}/glossy_A (1).png`,
-                    "/panaroma/bedroom/bedroom_1/glossy_A.png",
-                ]
-                : [
-                    `${baseDir}/glossy_A (1).png`,
-                    `${baseDir}/glossy_A.png`,
-                    "/panaroma/living_room/living_1/glossy_A (1).png",
-                    "/panaroma/living_room/living_1/glossy_A.png",
-                ],
-        glossyB: isBathroom
-            ? [
-                `${baseDir}/glossy_B.png`,
-                "/panaroma/bathroom/bathroom_1/glossy_B.png",
-            ]
-            : isBedroom
-                ? [
-                    `${baseDir}/glossy_B.png`,
-                    `${baseDir}/glossy_B (1).png`,
-                    "/panaroma/bedroom/bedroom_1/glossy_B.png",
-                ]
-                : [
-                    `${baseDir}/glossy_B (1).png`,
-                    `${baseDir}/glossy_B.png`,
-                    "/panaroma/living_room/living_1/glossy_B (1).png",
-                    "/panaroma/living_room/living_1/glossy_B.png",
-                ],
-        detect: isBathroom
-            ? [
-                `${baseDir}/detect_floor_wall.jpeg`,
-                `${baseDir}/detect_floor_wall.jpg`,
-                `${baseDir}/detect_floor_wall.png`,
-                "/panaroma/bathroom/bathroom_1/detect_floor_wall.jpeg",
-            ]
-            : isBedroom
-                ? [
-                    `${baseDir}/detect_floor_wall.png`,
-                    "/panaroma/bedroom/bedroom_1/detect_floor_wall.png",
-                    `${baseDir}/detect_floor_wall_1.png`,
-                ]
-                : [
-                    `${baseDir}/detect_floor_wall.png`,
-                    "/panaroma/living_room/living_1/detect_floor_wall.png",
-                    `${baseDir}/detect_floor_wall_1.png`,
-                ],
+        glossyA: [
+            `${baseDir}/glossy_A (1).png`,
+            `${baseDir}/glossy_A.png`,
+            isBathroom
+                ? "/panaroma/bathroom/bathroom_1/glossy_A.png"
+                : isBedroom
+                    ? "/panaroma/bedroom/bedroom_1/glossy_A.png"
+                    : "/panaroma/living_room/living_1/glossy_A (1).png",
+        ],
+        glossyB: [
+            `${baseDir}/glossy_B (1).png`,
+            `${baseDir}/glossy_B.png`,
+            isBathroom
+                ? "/panaroma/bathroom/bathroom_1/glossy_B.png"
+                : isBedroom
+                    ? "/panaroma/bedroom/bedroom_1/glossy_B.png"
+                    : "/panaroma/living_room/living_1/glossy_B (1).png",
+        ],
+        detect: [
+            `${baseDir}/detect_floor_wall.png`,
+            `${baseDir}/detect_floor_wall_1.png`,
+            `${baseDir}/detect_floor_wall.jpeg`,
+            `${baseDir}/detect_floor_wall.jpg`,
+            isBathroom
+                ? "/panaroma/bathroom/bathroom_1/detect_floor_wall.jpeg"
+                : isBedroom
+                    ? "/panaroma/bedroom/bedroom_1/detect_floor_wall.png"
+                    : "/panaroma/living_room/living_1/detect_floor_wall.png",
+        ],
         cuttA: [
             `${baseDir}/cutt_A (1).png`,
             `${baseDir}/cutt_A.png`,
-            isBathroom ? "/panaroma/bathroom/bathroom_1/cutt_A.png" : (isBedroom ? "/panaroma/bedroom/bedroom_1/cutt_A (1).png" : "/panaroma/living_room/living_1/cutt_A.png"),
+            isBathroom
+                ? "/panaroma/bathroom/bathroom_1/cutt_A.png"
+                : isBedroom
+                    ? "/panaroma/bedroom/bedroom_1/cutt_A (1).png"
+                    : "/panaroma/living_room/living_1/cutt_A (1).png",
         ],
         cuttB: [
             `${baseDir}/cutt_B (1).png`,
             `${baseDir}/cutt_B.png`,
-            isBathroom ? "/panaroma/bathroom/bathroom_1/cutt_B.png" : (isBedroom ? "/panaroma/bedroom/bedroom_1/cutt_B (1).png" : "/panaroma/living_room/living_1/cutt_B.png"),
+            isBathroom
+                ? "/panaroma/bathroom/bathroom_1/cutt_B.png"
+                : isBedroom
+                    ? "/panaroma/bedroom/bedroom_1/cutt_B (1).png"
+                    : "/panaroma/living_room/living_1/cutt_B (1).png",
         ],
     };
 

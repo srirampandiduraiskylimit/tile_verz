@@ -34,10 +34,9 @@ const PageAnimation = ({ children, className, style = {} }) => (
     className={className}
     style={{
       flex: 1,
-      minHeight: 0,
+      minHeight: '100%',
       minWidth: 0,
       width: '100%',
-      height: '100%',
       display: 'flex',
       flexDirection: 'column',
       ...style,

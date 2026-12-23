@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { login as loginAction, verify2FALogin, cancel2FAPending } from '../../store/slices/authSlice';
 import { authApi } from '../../services/api';
 import { LogIn, Box, Mail, Lock, Eye, EyeOff, ShieldCheck, AlertCircle, Shield, Smartphone, Key, ArrowLeft, RefreshCw, Copy, Check } from 'lucide-react';
@@ -41,6 +41,15 @@ const LoginView = () => {
     const { login: contextLogin } = useApp();
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
+    const { isAuthenticated } = useAppSelector((state) => state.auth);
+
+    // If user is already authenticated, redirect directly to dashboard
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate('/dashboard', { replace: true });
+        }
+    }, [isAuthenticated, navigate]);
+
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -53,7 +62,6 @@ const LoginView = () => {
     const [twoFactorActive, setTwoFactorActive] = useState(false);
     const [twoFactorData, setTwoFactorData] = useState({ tempToken: '', method: 'totp', message: '' });
     const [twoFactorCode, setTwoFactorCode] = useState('');
-    const [useBackupCode, setUseBackupCode] = useState(false);
     const [twoFactorVerifying, setTwoFactorVerifying] = useState(false);
     const [twoFactorError, setTwoFactorError] = useState(null);
     const [resendTimer, setResendTimer] = useState(0);
@@ -97,19 +105,23 @@ const LoginView = () => {
                 if (result.type === 'auth/login/fulfilled') {
                     // Check if Two-Factor Authentication is required
                     if (result.payload.require2FA) {
+                        const userEmail = (email || '').toLowerCase().trim();
+                        const alreadyCompleted = typeof localStorage !== 'undefined' && localStorage.getItem(`tv_2fa_setup_completed_${userEmail}`) === 'true';
+                        // If user previously completed setup on this device, do not force QR setup card again on re-login
+                        const isFirstTime = Boolean(result.payload.firstTimeSetup) && !alreadyCompleted;
+
                         setTwoFactorActive(true);
                         setTwoFactorData({
                             tempToken: result.payload.tempToken,
                             method: result.payload.method || 'totp',
                             message: result.payload.message || 'Two-factor authentication required',
-                            firstTimeSetup: Boolean(result.payload.firstTimeSetup),
+                            firstTimeSetup: isFirstTime,
                             qrCodeUrl: result.payload.qrCodeUrl || null,
                             secret: result.payload.secret || null,
                             otpauthUri: result.payload.otpauthUri || null,
                         });
                         setTwoFactorCode('');
                         setTwoFactorError(null);
-                        setUseBackupCode(false);
                         setCopiedSecret(false);
                         if (result.payload.method === 'email') {
                             setResendTimer(30);
@@ -119,7 +131,7 @@ const LoginView = () => {
 
                     contextLogin(result.payload.user?.role || 'user');
                     toastSuccess(`Welcome back, ${result.payload.user?.name || 'User'}!`);
-                    navigate('/dashboard');
+                    navigate('/dashboard', { replace: true });
                 } else if (result.type === 'auth/login/rejected') {
                     const msg = result.payload?.error || (result.payload?.message === 'Request failed with status code 429' ? 'Too many attempts. Try again later.' : 'Invalid credentials');
                     setError(msg);
@@ -138,7 +150,7 @@ const LoginView = () => {
     const handleVerify2FA = async (e) => {
         if (e) e.preventDefault();
         if (!twoFactorCode.trim()) {
-            setTwoFactorError(useBackupCode ? 'Please enter your emergency recovery code' : 'Please enter the 6-digit verification code');
+            setTwoFactorError('Please enter the 6-digit verification code');
             return;
         }
 
@@ -151,11 +163,23 @@ const LoginView = () => {
             }));
 
             if (result.type === 'auth/verify2FALogin/fulfilled') {
+                setTwoFactorActive(false);
+                setTwoFactorData({ tempToken: '', method: 'totp', message: '' });
+                setTwoFactorCode('');
+                setTwoFactorError(null);
+                dispatch(cancel2FAPending());
+                try {
+                    const userEmail = (email || '').toLowerCase().trim();
+                    if (userEmail) {
+                        localStorage.setItem(`tv_2fa_setup_completed_${userEmail}`, 'true');
+                    }
+                } catch (_) { }
+
                 contextLogin(result.payload.user?.role || 'user');
                 toastSuccess(`Welcome back, ${result.payload.user?.name || 'User'}!`);
-                navigate('/dashboard');
+                navigate('/dashboard', { replace: true });
             } else if (result.type === 'auth/verify2FALogin/rejected') {
-                const msg = result.payload?.error || 'Invalid two-factor code or backup recovery code.';
+                const msg = result.payload?.error || 'Invalid two-factor verification code.';
                 setTwoFactorError(msg);
                 toastError(result.payload, msg);
             }
@@ -168,17 +192,22 @@ const LoginView = () => {
         }
     };
 
-    // Resend Email OTP during 2FA login
+    // Resend Email OTP during 2FA login (or switch to email when authenticator app is missing)
     const handleResend2FAEmail = async () => {
-        if (resendTimer > 0 || resendingEmail) return;
+        if (resendingEmail) return;
         setResendingEmail(true);
         setTwoFactorError(null);
         try {
             await authApi.resend2FAEmailOtp({ tempToken: twoFactorData.tempToken });
             setResendTimer(30);
-            toastSuccess('A new verification code has been sent to your email.');
+            setTwoFactorData((prev) => ({
+                ...prev,
+                method: 'email',
+            }));
+            toastSuccess('A 6-digit verification code has been sent to your email.');
         } catch (err) {
-            const msg = err.response?.data?.error || 'Failed to resend code';
+            const msg = err.response?.data?.error || 'Failed to send code to email';
+            setTwoFactorError(msg);
             toastError(err, msg);
         } finally {
             setResendingEmail(false);
@@ -191,7 +220,6 @@ const LoginView = () => {
         setTwoFactorData({ tempToken: '', method: 'totp', message: '' });
         setTwoFactorCode('');
         setTwoFactorError(null);
-        setUseBackupCode(false);
         setCopiedSecret(false);
         dispatch(cancel2FAPending());
     };
@@ -703,11 +731,9 @@ const LoginView = () => {
                                                 textTransform: 'uppercase',
                                                 letterSpacing: '0.04em',
                                             }}>
-                                                {useBackupCode
-                                                    ? 'Emergency Backup Mode'
-                                                    : (twoFactorData.firstTimeSetup
-                                                        ? 'First-Time Setup'
-                                                        : (twoFactorData.method === 'email' ? 'Email OTP' : 'Authenticator App'))}
+                                                {twoFactorData.firstTimeSetup
+                                                    ? 'First-Time Setup'
+                                                    : (twoFactorData.method === 'email' ? 'Email OTP' : 'Authenticator App')}
                                             </span>
                                         </div>
                                     </div>
@@ -715,11 +741,9 @@ const LoginView = () => {
                                     <p style={{ color: '#64748b', margin: 0, fontSize: '0.875rem', lineHeight: 1.5 }}>
                                         {twoFactorData.firstTimeSetup
                                             ? 'Scan the QR code below with Google Authenticator or Authy, then enter the generated 6-digit code.'
-                                            : useBackupCode
-                                                ? 'Enter one of your 8-character emergency backup recovery codes (e.g. 8F3A-D291).'
-                                                : twoFactorData.method === 'email'
-                                                    ? 'We sent a 6-digit one-time passcode to your email. Enter it below to sign in.'
-                                                    : 'Open your Authenticator app (Google Authenticator, Authy, etc.) and enter the 6-digit code.'}
+                                            : twoFactorData.method === 'email'
+                                                ? 'We sent a 6-digit one-time passcode to your email. Enter it below to sign in.'
+                                                : 'Open your Authenticator app (Google Authenticator, Authy, etc.) and enter the 6-digit code.'}
                                     </p>
 
                                     {/* First-Time Setup QR Code & Secret Card */}
@@ -826,9 +850,9 @@ const LoginView = () => {
                                     <div>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                                             <label style={{ fontSize: '0.825rem', fontWeight: 700, color: '#334155' }}>
-                                                {useBackupCode ? 'Backup Recovery Code' : '6-Digit Verification Code'}
+                                                6-Digit Verification Code
                                             </label>
-                                            {!useBackupCode && twoFactorData.method === 'email' && (
+                                            {twoFactorData.method === 'email' && (
                                                 <button
                                                     type="button"
                                                     onClick={handleResend2FAEmail}
@@ -852,12 +876,11 @@ const LoginView = () => {
                                             <input
                                                 className="login-input"
                                                 type="text"
-                                                maxLength={useBackupCode ? 12 : 6}
-                                                placeholder={useBackupCode ? 'e.g. 8F3A-D291' : '000000'}
+                                                maxLength={6}
+                                                placeholder="000000"
                                                 value={twoFactorCode}
                                                 onChange={(e) => {
-                                                    const val = e.target.value;
-                                                    setTwoFactorCode(useBackupCode ? val.toUpperCase() : val.replace(/[^0-9]/g, ''));
+                                                    setTwoFactorCode(e.target.value.replace(/[^0-9]/g, ''));
                                                 }}
                                                 style={{
                                                     width: '100%',
@@ -866,9 +889,9 @@ const LoginView = () => {
                                                     border: '2px solid #000F45',
                                                     borderRadius: '10px',
                                                     color: '#0f172a',
-                                                    fontSize: useBackupCode ? '1.15rem' : '1.5rem',
+                                                    fontSize: '1.5rem',
                                                     fontWeight: 800,
-                                                    letterSpacing: useBackupCode ? '0.15em' : '0.35em',
+                                                    letterSpacing: '0.35em',
                                                     textAlign: 'center',
                                                     outline: 'none',
                                                     boxSizing: 'border-box',
@@ -922,31 +945,31 @@ const LoginView = () => {
                                         )}
                                     </motion.button>
 
-                                    {/* Toggle between 6-digit OTP & Backup Code */}
-                                    <div style={{ textAlign: 'center', marginTop: '4px' }}>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setUseBackupCode(!useBackupCode);
-                                                setTwoFactorCode('');
-                                                setTwoFactorError(null);
-                                            }}
-                                            style={{
-                                                background: 'transparent',
-                                                border: 'none',
-                                                color: '#475569',
-                                                fontSize: '0.8rem',
-                                                fontWeight: 600,
-                                                cursor: 'pointer',
-                                                textDecoration: 'underline',
-                                                padding: 0,
-                                            }}
-                                        >
-                                            {useBackupCode
-                                                ? '← Use 6-digit code instead'
-                                                : 'Having trouble? Use an emergency recovery code'}
-                                        </button>
-                                    </div>
+                                    {/* Fallback to email OTP if authenticator app is missing */}
+                                    {/* {twoFactorData.method === 'totp' && !twoFactorData.firstTimeSetup && (
+                                        <div style={{ textAlign: 'center', marginTop: '6px' }}>
+                                            <button
+                                                type="button"
+                                                onClick={handleResend2FAEmail}
+                                                disabled={resendingEmail}
+                                                style={{
+                                                    background: 'transparent',
+                                                    border: 'none',
+                                                    color: '#2563eb',
+                                                    fontSize: '0.825rem',
+                                                    fontWeight: 600,
+                                                    cursor: resendingEmail ? 'wait' : 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    padding: '4px 8px',
+                                                }}
+                                            >
+                                                <Mail size={14} />
+                                                {resendingEmail ? 'Sending code to email...' : "Don't have your authenticator app? Send code to email"}
+                                            </button>
+                                        </div>
+                                    )} */}
                                 </form>
                             </motion.div>
                         ) : (

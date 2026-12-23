@@ -12,6 +12,7 @@ export default function OrganizationsModule({
     loading,
     onRefresh,
     onSelectOrgForUsers,
+    onSelectOrgForWorkspace,
     onOpenCreateModal,
     onOpenEditModal,
     onOpenRenewModal,
@@ -294,7 +295,13 @@ export default function OrganizationsModule({
                                     <tr key={orgId}>
                                         {/* Org info */}
                                         <td>
-                                            <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{org.name}</div>
+                                            <div
+                                                style={{ fontWeight: 700, fontSize: '0.95rem', cursor: onSelectOrgForWorkspace ? 'pointer' : 'default', color: onSelectOrgForWorkspace ? '#0284c7' : 'inherit' }}
+                                                onClick={() => onSelectOrgForWorkspace?.(orgId)}
+                                                title={onSelectOrgForWorkspace ? 'Open Organization Workspace' : undefined}
+                                            >
+                                                {org.name}
+                                            </div>
                                             <div style={{ fontSize: '0.8rem', color: isDark ? '#94a3b8' : '#64748b', marginTop: '2px' }}>
                                                 {org.email} • {org.phone}
                                             </div>
@@ -393,13 +400,26 @@ export default function OrganizationsModule({
                                         {/* Actions */}
                                         <td>
                                             <div className="admin-actions">
+                                                {/* View organization workspace */}
+                                                {onSelectOrgForWorkspace && (
+                                                    <button
+                                                        type="button"
+                                                        title="View Organization Workspace"
+                                                        onClick={() => onSelectOrgForWorkspace(orgId)}
+                                                        className="btn-icon"
+                                                        style={{ color: '#0284c7' }}
+                                                    >
+                                                        <Building2 size={16} />
+                                                    </button>
+                                                )}
+
                                                 {/* View users under this org */}
                                                 <button
                                                     type="button"
                                                     title="View Organization Users"
                                                     onClick={() => onSelectOrgForUsers?.(orgId)}
                                                     className="btn-icon"
-                                                    style={{ color: '#0284c7' }}
+                                                    style={{ color: '#7c3aed' }}
                                                 >
                                                     <Users size={16} />
                                                 </button>

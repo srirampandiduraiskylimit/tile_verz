@@ -36,6 +36,7 @@ import {
   Sliders,
   Maximize2,
   Check,
+  RefreshCw,
 } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -2191,7 +2192,7 @@ const RoomCanvasViewCommercial = () => {
   const [uploadTileFile, setUploadTileFile] = useState(null);
   const [uploadTileCustomWidth, setUploadTileCustomWidth] = useState(300);
   const [uploadTileCustomHeight, setUploadTileCustomHeight] = useState(450);
-  const [uploadTileSizeKey, setUploadTileSizeKey] = useState("300 × 450 mm");
+  const [uploadTileSizeKey, setUploadTileSizeKey] = useState("300 x 450 mm");
   const [uploadingTile, setUploadingTile] = useState(false);
 
   const [windowWidth, setWindowWidth] = useState(
@@ -2469,14 +2470,19 @@ const RoomCanvasViewCommercial = () => {
 
   const canUploadTiles =
     isSuperAdmin ||
+    isAdmin ||
+    authUser?.role === "executive" ||
+    authUser?.role === "user" ||
     (authUser?.role === "admin" && roleFeatures?.admin?.canUploadTiles) ||
     ((authUser?.role === "user" || authUser?.role === "executive") && (roleFeatures?.executive?.canUploadTiles ?? roleFeatures?.user?.canUploadTiles));
   const canDeleteOwnTiles =
     isSuperAdmin ||
+    isAdmin ||
     (authUser?.role === "admin" && roleFeatures?.admin?.canDeleteOwnTiles) ||
     ((authUser?.role === "user" || authUser?.role === "executive") && (roleFeatures?.executive?.canDeleteOwnTiles ?? roleFeatures?.user?.canDeleteOwnTiles));
 
-  const handleUploadTile = useCallback(async () => {
+  const handleUploadTile = useCallback(async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
     if (isGuest) {
       toastError(null, "Please login to upload tiles");
       return;
@@ -2486,10 +2492,10 @@ const RoomCanvasViewCommercial = () => {
       return;
     }
     if (!uploadTileFile) {
-      toastError(null, "Select a tile image");
+      toastError(null, "Please select an image file");
       return;
     }
-    if (isCustomSize(uploadTileSizeKey)) {
+    if (uploadTileSizeKey === "Custom" || isCustomSize(uploadTileSizeKey)) {
       const w = Number(uploadTileCustomWidth);
       const h = Number(uploadTileCustomHeight);
       if (!(Number.isFinite(w) && w > 0) || !(Number.isFinite(h) && h > 0)) {
@@ -2502,46 +2508,56 @@ const RoomCanvasViewCommercial = () => {
     }
     setUploadingTile(true);
     try {
-      // If user does not select size, default to 300×450 mm.
-      const sizeKey =
-        uploadTileSizeKey && String(uploadTileSizeKey).trim()
-          ? uploadTileSizeKey
-          : CUSTOM_SIZE_VALUE;
-      const cw =
-        uploadTileCustomWidth == null || uploadTileCustomWidth === ""
-          ? 300
-          : uploadTileCustomWidth;
-      const ch =
-        uploadTileCustomHeight == null || uploadTileCustomHeight === ""
-          ? 450
-          : uploadTileCustomHeight;
-      const { width, height } = getSizeByLabel(sizeKey, cw, ch);
+      let width = 600;
+      let height = 600;
+      if (uploadTileSizeKey.includes("300") && uploadTileSizeKey.includes("450")) {
+        width = 300; height = 450;
+      } else if (uploadTileSizeKey.includes("600") && uploadTileSizeKey.includes("1200")) {
+        width = 600; height = 1200;
+      } else if (uploadTileSizeKey.includes("800") && uploadTileSizeKey.includes("1600")) {
+        width = 800; height = 1600;
+      } else if (uploadTileSizeKey.includes("600") && uploadTileSizeKey.includes("600")) {
+        width = 600; height = 600;
+      } else {
+        const parsed = getSizeByLabel(uploadTileSizeKey, uploadTileCustomWidth, uploadTileCustomHeight);
+        width = parsed.width || 600;
+        height = parsed.height || 600;
+      }
+
       const formData = new FormData();
       formData.append("tile", uploadTileFile);
-      formData.append(
-        "name",
-        uploadTileName || uploadTileFile.name.replace(/\.[^.]+$/, ""),
-      );
+      const finalName = (uploadTileName || "").trim() || uploadTileFile.name.replace(/\.[^.]+$/, "");
+      formData.append("name", finalName);
       formData.append("surfaceType", uploadTileSurfaceType);
       formData.append("category", "user");
       formData.append("width", String(width));
       formData.append("height", String(height));
       formData.append("unit", "mm");
-      // Default tile size for user uploads (configurable via dropdown)
-      await uploadVisualizerTile(formData);
-      toastSuccess("Tile uploaded");
+
+      const uploadRes = await uploadVisualizerTile(formData);
+      toastSuccess("Tile uploaded successfully!");
+      setUploadPopupOpen(false);
       setUploadTileFile(null);
       setUploadTileName("");
-      setUploadTileSizeKey("300 × 450 mm");
-      setUploadTileCustomWidth(300);
-      setUploadTileCustomHeight(450);
       if (uploadTileFileInputRef.current)
         uploadTileFileInputRef.current.value = "";
-      await refreshTiles();
+      
+      const updatedList = await refreshTiles();
+
+      // Same concept as 3D: auto-apply newly uploaded tile to current surface
+      if (Array.isArray(updatedList) && updatedList.length > 0) {
+        const uploadedId = uploadRes?.tile?._id || uploadRes?.tile?.id || uploadRes?._id || uploadRes?.id;
+        const matched = updatedList.find(
+          (t) => (uploadedId && (t._id === uploadedId || t.id === uploadedId)) ||
+                 (t.name && t.name.toLowerCase() === finalName.toLowerCase())
+        );
+        if (matched) {
+          handleSelectTileRef.current?.(matched);
+        }
+      }
     } catch (err) {
       const status = err?.response?.status;
       if (status === 403) {
-        // Suppress noisy 'Admin access required' from backend; UI already guards upload by role.
         toastError(
           null,
           "You do not have permission to upload tiles with this login.",
@@ -2559,6 +2575,9 @@ const RoomCanvasViewCommercial = () => {
     uploadTileFile,
     uploadTileName,
     uploadTileSurfaceType,
+    uploadTileSizeKey,
+    uploadTileCustomWidth,
+    uploadTileCustomHeight,
   ]);
 
   const handleDeleteTile = useCallback(
@@ -3025,6 +3044,11 @@ const RoomCanvasViewCommercial = () => {
     ],
   );
 
+  const handleSelectTileRef = useRef(handleSelectTile);
+  useEffect(() => {
+    handleSelectTileRef.current = handleSelectTile;
+  }, [handleSelectTile]);
+
   const handleApplyDesign = useCallback(
     (designs, settings) => {
       const isBathroom = activeCategory === "bathroom";
@@ -3325,6 +3349,327 @@ const RoomCanvasViewCommercial = () => {
       return bySurface && bySize && byFinish && bySearch;
     });
   }, [tileLibrary, selectedSurfaceType, tileFilter]);
+
+  const uploadTileModal = uploadPopupOpen ? (
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        background: "rgba(0, 0, 0, 0.8)",
+        backdropFilter: "blur(12px)",
+      }}
+      onClick={() => setUploadPopupOpen(false)}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: "420px",
+          borderRadius: "16px",
+          background: isDark ? "#0f172a" : "#ffffff",
+          border: isDark ? "1px solid rgba(255, 255, 255, 0.15)" : "1px solid #e2e8f0",
+          padding: "20px",
+          boxShadow: isDark ? "0 25px 50px -12px rgba(0, 0, 0, 0.7)" : "0 20px 25px -5px rgba(0,0,0,0.1)",
+          display: "flex",
+          flexDirection: "column",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingBottom: "12px",
+            borderBottom: isDark ? "1px solid rgba(255,255,255,0.1)" : "1px solid #e2e8f0",
+            marginBottom: "16px",
+          }}
+        >
+          <h3
+            style={{
+              fontSize: "15px",
+              fontWeight: 700,
+              color: isDark ? "#ffffff" : "#0f172a",
+              margin: 0,
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <Upload size={16} color={isDark ? "#38bdf8" : "#0284c7"} /> Upload Your Tile
+          </h3>
+          <button
+            type="button"
+            onClick={() => setUploadPopupOpen(false)}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: isDark ? "#94a3b8" : "#64748b",
+              cursor: "pointer",
+              padding: "4px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form
+          onSubmit={handleUploadTile}
+          style={{ display: "flex", flexDirection: "column", gap: "12px" }}
+        >
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "11px",
+                fontWeight: 700,
+                color: isDark ? "#cbd5e1" : "#475569",
+                marginBottom: "4px",
+              }}
+            >
+              Tile Image
+            </label>
+            <input
+              ref={uploadTileFileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => setUploadTileFile(e.target.files?.[0] || null)}
+              style={{
+                width: "100%",
+                fontSize: "12px",
+                color: isDark ? "#cbd5e1" : "#334155",
+              }}
+            />
+          </div>
+
+          <div>
+            <label
+              style={{
+                display: "block",
+                fontSize: "11px",
+                fontWeight: 700,
+                color: isDark ? "#cbd5e1" : "#475569",
+                marginBottom: "4px",
+              }}
+            >
+              Tile Name
+            </label>
+            <input
+              type="text"
+              value={uploadTileName}
+              onChange={(e) => setUploadTileName(e.target.value)}
+              placeholder="e.g. Royal Marble White"
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                background: isDark ? "#1e293b" : "#f8fafc",
+                border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                borderRadius: "8px",
+                padding: "8px 10px",
+                fontSize: "12px",
+                color: isDark ? "#ffffff" : "#0f172a",
+                outline: "none",
+              }}
+            />
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: isDark ? "#cbd5e1" : "#475569",
+                  marginBottom: "4px",
+                }}
+              >
+                Surface Type
+              </label>
+              <select
+                value={uploadTileSurfaceType}
+                onChange={(e) => setUploadTileSurfaceType(e.target.value)}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  background: isDark ? "#1e293b" : "#f8fafc",
+                  border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  padding: "8px 10px",
+                  fontSize: "12px",
+                  color: isDark ? "#ffffff" : "#0f172a",
+                  outline: "none",
+                }}
+              >
+                <option value="wall">Wall</option>
+                <option value="floor">Floor</option>
+                <option value="both">Both</option>
+              </select>
+            </div>
+
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  color: isDark ? "#cbd5e1" : "#475569",
+                  marginBottom: "4px",
+                }}
+              >
+                Tile Size
+              </label>
+              <select
+                value={uploadTileSizeKey}
+                onChange={(e) => setUploadTileSizeKey(e.target.value)}
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  background: isDark ? "#1e293b" : "#f8fafc",
+                  border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                  borderRadius: "8px",
+                  padding: "8px 10px",
+                  fontSize: "12px",
+                  color: isDark ? "#ffffff" : "#0f172a",
+                  outline: "none",
+                }}
+              >
+                <option value="300 x 450 mm">300 × 450 mm</option>
+                <option value="600 x 600 mm">600 × 600 mm</option>
+                <option value="600 x 1200 mm">600 × 1200 mm</option>
+                <option value="800 x 1600 mm">800 × 1600 mm</option>
+                <option value="Custom">Custom Size</option>
+              </select>
+            </div>
+          </div>
+
+          {(uploadTileSizeKey === "Custom" || isCustomSize(uploadTileSizeKey)) && (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: isDark ? "#cbd5e1" : "#475569",
+                    marginBottom: "4px",
+                  }}
+                >
+                  Width (mm)
+                </label>
+                <input
+                  type="number"
+                  value={uploadTileCustomWidth}
+                  onChange={(e) => setUploadTileCustomWidth(e.target.value)}
+                  placeholder="300"
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    background: isDark ? "#1e293b" : "#f8fafc",
+                    border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    padding: "8px 10px",
+                    fontSize: "12px",
+                    color: isDark ? "#ffffff" : "#0f172a",
+                    outline: "none",
+                  }}
+                />
+              </div>
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    color: isDark ? "#cbd5e1" : "#475569",
+                    marginBottom: "4px",
+                  }}
+                >
+                  Height (mm)
+                </label>
+                <input
+                  type="number"
+                  value={uploadTileCustomHeight}
+                  onChange={(e) => setUploadTileCustomHeight(e.target.value)}
+                  placeholder="450"
+                  style={{
+                    width: "100%",
+                    boxSizing: "border-box",
+                    background: isDark ? "#1e293b" : "#f8fafc",
+                    border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                    borderRadius: "8px",
+                    padding: "8px 10px",
+                    fontSize: "12px",
+                    color: isDark ? "#ffffff" : "#0f172a",
+                    outline: "none",
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              paddingTop: "8px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "flex-end",
+              gap: "8px",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setUploadPopupOpen(false)}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "8px",
+                background: isDark ? "#1e293b" : "#f1f5f9",
+                border: isDark ? "1px solid rgba(255,255,255,0.15)" : "1px solid #cbd5e1",
+                fontSize: "12px",
+                fontWeight: 600,
+                color: isDark ? "#cbd5e1" : "#475569",
+                cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={uploadingTile}
+              style={{
+                padding: "8px 16px",
+                borderRadius: "8px",
+                background: "#0284c7",
+                border: "none",
+                fontSize: "12px",
+                fontWeight: 700,
+                color: "#ffffff",
+                cursor: uploadingTile ? "not-allowed" : "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+            >
+              {uploadingTile ? (
+                <RefreshCw size={14} className="animate-spin" />
+              ) : (
+                <Upload size={14} />
+              )}
+              <span>{uploadingTile ? "Uploading..." : "Upload & Apply"}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  ) : null;
 
   if (isSmallScreen) {
     return (
@@ -3704,16 +4049,23 @@ const RoomCanvasViewCommercial = () => {
           {canUploadTiles && (
             <button
               type="button"
-              onClick={() => setUploadPopupOpen(true)}
+              onClick={() => {
+                setUploadTileSurfaceType(selectedSurfaceType === "floor" ? "floor" : "wall");
+                setUploadPopupOpen(true);
+              }}
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "5px",
                 padding: "6px 12px",
                 borderRadius: "8px",
-                border: "1px solid #000F45",
-                background: uploadPopupOpen ? "#000F45" : "#eef2ff",
-                color: uploadPopupOpen ? "#ffffff" : "#000F45",
+                border: `1px solid ${isDark ? "#38bdf8" : "#000F45"}`,
+                background: uploadPopupOpen
+                  ? (isDark ? "#38bdf8" : "#000F45")
+                  : (isDark ? "rgba(56, 189, 248, 0.1)" : "#eef2ff"),
+                color: uploadPopupOpen
+                  ? (isDark ? "#0f172a" : "#ffffff")
+                  : (isDark ? "#38bdf8" : "#000F45"),
                 fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -3861,20 +4213,23 @@ const RoomCanvasViewCommercial = () => {
             {/* Upload Tile Card Button for Mobile */}
             {canUploadTiles && (
               <div
-                onClick={() => setUploadPopupOpen(true)}
+                onClick={() => {
+                  setUploadTileSurfaceType(selectedSurfaceType === "floor" ? "floor" : "wall");
+                  setUploadPopupOpen(true);
+                }}
                 style={{
                   flexShrink: 0,
                   width: "72px",
                   height: "72px",
                   borderRadius: "10px",
-                  border: "2px dashed #000F45",
-                  background: "#eef2ff",
+                  border: `2px dashed ${isDark ? "#38bdf8" : "#000F45"}`,
+                  background: isDark ? "rgba(56, 189, 248, 0.1)" : "#eef2ff",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
                   cursor: "pointer",
-                  color: "#000F45",
+                  color: isDark ? "#38bdf8" : "#000F45",
                   gap: "2px",
                 }}
               >
@@ -4372,282 +4727,7 @@ const RoomCanvasViewCommercial = () => {
         />
 
         {/* User Upload Popup */}
-        {uploadPopupOpen && (
-          <div
-            style={{
-              position: "fixed",
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: "rgba(0,0,0,0.5)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              zIndex: 9999,
-            }}
-            onClick={() => setUploadPopupOpen(false)}
-          >
-            <div
-              style={{
-                background: "#fff",
-                borderRadius: "16px",
-                padding: "24px",
-                width: "400px",
-                maxWidth: "90vw",
-                maxHeight: "90vh",
-                overflowY: "auto",
-                position: "relative",
-                boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)",
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                onClick={() => setUploadPopupOpen(false)}
-                style={{
-                  position: "absolute",
-                  top: "16px",
-                  right: "16px",
-                  border: "none",
-                  background: "transparent",
-                  cursor: "pointer",
-                  color: "#64748b",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <X size={20} />
-              </button>
-              <h3
-                style={{
-                  margin: "0 0 16px",
-                  fontSize: "18px",
-                  fontWeight: 800,
-                  color: "#0f172a",
-                }}
-              >
-                Upload your tile
-              </h3>
-
-              <div style={{ display: "grid", gap: "12px", marginBottom: "16px" }}>
-                <div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      color: "#64748b",
-                      marginBottom: "4px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Tile Name
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Enter tile name..."
-                    value={uploadTileName}
-                    onChange={(e) => setUploadTileName(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
-                      fontSize: "13px",
-                      outline: "none",
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      color: "#64748b",
-                      marginBottom: "4px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Surface Type
-                  </div>
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    {["wall", "floor", "both"].map((t) => (
-                      <button
-                        key={t}
-                        type="button"
-                        onClick={() => setUploadTileSurfaceType(t)}
-                        style={{
-                          flex: 1,
-                          padding: "6px",
-                          borderRadius: "6px",
-                          border: "1px solid #e2e8f0",
-                          background:
-                            uploadTileSurfaceType === t ? "#0f172a" : "#fff",
-                          color: uploadTileSurfaceType === t ? "#fff" : "#64748b",
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          textTransform: "capitalize",
-                          cursor: "pointer",
-                        }}
-                      >
-                        {t}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      color: "#64748b",
-                      marginBottom: "4px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    Tile Size
-                  </div>
-                  <select
-                    value={uploadTileSizeKey}
-                    onChange={(e) => setUploadTileSizeKey(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: "8px",
-                      border: "1px solid #e2e8f0",
-                      fontSize: "13px",
-                      outline: "none",
-                      background: "#fff",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {UPLOAD_TILE_SIZE_OPTIONS.map((opt) => (
-                      <option key={opt.label} value={opt.label}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <div
-                    style={{
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      color: "#64748b",
-                      marginBottom: "4px",
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    File Selection
-                  </div>
-                  <div
-                    style={{
-                      border: "2px dashed #e2e8f0",
-                      borderRadius: "12px",
-                      padding: "20px 16px",
-                      textAlign: "center",
-                      background: "#f8fafc",
-                      cursor: "pointer",
-                      position: "relative",
-                    }}
-                  >
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) => setUploadTileFile(e.target.files[0])}
-                      style={{
-                        position: "absolute",
-                        top: 0,
-                        left: 0,
-                        width: "100%",
-                        height: "100%",
-                        opacity: 0,
-                        cursor: "pointer",
-                      }}
-                    />
-                    <div
-                      style={{
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        gap: "8px",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: "40px",
-                          height: "40px",
-                          background: "#fff",
-                          borderRadius: "50%",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
-                        }}
-                      >
-                        <Upload size={18} color="#0f172a" />
-                      </div>
-                      <div
-                        style={{
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          color: "#0f172a",
-                        }}
-                      >
-                        {uploadTileFile
-                          ? uploadTileFile.name
-                          : "Click to select image"}
-                      </div>
-                      <div style={{ fontSize: "11px", color: "#64748b" }}>
-                        PNG, JPG or WebP supported
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={async () => {
-                  await handleUploadTile();
-                  if (!uploadingTile) setUploadPopupOpen(false);
-                }}
-                disabled={uploadingTile || !uploadTileFile}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  background:
-                    uploadingTile || !uploadTileFile ? "#cbd5e1" : "#0f172a",
-                  color: "#fff",
-                  borderRadius: "12px",
-                  fontSize: "14px",
-                  fontWeight: 800,
-                  border: "none",
-                  cursor:
-                    uploadingTile || !uploadTileFile ? "not-allowed" : "pointer",
-                  transition: "all 0.2s",
-                }}
-              >
-                {uploadingTile ? "Uploading..." : "Confirm Upload"}
-              </button>
-
-              <div
-                style={{
-                  marginTop: "16px",
-                  fontSize: "11px",
-                  color: "#94a3b8",
-                  textAlign: "center",
-                }}
-              >
-                Uploaded tiles will appear in &quot;My Tiles&quot; section.
-              </div>
-            </div>
-          </div>
-        )}
+        {uploadTileModal}
       </div>
     );
   }
@@ -5246,6 +5326,37 @@ const RoomCanvasViewCommercial = () => {
                   )}
                 </div>
 
+                {/* Desktop open/close sidebar toggle for full-screen RoomCanvas */}
+                {!isSmallScreen && (
+                  <button
+                    type="button"
+                    onClick={() => setControlPanelOpen((prev) => !prev)}
+                    title={controlPanelOpen ? "Collapse sidebar" : "Open sidebar"}
+                    aria-label={controlPanelOpen ? "Collapse sidebar" : "Open sidebar"}
+                    style={{
+                      position: "absolute",
+                      top: "16px",
+                      right: "16px",
+                      zIndex: 25,
+                      width: "36px",
+                      height: "36px",
+                      borderRadius: "10px",
+                      background: "rgba(15, 23, 42, 0.85)",
+                      backdropFilter: "blur(12px)",
+                      WebkitBackdropFilter: "blur(12px)",
+                      border: "1px solid rgba(255, 255, 255, 0.25)",
+                      color: "#ffffff",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+                    }}
+                  >
+                    {controlPanelOpen ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+                  </button>
+                )}
+
                 {/* Floating action buttons on small screens when sidebars are collapsed */}
                 {isSmallScreen && (
                   <div
@@ -5656,15 +5767,18 @@ const RoomCanvasViewCommercial = () => {
                   {!isGuest && canUploadTiles && (
                     <button
                       type="button"
-                      onClick={() => setUploadPopupOpen(true)}
+                      onClick={() => {
+                        setUploadTileSurfaceType(selectedSurfaceType === "floor" ? "floor" : "wall");
+                        setUploadPopupOpen(true);
+                      }}
                       style={{
                         width: "100%",
-                        padding: "10px 14px",
+                        padding: "9px 14px",
                         borderRadius: "10px",
-                        border: "1.5px dashed #000F45",
-                        background: isDark ? "rgba(0, 15, 69, 0.25)" : "#eef2ff",
-                        color: "#000F45",
-                        fontSize: "13px",
+                        border: `1.5px dashed ${isDark ? "#38bdf8" : "#000F45"}`,
+                        background: isDark ? "rgba(56, 189, 248, 0.1)" : "#eef2ff",
+                        color: isDark ? "#38bdf8" : "#000F45",
+                        fontSize: "12.5px",
                         fontWeight: 800,
                         cursor: "pointer",
                         display: "flex",
@@ -5673,9 +5787,10 @@ const RoomCanvasViewCommercial = () => {
                         gap: "8px",
                         boxSizing: "border-box",
                         transition: "all 0.2s ease",
+                        flexShrink: 0,
                       }}
                     >
-                      <Upload size={16} /> Upload your tile
+                      <Upload size={15} /> Upload your tile
                     </button>
                   )}
 
@@ -6761,280 +6876,7 @@ const RoomCanvasViewCommercial = () => {
       />
 
       {/* User Upload Popup */}
-      {uploadPopupOpen && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: "rgba(0,0,0,0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-          }}
-          onClick={() => setUploadPopupOpen(false)}
-        >
-          <div
-            style={{
-              background: "#fff",
-              borderRadius: "16px",
-              padding: "24px",
-              width: "400px",
-              maxWidth: "90vw",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              position: "relative",
-              boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              onClick={() => setUploadPopupOpen(false)}
-              style={{
-                position: "absolute",
-                top: "16px",
-                right: "16px",
-                border: "none",
-                background: "transparent",
-                cursor: "pointer",
-                color: "#64748b",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <X size={20} />
-            </button>
-            <h3
-              style={{
-                margin: "0 0 16px",
-                fontSize: "18px",
-                fontWeight: 800,
-                color: "#0f172a",
-              }}
-            >
-              Upload your tile
-            </h3>
-
-            <div style={{ display: "grid", gap: "12px", marginBottom: "16px" }}>
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#64748b",
-                    marginBottom: "4px",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Tile Name
-                </div>
-                <input
-                  type="text"
-                  placeholder="Enter tile name..."
-                  value={uploadTileName}
-                  onChange={(e) => setUploadTileName(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #e2e8f0",
-                    fontSize: "13px",
-                    outline: "none",
-                  }}
-                />
-              </div>
-
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#64748b",
-                    marginBottom: "4px",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Surface Type
-                </div>
-                <div style={{ display: "flex", gap: "8px" }}>
-                  {["wall", "floor", "both"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setUploadTileSurfaceType(t)}
-                      style={{
-                        flex: 1,
-                        padding: "6px",
-                        borderRadius: "6px",
-                        border: "1px solid #e2e8f0",
-                        background:
-                          uploadTileSurfaceType === t ? "#0f172a" : "#fff",
-                        color: uploadTileSurfaceType === t ? "#fff" : "#64748b",
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        textTransform: "capitalize",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#64748b",
-                    marginBottom: "4px",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Tile Size
-                </div>
-                <select
-                  value={uploadTileSizeKey}
-                  onChange={(e) => setUploadTileSizeKey(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: "8px",
-                    border: "1px solid #e2e8f0",
-                    fontSize: "13px",
-                    outline: "none",
-                    background: "#fff",
-                    cursor: "pointer",
-                  }}
-                >
-                  {UPLOAD_TILE_SIZE_OPTIONS.map((opt) => (
-                    <option key={opt.label} value={opt.label}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 800,
-                    color: "#64748b",
-                    marginBottom: "4px",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  File Selection
-                </div>
-                <div
-                  style={{
-                    border: "2px dashed #e2e8f0",
-                    borderRadius: "12px",
-                    padding: "20px 16px",
-                    textAlign: "center",
-                    background: "#f8fafc",
-                    cursor: "pointer",
-                    position: "relative",
-                  }}
-                >
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setUploadTileFile(e.target.files[0])}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "100%",
-                      height: "100%",
-                      opacity: 0,
-                      cursor: "pointer",
-                    }}
-                  />
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      gap: "8px",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: "40px",
-                        height: "40px",
-                        background: "#fff",
-                        borderRadius: "50%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
-                      }}
-                    >
-                      <Upload size={18} color="#0f172a" />
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "13px",
-                        fontWeight: 700,
-                        color: "#0f172a",
-                      }}
-                    >
-                      {uploadTileFile
-                        ? uploadTileFile.name
-                        : "Click to select image"}
-                    </div>
-                    <div style={{ fontSize: "11px", color: "#64748b" }}>
-                      PNG, JPG or WebP supported
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <button
-              onClick={async () => {
-                await handleUploadTile();
-                if (!uploadingTile) setUploadPopupOpen(false);
-              }}
-              disabled={uploadingTile || !uploadTileFile}
-              style={{
-                width: "100%",
-                padding: "12px",
-                background:
-                  uploadingTile || !uploadTileFile ? "#cbd5e1" : "#0f172a",
-                color: "#fff",
-                borderRadius: "12px",
-                fontSize: "14px",
-                fontWeight: 800,
-                border: "none",
-                cursor:
-                  uploadingTile || !uploadTileFile ? "not-allowed" : "pointer",
-                transition: "all 0.2s",
-              }}
-            >
-              {uploadingTile ? "Uploading..." : "Confirm Upload"}
-            </button>
-
-            <div
-              style={{
-                marginTop: "16px",
-                fontSize: "11px",
-                color: "#94a3b8",
-                textAlign: "center",
-              }}
-            >
-              Uploaded tiles will appear in &quot;My Tiles&quot; section.
-            </div>
-          </div>
-        </div>
-      )}
+      {uploadTileModal}
     </div>
   );
 };

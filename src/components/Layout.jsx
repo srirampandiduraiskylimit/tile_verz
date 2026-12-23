@@ -32,6 +32,7 @@ const Layout = () => {
     const isGuest = authUser?.role === 'guest' || authUser == null;
     const isSuperAdmin = authUser?.role === 'superAdmin';
     const isAdminOrSuper = isSuperAdmin || authUser?.role === 'admin';
+    const isCanvasRoute = ['/visualizer', '/3d', '/panorama', '/360', '/room-canvas'].some((p) => location.pathname.startsWith(p));
 
     useEffect(() => {
         if (!isGuest || !guestSessionExpiry) {
@@ -69,7 +70,7 @@ const Layout = () => {
 
     const navItems = useMemo(() => {
         const items = [
-            { path: '/room-canvas', label: 'Room Canvas' },
+            { path: '/room-canvas', label: '2D' },
             { path: '/3d', label: '3D' },
         ];
         if (isAdminOrSuper) {
@@ -190,8 +191,8 @@ const Layout = () => {
                 </header>
             )}
 
-            <main className="main-content">
-                <div className="main-content-inner">
+            <main className={`main-content ${isCanvasRoute ? 'canvas-mode' : 'scrollable-mode'}`}>
+                <div className={`main-content-inner ${isCanvasRoute ? 'canvas-mode' : 'scrollable-mode'}`}>
                     <Outlet />
                 </div>
             </main>
@@ -340,19 +341,32 @@ const Layout = () => {
                     flex-direction: column;
                     position: relative;
                     background: var(--bg-subtle, #f8fafc);
+                }
+                .main-content.canvas-mode {
                     overflow: hidden;
+                }
+                .main-content.scrollable-mode {
+                    overflow-y: auto;
+                    overflow-x: hidden;
+                    -webkit-overflow-scrolling: touch;
                 }
                 .main-content-inner {
                     flex: 1;
                     min-height: 0;
                     min-width: 0;
                     width: 100%;
-                    height: 100%;
                     display: flex;
                     flex-direction: column;
+                }
+                .main-content-inner.canvas-mode {
+                    height: 100%;
                     overflow: hidden;
                 }
-                .main-content-inner > * {
+                .main-content-inner.scrollable-mode {
+                    min-height: 100%;
+                    height: auto;
+                }
+                .main-content-inner.canvas-mode > * {
                     flex: 1;
                     min-height: 0;
                     min-width: 0;
@@ -361,6 +375,13 @@ const Layout = () => {
                     display: flex;
                     flex-direction: column;
                     overflow: hidden;
+                }
+                .main-content-inner.scrollable-mode > * {
+                    flex: 1;
+                    min-height: 100%;
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
                 }
                 @media (max-width: 768px) {
                     .global-header {

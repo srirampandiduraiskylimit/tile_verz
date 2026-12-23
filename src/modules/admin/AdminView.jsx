@@ -14,9 +14,20 @@ import {
     uploadVisualizerTile,
     deleteVisualizerTile,
     updateVisualizerTile,
+    organizationApi,
+    subscriptionApi,
 } from '../../services/api';
-import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff, ShieldCheck, ShieldAlert, KeyRound } from 'lucide-react';
+
+import Captcha from "../../components/Captcha";
+import MyOrganizationModule from './components/MyOrganizationModule';
+import OrganizationsModule from './components/OrganizationsModule';
+import SubscriptionsModule from './components/SubscriptionsModule';
+import SubscriptionPlansModule from './components/SubscriptionPlansModule';
+import { CreateOrganizationModal, EditOrganizationModal, RenewSubscriptionModal } from './components/OrganizationModals';
+
+import { Cloud, Database, Users, Trash2, UserCheck, UserX, Loader2, UserPlus, Mail, FolderOpen, Edit3, Eye, EyeOff, ShieldCheck, ShieldAlert, KeyRound, Building2, CreditCard, Sparkles } from 'lucide-react';
 import { confirmToast, toastError, toastSuccess } from '../../utils/toast';
+import TileImageCropper from '../../components/image-cropper/TileImageCropper';
 import { TILE_SIZE_OPTIONS, UPLOAD_TILE_SIZE_OPTIONS, CUSTOM_SIZE_VALUE, getSizeByLabel, isCustomSize } from '../../utils/tileSizeOptions';
 function summarizeTileVisibility(tile, userLabelById) {
     const modeRaw = tile?.visibilityMode ?? tile?.visibility_mode ?? null;
@@ -35,15 +46,41 @@ function summarizeTileVisibility(tile, userLabelById) {
     return 'Default';
 }
 
+
 export default function AdminView() {
     const { settings } = useApp();
     const isDark = (settings?.theme || 'dark') === 'dark';
     const user = useAppSelector((state) => state.auth.user);
-    const isSuperAdmin = user?.role === 'superAdmin';
+    const isSuperAdmin = user?.role === 'superAdmin' || user?.role === 'superadmin' || user?.role === 'super_admin';
     const isAdmin = user?.role === 'admin';
-    const [activeModule, setActiveModule] = useState(
-        user?.role === 'admin' ? 'users' : 'control'
-    ); // 'control' | 'users' | 'assets' | 'contact'
+    const [activeModule, setActiveModule] = useState(() => {
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const tab = params.get('tab');
+            if (tab && ['control', 'organization', 'subscriptions', 'plans', 'users', 'assets', 'contact'].includes(tab)) {
+                if (user?.role === 'admin' && (tab === 'control' || tab === 'subscriptions' || tab === 'plans')) return 'organization';
+                return tab;
+            }
+        } catch (_) { }
+        return user?.role === 'admin' ? 'organization' : 'control';
+    }); // 'control' | 'organization' | 'subscriptions' | 'plans' | 'users' | 'assets' | 'contact'
+
+    // Organization module state
+    const [organizations, setOrganizations] = useState([]);
+    const [orgsLoading, setOrgsLoading] = useState(false);
+    const [selectedOrgId, setSelectedOrgId] = useState('');
+    const [currentOrg, setCurrentOrg] = useState(null);
+    const [currentSub, setCurrentSub] = useState(null);
+    const [orgDetailLoading, setOrgDetailLoading] = useState(false);
+    const [orgViewMode, setOrgViewMode] = useState(isSuperAdmin ? 'all' : 'detail'); // 'detail' (MyOrganizationModule) | 'all' (OrganizationsModule)
+
+    // Organization modals state
+    const [createOrgModalOpen, setCreateOrgModalOpen] = useState(false);
+    const [editOrgModalOpen, setEditOrgModalOpen] = useState(false);
+    const [editOrgTarget, setEditOrgTarget] = useState(null);
+    const [renewModalOpen, setRenewModalOpen] = useState(false);
+    const [renewOrgTarget, setRenewOrgTarget] = useState(null);
+    const [renewSubTarget, setRenewSubTarget] = useState(null);
     const [imageCloudStorage, setImageCloudStorage] = useState('cloudinary');
     const [appSettingsLoading, setAppSettingsLoading] = useState(false);
     const [appSettingsSaving, setAppSettingsSaving] = useState(false);
@@ -96,6 +133,9 @@ export default function AdminView() {
     const [selectedTilePreviewUrl, setSelectedTilePreviewUrl] = useState(null);
     const [lastUploadedTileUrl, setLastUploadedTileUrl] = useState(null);
     const [tilePreviewTile, setTilePreviewTile] = useState(null);
+    const [tileCropModalOpen, setTileCropModalOpen] = useState(false);
+    const [tilePage, setTilePage] = useState(1);
+    const [tilePageSize, setTilePageSize] = useState(10);
     const [tileDropActive, setTileDropActive] = useState(false);
     const tileFileInputRef = useRef(null);
     const tileDropzoneRef = useRef(null);
@@ -107,7 +147,7 @@ export default function AdminView() {
 
     useEffect(() => {
         if (user?.role === 'admin' && ['control'].includes(activeModule)) {
-            setActiveModule('users');
+            setActiveModule('organization');
         }
     }, [user?.role, activeModule]);
 
@@ -170,6 +210,108 @@ export default function AdminView() {
             setAssetLoading(false);
         }
     }, [assetCategory]);
+
+    const organizationsRef = useRef([]);
+    useEffect(() => {
+        organizationsRef.current = organizations;
+    }, [organizations]);
+
+    const activeFetchingOrgIdRef = useRef(null);
+
+    const loadAllOrganizations = useCallback(async () => {
+        setOrgsLoading(true);
+        try {
+            const res = await organizationApi.getAll();
+            const list = Array.isArray(res) ? res : (res?.organizations || res?.data?.organizations || res?.data || []);
+            setOrganizations(list);
+            if (list.length > 0) {
+                setSelectedOrgId((prev) => {
+                    const exists = list.some(o => (o._id || o.id) === prev);
+                    const targetId = exists ? prev : (list[0]._id || list[0].id);
+                    const initial = list.find(o => (o._id || o.id) === targetId) || list[0];
+                    if (initial) {
+                        setCurrentOrg((curr) => curr || initial);
+                        if (initial.subscription) {
+                            setCurrentSub((curr) => curr || initial.subscription);
+                        }
+                    }
+                    return targetId;
+                });
+            }
+        } catch (err) {
+            console.error('Failed to load organizations:', err);
+        } finally {
+            setOrgsLoading(false);
+        }
+    }, []);
+
+    const loadOrganizationDetails = useCallback(async (orgId) => {
+        if (!orgId) return;
+        activeFetchingOrgIdRef.current = orgId;
+        setOrgDetailLoading(true);
+        try {
+            const [orgRes, subRes] = await Promise.allSettled([
+                organizationApi.getById(orgId),
+                organizationApi.getSubscription(orgId)
+            ]);
+
+            if (activeFetchingOrgIdRef.current !== orgId) return;
+
+            if (orgRes.status === 'fulfilled') {
+                const val = orgRes.value;
+                const org = val?.organization || val?.data?.organization || val?.data || val;
+                if (org && (org._id || org.id || org.name)) {
+                    setCurrentOrg(org);
+                } else {
+                    const found = organizationsRef.current.find(o => (o._id || o.id) === orgId);
+                    if (found) setCurrentOrg(found);
+                }
+            } else {
+                const found = organizationsRef.current.find(o => (o._id || o.id) === orgId);
+                if (found) setCurrentOrg(found);
+            }
+
+            if (subRes.status === 'fulfilled') {
+                const sVal = subRes.value;
+                const sub = sVal?.subscription || sVal?.data?.subscription || sVal?.data || sVal;
+                if (sub && (sub._id || sub.id || sub.plan || sub.status)) {
+                    setCurrentSub(sub);
+                } else {
+                    const found = organizationsRef.current.find(o => (o._id || o.id) === orgId);
+                    setCurrentSub(found?.subscription || null);
+                }
+            } else {
+                const found = organizationsRef.current.find(o => (o._id || o.id) === orgId);
+                setCurrentSub(found?.subscription || null);
+            }
+        } catch (err) {
+            console.error('Failed to load organization details:', err);
+        } finally {
+            if (activeFetchingOrgIdRef.current === orgId) {
+                setOrgDetailLoading(false);
+            }
+        }
+    }, []);
+
+    const userOrgId = typeof user?.organizationId === 'object'
+        ? user?.organizationId?._id || user?.organizationId?.id
+        : user?.organizationId;
+
+    useEffect(() => {
+        if (activeModule === 'organization') {
+            if (isSuperAdmin) {
+                loadAllOrganizations();
+            } else if (userOrgId) {
+                loadOrganizationDetails(userOrgId);
+            }
+        }
+    }, [activeModule, isSuperAdmin, userOrgId, loadAllOrganizations, loadOrganizationDetails]);
+
+    useEffect(() => {
+        if (activeModule === 'organization' && isSuperAdmin && selectedOrgId) {
+            loadOrganizationDetails(selectedOrgId);
+        }
+    }, [activeModule, isSuperAdmin, selectedOrgId, loadOrganizationDetails]);
 
     useEffect(() => { if (activeModule === 'control') loadSettings(); }, [activeModule, loadSettings]);
     useEffect(() => { if (activeModule === 'users') loadUsers(); }, [activeModule, loadUsers]);
@@ -374,31 +516,70 @@ export default function AdminView() {
         }
     };
 
+
     const handleCreateUser = async (e) => {
         e.preventDefault();
-        if (!createForm.name.trim() || !createForm.email.trim() || !createForm.password.trim()) {
-            setCreateError('Name, email, and password are required');
+
+        if (
+            !createForm.name.trim() ||
+            !createForm.email.trim() ||
+            !createForm.password.trim()
+        ) {
+            setCreateError("Name, email, and password are required");
             return;
         }
+
+        if (!captchaId || !captchaAnswer.trim()) {
+            setCreateError("Please enter CAPTCHA");
+            return;
+        }
+
         setCreateLoading(true);
         setCreateError(null);
+
         try {
             const created = await authApi.createUser({
                 name: createForm.name.trim(),
                 email: createForm.email.trim(),
                 password: createForm.password,
                 role: createForm.role,
+                captchaId,
+                captchaAnswer,
             });
-            const u = { ...created.user, _id: created.user.id || created.user._id };
+
+            const u = {
+                ...created.user,
+                _id: created.user.id || created.user._id,
+            };
+
             setUsers((prev) => [u, ...prev]);
+
             setCreateModalOpen(false);
-            setCreateForm({ name: '', email: '', password: '', role: 'user' });
-            toastSuccess('User created');
+
+            setCreateForm({
+                name: "",
+                email: "",
+                password: "",
+                role: "user",
+            });
+
+            setCaptchaAnswer("");
+            setCaptchaId("");
+
+            toastSuccess("User created");
+
         } catch (err) {
-            setCreateError(err.response?.data?.error || 'Failed to create user');
-            toastError(err, 'Failed to create user');
+            setCreateError(
+                err.response?.data?.message ||
+                err.response?.data?.error ||
+                "Failed to create user"
+            );
+
+            toastError(err, "Failed to create user");
+
         } finally {
             setCreateLoading(false);
+            setCaptchaVersion((prev) => prev + 1);
         }
     };
 
@@ -444,6 +625,7 @@ export default function AdminView() {
         setLastUploadedTileUrl(null);
         setSelectedTileFile(file);
         setSelectedTilePreviewUrl(URL.createObjectURL(file));
+        setTileCropModalOpen(true);
     };
     const focusTileDropzone = useCallback(() => {
         const el = tileDropzoneRef.current;
@@ -461,6 +643,7 @@ export default function AdminView() {
         setLastUploadedTileUrl(null);
         setSelectedTileFile(file);
         setSelectedTilePreviewUrl(URL.createObjectURL(file));
+        setTileCropModalOpen(true);
     }, [selectedTilePreviewUrl]);
     const handleTileDrop = useCallback((e) => {
         e.preventDefault();
@@ -583,6 +766,11 @@ export default function AdminView() {
         })
         : contacts;
 
+
+    const [captchaId, setCaptchaId] = useState("");
+    const [captchaAnswer, setCaptchaAnswer] = useState("");
+    const [captchaVersion, setCaptchaVersion] = useState(0);
+
     return (
         <div className="admin-view">
             <div className="admin-view__header">
@@ -599,6 +787,41 @@ export default function AdminView() {
                     >
                         <span className="admin-tab-icon"><Database size={18} /></span>
                         <span className="admin-tab-label">Control Setting</span>
+                    </button>
+                )}
+                {(isSuperAdmin || isAdmin) && (
+                    <button
+                        type="button"
+                        className={activeModule === 'organization' ? 'active' : ''}
+                        onClick={() => setActiveModule('organization')}
+                    >
+                        <span className="admin-tab-icon"><Building2 size={18} /></span>
+                        <span className="admin-tab-label">
+                            {isSuperAdmin ? 'Organizations' : 'My Organization'}
+                        </span>
+                        {isSuperAdmin && organizations?.length > 0 && (
+                            <span className="admin-tab-badge">{organizations.length}</span>
+                        )}
+                    </button>
+                )}
+                {isSuperAdmin && (
+                    <button
+                        type="button"
+                        className={activeModule === 'subscriptions' ? 'active' : ''}
+                        onClick={() => setActiveModule('subscriptions')}
+                    >
+                        <span className="admin-tab-icon"><CreditCard size={18} /></span>
+                        <span className="admin-tab-label">Subscriptions</span>
+                    </button>
+                )}
+                {isSuperAdmin && (
+                    <button
+                        type="button"
+                        className={activeModule === 'plans' ? 'active' : ''}
+                        onClick={() => setActiveModule('plans')}
+                    >
+                        <span className="admin-tab-icon"><Sparkles size={18} /></span>
+                        <span className="admin-tab-label">Subscription Plans</span>
                     </button>
                 )}
                 <button
@@ -761,6 +984,194 @@ export default function AdminView() {
                         </button>
                     </div>
                 </section>
+            )}
+
+            {activeModule === 'organization' && (
+                <div>
+                    {isSuperAdmin && (
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '0.75rem',
+                            marginBottom: '1rem',
+                            padding: '0.75rem 1rem',
+                            borderRadius: '12px',
+                            background: isDark ? '#111827' : '#ffffff',
+                            border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`
+                        }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'inline-flex', background: isDark ? '#1e293b' : '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => setOrgViewMode('detail')}
+                                        style={{
+                                            border: 'none',
+                                            padding: '6px 12px',
+                                            borderRadius: '6px',
+                                            fontSize: '0.82rem',
+                                            fontWeight: 600,
+                                            cursor: 'pointer',
+                                            background: orgViewMode === 'detail' ? (isDark ? '#0284c7' : '#000F45') : 'transparent',
+                                            color: orgViewMode === 'detail' ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                                            transition: 'all 0.15s ease'
+                                        }}
+                                    >
+                                        Workspace View
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setOrgViewMode('all')}
+                                        style={{
+                                            border: 'none',
+                                            padding: '6px 12px',
+                                            borderRadius: '6px',
+                                            fontSize: '0.82rem',
+                                            fontWeight: 600,
+                                            cursor: 'pointer',
+                                            background: orgViewMode === 'all' ? (isDark ? '#0284c7' : '#000F45') : 'transparent',
+                                            color: orgViewMode === 'all' ? '#ffffff' : (isDark ? '#94a3b8' : '#64748b'),
+                                            transition: 'all 0.15s ease'
+                                        }}
+                                    >
+                                        All Organizations ({organizations?.length || 0})
+                                    </button>
+                                </div>
+
+                                {orgViewMode === 'detail' && organizations?.length > 0 && (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                                        <span style={{ fontSize: '0.82rem', color: isDark ? '#94a3b8' : '#64748b', fontWeight: 600 }}>Switch Org:</span>
+                                        <select
+                                            className="admin-select"
+                                            value={selectedOrgId || ''}
+                                            onChange={(e) => {
+                                                const newId = e.target.value;
+                                                setSelectedOrgId(newId);
+                                                const match = organizations.find((o) => (o._id || o.id) === newId);
+                                                if (match) {
+                                                    setCurrentOrg(match);
+                                                    if (match.subscription) setCurrentSub(match.subscription);
+                                                }
+                                            }}
+                                            style={{ minWidth: '180px', padding: '5px 10px', fontSize: '0.82rem' }}
+                                        >
+                                            {organizations.map((org) => {
+                                                const id = org._id || org.id;
+                                                return (
+                                                    <option key={id} value={id}>
+                                                        {org.name} {org.isActive === false ? '(Inactive)' : ''}
+                                                    </option>
+                                                );
+                                            })}
+                                        </select>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                {orgViewMode === 'detail' && currentOrg && (
+                                    <button
+                                        type="button"
+                                        className="btn-icon"
+                                        onClick={() => {
+                                            setEditOrgTarget(currentOrg);
+                                            setEditOrgModalOpen(true);
+                                        }}
+                                        title="Edit this organization"
+                                        style={{ padding: '6px 10px', fontSize: '0.82rem', gap: '4px', display: 'inline-flex', alignItems: 'center' }}
+                                    >
+                                        <Edit3 size={14} /> Edit Org
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    className="admin-btn-create"
+                                    onClick={() => setCreateOrgModalOpen(true)}
+                                    style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                                >
+                                    <Building2 size={15} /> + New Organization
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {(!isSuperAdmin || orgViewMode === 'detail') ? (
+                        <MyOrganizationModule
+                            organization={currentOrg}
+                            subscription={currentSub}
+                            loading={!currentOrg && (orgDetailLoading || orgsLoading)}
+                            onRefresh={() => {
+                                if (selectedOrgId) {
+                                    loadOrganizationDetails(selectedOrgId);
+                                } else if (!isSuperAdmin) {
+                                    const myOrgId = typeof user?.organizationId === 'object'
+                                        ? user.organizationId._id || user.organizationId.id
+                                        : user?.organizationId;
+                                    if (myOrgId) loadOrganizationDetails(myOrgId);
+                                }
+                            }}
+                            onNavigateToUsers={() => setActiveModule('users')}
+                            onOpenCreateUser={() => {
+                                setCreateModalOpen(true);
+                                setCreateError(null);
+                                setCreateForm({ name: '', email: '', password: '', role: 'user' });
+                            }}
+                            onOpenRenewModal={() => {
+                                setRenewOrgTarget(currentOrg);
+                                setRenewSubTarget(currentSub);
+                                setRenewModalOpen(true);
+                            }}
+                            onOpenCreateOrg={() => setCreateOrgModalOpen(true)}
+                            isSuperAdmin={isSuperAdmin}
+                            isDark={isDark}
+                        />
+                    ) : (
+                        <OrganizationsModule
+                            organizations={organizations}
+                            loading={organizations.length === 0 && orgsLoading}
+                            onRefresh={loadAllOrganizations}
+                            onSelectOrgForUsers={(orgId) => {
+                                setActiveModule('users');
+                            }}
+                            onSelectOrgForWorkspace={(orgId) => {
+                                setSelectedOrgId(orgId);
+                                const match = organizations.find((o) => (o._id || o.id) === orgId);
+                                if (match) {
+                                    setCurrentOrg(match);
+                                    if (match.subscription) setCurrentSub(match.subscription);
+                                }
+                                setOrgViewMode('detail');
+                            }}
+                            onOpenCreateModal={() => setCreateOrgModalOpen(true)}
+                            onOpenEditModal={(org) => {
+                                setEditOrgTarget(org);
+                                setEditOrgModalOpen(true);
+                            }}
+                            onOpenRenewModal={(org) => {
+                                setRenewOrgTarget(org);
+                                setRenewSubTarget(org?.subscription || null);
+                                setRenewModalOpen(true);
+                            }}
+                            isDark={isDark}
+                        />
+                    )}
+                </div>
+            )}
+
+            {activeModule === 'subscriptions' && isSuperAdmin && (
+                <SubscriptionsModule
+                    onOpenRenewModal={(org, sub) => {
+                        setRenewOrgTarget(org);
+                        setRenewSubTarget(sub);
+                        setRenewModalOpen(true);
+                    }}
+                    isDark={isDark}
+                />
+            )}
+
+            {activeModule === 'plans' && isSuperAdmin && (
+                <SubscriptionPlansModule isDark={isDark} />
             )}
 
             {activeModule === 'users' && (
@@ -1072,6 +1483,17 @@ export default function AdminView() {
                                     <input type="number" min={1} placeholder="Height" value={tileForm.customHeight} onChange={(e) => setTileForm((p) => ({ ...p, customHeight: e.target.value }))} className="admin-input num" />
                                 </>
                             )}
+                            {selectedTileFile && (
+                                <button
+                                    type="button"
+                                    onClick={() => setTileCropModalOpen(true)}
+                                    disabled={assetUploading}
+                                    className="btn-icon"
+                                    style={{ whiteSpace: 'nowrap' }}
+                                >
+                                    Auto Crop
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 onClick={handleTileAssetUpload}
@@ -1085,9 +1507,18 @@ export default function AdminView() {
                             </button>
                         </div>
                     )}
-                    <div className="admin-table-wrap">
+                    <div
+                        className="admin-table-wrap"
+                        style={{
+                            maxHeight: '420px',
+                            overflowY: 'auto',
+                            overflowX: 'auto',
+                            border: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
+                            borderRadius: '10px',
+                        }}
+                    >
                         <table className="admin-table">
-                            <thead>
+                            <thead style={{ position: 'sticky', top: 0, zIndex: 2 }}>
                                 <tr>
                                     <th>Tile</th>
                                     <th>Category</th>
@@ -1099,7 +1530,9 @@ export default function AdminView() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {tileAssets.map((tile) => (
+                                {tileAssets
+                                    .slice((tilePage - 1) * tilePageSize, tilePage * tilePageSize)
+                                    .map((tile) => (
                                     <tr key={tile._id || tile.id}>
                                         <td>{tile.name}</td>
                                         <td>{tile.category}</td>
@@ -1123,6 +1556,85 @@ export default function AdminView() {
                             </tbody>
                         </table>
                     </div>
+                    {tileAssets.length > 0 && (() => {
+                        const totalPages = Math.max(1, Math.ceil(tileAssets.length / tilePageSize));
+                        const safePage = Math.min(tilePage, totalPages);
+                        const startIdx = (safePage - 1) * tilePageSize + 1;
+                        const endIdx = Math.min(safePage * tilePageSize, tileAssets.length);
+                        return (
+                            <div style={{
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                gap: '0.75rem',
+                                marginTop: '0.75rem',
+                                fontSize: '0.82rem',
+                                color: isDark ? '#94a3b8' : '#64748b',
+                            }}>
+                                <div>
+                                    Showing <strong>{startIdx}–{endIdx}</strong> of <strong>{tileAssets.length}</strong> tiles
+                                </div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <select
+                                        value={tilePageSize}
+                                        onChange={(e) => {
+                                            setTilePageSize(Number(e.target.value));
+                                            setTilePage(1);
+                                        }}
+                                        style={{
+                                            padding: '4px 8px',
+                                            borderRadius: '6px',
+                                            border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                                            background: isDark ? '#0f172a' : '#fff',
+                                            color: isDark ? '#f8fafc' : '#0f172a',
+                                            fontSize: '0.8rem',
+                                        }}
+                                    >
+                                        <option value={10}>10 / page</option>
+                                        <option value={25}>25 / page</option>
+                                        <option value={50}>50 / page</option>
+                                    </select>
+                                    <button
+                                        type="button"
+                                        className="btn-icon"
+                                        disabled={safePage <= 1}
+                                        onClick={() => setTilePage(safePage - 1)}
+                                    >
+                                        Prev
+                                    </button>
+                                    {Array.from({ length: totalPages }, (_, idx) => idx + 1)
+                                        .filter((p) => p === 1 || p === totalPages || Math.abs(p - safePage) <= 1)
+                                        .map((p, i, arr) => (
+                                            <React.Fragment key={p}>
+                                                {i > 0 && arr[i - 1] !== p - 1 && <span style={{ padding: '0 4px' }}>…</span>}
+                                                <button
+                                                    type="button"
+                                                    className="btn-icon"
+                                                    onClick={() => setTilePage(p)}
+                                                    style={p === safePage ? {
+                                                        background: '#0284c7',
+                                                        color: '#fff',
+                                                        borderColor: '#0284c7',
+                                                        fontWeight: 700,
+                                                    } : undefined}
+                                                >
+                                                    {p}
+                                                </button>
+                                            </React.Fragment>
+                                        ))}
+                                    <button
+                                        type="button"
+                                        className="btn-icon"
+                                        disabled={safePage >= totalPages}
+                                        onClick={() => setTilePage(safePage + 1)}
+                                    >
+                                        Next
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })()}
                 </section>
             )}
 
@@ -1176,59 +1688,96 @@ export default function AdminView() {
             )}
 
             {createModalOpen && (
-                <div className="admin-modal-overlay" onClick={() => !createLoading && setCreateModalOpen(false)}>
+                <div
+                    className="admin-modal-overlay"
+                    onClick={() => !createLoading && setCreateModalOpen(false)}
+                >
                     <div className="admin-modal" onClick={(e) => e.stopPropagation()}>
                         <h3>Create User</h3>
+
                         <form onSubmit={handleCreateUser}>
                             <div className="admin-form-group">
                                 <label>Name</label>
                                 <input
                                     type="text"
                                     value={createForm.name}
-                                    onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))}
+                                    onChange={(e) =>
+                                        setCreateForm((f) => ({ ...f, name: e.target.value }))
+                                    }
                                     placeholder="Full name"
                                     required
                                     autoFocus
                                 />
                             </div>
+
                             <div className="admin-form-group">
                                 <label>Email</label>
                                 <input
                                     type="email"
                                     value={createForm.email}
-                                    onChange={(e) => setCreateForm((f) => ({ ...f, email: e.target.value }))}
+                                    onChange={(e) =>
+                                        setCreateForm((f) => ({ ...f, email: e.target.value }))
+                                    }
                                     placeholder="email@example.com"
                                     required
                                 />
                             </div>
+
                             <div className="admin-form-group">
                                 <label>Password</label>
                                 <input
                                     type="password"
                                     value={createForm.password}
-                                    onChange={(e) => setCreateForm((f) => ({ ...f, password: e.target.value }))}
+                                    onChange={(e) =>
+                                        setCreateForm((f) => ({ ...f, password: e.target.value }))
+                                    }
                                     placeholder="••••••••"
                                     required
                                     minLength={6}
                                 />
                             </div>
+
                             <div className="admin-form-group">
                                 <label>Role</label>
                                 <select
                                     value={createForm.role}
-                                    onChange={(e) => setCreateForm((f) => ({ ...f, role: e.target.value }))}
+                                    onChange={(e) =>
+                                        setCreateForm((f) => ({ ...f, role: e.target.value }))
+                                    }
                                 >
                                     <option value="user">User</option>
                                     {isSuperAdmin && <option value="admin">Admin</option>}
                                 </select>
                             </div>
-                            {createError && <p className="admin-error">{createError}</p>}
+
+                            {/* CAPTCHA */}
+                            <Captcha
+                                key={captchaVersion}
+                                captchaId={captchaId}
+                                setCaptchaId={setCaptchaId}
+                                captchaAnswer={captchaAnswer}
+                                setCaptchaAnswer={setCaptchaAnswer}
+                            />
+
+                            {createError && (
+                                <p className="admin-error">{createError}</p>
+                            )}
+
                             <div className="admin-modal-actions">
-                                <button type="button" onClick={() => setCreateModalOpen(false)} disabled={createLoading}>
+                                <button
+                                    type="button"
+                                    onClick={() => setCreateModalOpen(false)}
+                                    disabled={createLoading}
+                                >
                                     Cancel
                                 </button>
+
                                 <button type="submit" disabled={createLoading}>
-                                    {createLoading ? <Loader2 size={18} className="spin" /> : 'Create'}
+                                    {createLoading ? (
+                                        <Loader2 size={18} className="spin" />
+                                    ) : (
+                                        "Create"
+                                    )}
                                 </button>
                             </div>
                         </form>
@@ -1320,6 +1869,24 @@ export default function AdminView() {
                 </div>
             )}
 
+            {tileCropModalOpen && selectedTileFile && (
+                <div className="admin-preview-overlay" onClick={() => setTileCropModalOpen(false)} role="dialog" aria-modal="true" aria-label="Auto crop tile image">
+                    <div className="admin-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '820px', width: '95%', maxHeight: '90vh', overflowY: 'auto' }}>
+                        <TileImageCropper
+                            initialFile={selectedTileFile}
+                            onApply={(croppedFile) => {
+                                if (selectedTilePreviewUrl) URL.revokeObjectURL(selectedTilePreviewUrl);
+                                setSelectedTileFile(croppedFile);
+                                setSelectedTilePreviewUrl(URL.createObjectURL(croppedFile));
+                                setTileCropModalOpen(false);
+                                toastSuccess('Tile image cropped');
+                            }}
+                            onCancel={() => setTileCropModalOpen(false)}
+                        />
+                    </div>
+                </div>
+            )}
+
             {tilePreviewTile && (
                 <div className="admin-preview-overlay" onClick={() => setTilePreviewTile(null)} role="dialog" aria-modal="true" aria-label="Tile image preview">
                     <div className="admin-preview-modal" onClick={(e) => e.stopPropagation()}>
@@ -1335,8 +1902,58 @@ export default function AdminView() {
                 </div>
             )}
 
+            <CreateOrganizationModal
+                isOpen={createOrgModalOpen}
+                onClose={() => setCreateOrgModalOpen(false)}
+                onSuccess={() => {
+                    loadAllOrganizations();
+                }}
+                isDark={isDark}
+            />
+
+            <EditOrganizationModal
+                isOpen={editOrgModalOpen}
+                organization={editOrgTarget}
+                onClose={() => {
+                    setEditOrgModalOpen(false);
+                    setEditOrgTarget(null);
+                }}
+                onSuccess={() => {
+                    loadAllOrganizations();
+                    if (selectedOrgId && (editOrgTarget?._id === selectedOrgId || editOrgTarget?.id === selectedOrgId)) {
+                        loadOrganizationDetails(selectedOrgId);
+                    }
+                }}
+                isDark={isDark}
+            />
+
+            <RenewSubscriptionModal
+                isOpen={renewModalOpen}
+                organization={renewOrgTarget}
+                subscription={renewSubTarget}
+                onClose={() => {
+                    setRenewModalOpen(false);
+                    setRenewOrgTarget(null);
+                    setRenewSubTarget(null);
+                }}
+                onSuccess={() => {
+                    loadAllOrganizations();
+                    const targetId = renewOrgTarget?._id || renewOrgTarget?.id || selectedOrgId;
+                    if (targetId) {
+                        loadOrganizationDetails(targetId);
+                    }
+                }}
+                isDark={isDark}
+            />
+
             <style>{`
-                .admin-view { padding: 1.5rem 2rem; max-width: 100%; }
+                .admin-view {
+                    padding: 1.5rem 2rem;
+                    max-width: 100%;
+                    width: 100%;
+                    min-height: 100%;
+                    box-sizing: border-box;
+                }
                 .admin-view__header { margin-bottom: 1.5rem; }
                 .admin-view__header h1 { font-size: 1.75rem; margin: 0 0 0.25rem 0; color: #0f172a; }
                 .admin-view__header p { margin: 0; color: #64748b; font-size: 0.9rem; }

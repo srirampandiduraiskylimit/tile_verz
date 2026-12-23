@@ -6,16 +6,15 @@ import {
     Key,
     Copy,
     Check,
-    Download,
-    RefreshCw,
-    Eye,
-    EyeOff,
     AlertTriangle,
     ArrowRight,
     ArrowLeft,
     CheckCircle2,
     X,
-    LockKeyhole
+    LockKeyhole,
+    ShieldOff,
+    Eye,
+    EyeOff
 } from 'lucide-react';
 import { authApi } from '../../services/api';
 import { toastSuccess, toastError } from '../../utils/toast';
@@ -29,30 +28,26 @@ const TwoFactorSettings = ({ isDark }) => {
     const [twoFactorStatus, setTwoFactorStatus] = useState({
         isTwoFactorEnabled: true,
         method: 'totp',
-        remainingBackupCodes: 0,
     });
 
     // Setup / Switch method workflow states
     const [isSettingUp, setIsSettingUp] = useState(false);
-    const [setupStep, setSetupStep] = useState('choose_method'); // 'choose_method' | 'verify' | 'backup_codes'
+    const [setupStep, setSetupStep] = useState('choose_method'); // 'choose_method' | 'verify'
     const [selectedMethod, setSelectedMethod] = useState('totp'); // 'totp' | 'email'
     const [setupData, setSetupData] = useState(null); // { qrCodeUrl, secret, otpauthUri, message }
     const [verificationCode, setVerificationCode] = useState('');
     const [setupLoading, setSetupLoading] = useState(false);
     const [verifyLoading, setVerifyLoading] = useState(false);
     const [setupError, setSetupError] = useState(null);
-    const [newBackupCodes, setNewBackupCodes] = useState([]);
     const [copiedSecret, setCopiedSecret] = useState(false);
-    const [copiedBackupCodes, setCopiedBackupCodes] = useState(false);
     const [resendCooldown, setResendCooldown] = useState(0);
 
-    // Regenerate backup codes modal
-    const [showRegenerateModal, setShowRegenerateModal] = useState(false);
-    const [regeneratePassword, setRegeneratePassword] = useState('');
-    const [showRegeneratePassword, setShowRegeneratePassword] = useState(false);
-    const [regenerateLoading, setRegenerateLoading] = useState(false);
-    const [regenerateError, setRegenerateError] = useState(null);
-    const [regeneratedCodes, setRegeneratedCodes] = useState([]);
+    // Disable 2FA states
+    const [showDisableModal, setShowDisableModal] = useState(false);
+    const [disablePassword, setDisablePassword] = useState('');
+    const [showDisablePassword, setShowDisablePassword] = useState(false);
+    const [disableLoading, setDisableLoading] = useState(false);
+    const [disableError, setDisableError] = useState(null);
 
     // Fetch current 2FA status from backend
     const loadStatus = useCallback(async () => {
@@ -62,7 +57,6 @@ const TwoFactorSettings = ({ isDark }) => {
             setTwoFactorStatus({
                 isTwoFactorEnabled: Boolean(res.isTwoFactorEnabled),
                 method: res.method || 'totp',
-                remainingBackupCodes: typeof res.remainingBackupCodes === 'number' ? res.remainingBackupCodes : 0,
             });
         } catch (err) {
             console.error('Failed to load 2FA status:', err);
@@ -140,9 +134,11 @@ const TwoFactorSettings = ({ isDark }) => {
         setVerifyLoading(true);
         setSetupError(null);
         try {
-            const res = await authApi.verify2FASetup(verificationCode.trim());
-            setNewBackupCodes(res.backupCodes || []);
-            setSetupStep('backup_codes');
+            await authApi.verify2FASetup(verificationCode.trim());
+            setIsSettingUp(false);
+            setSetupStep('choose_method');
+            setSetupData(null);
+            setVerificationCode('');
             await loadStatus();
             toastSuccess('Two-factor authentication updated successfully!');
         } catch (err) {
@@ -163,78 +159,27 @@ const TwoFactorSettings = ({ isDark }) => {
         toastSuccess('Secret key copied to clipboard.');
     };
 
-    // Copy backup codes to clipboard
-    const handleCopyBackupCodes = (codes) => {
-        const text = codes.join('\n');
-        navigator.clipboard.writeText(text);
-        setCopiedBackupCodes(true);
-        setTimeout(() => setCopiedBackupCodes(false), 2500);
-        toastSuccess('Backup recovery codes copied to clipboard.');
-    };
-
-    // Download backup codes as a .txt file
-    const handleDownloadBackupCodes = (codes) => {
-        const text = [
-            '====================================================',
-            'TILEVERZ - TWO-FACTOR AUTHENTICATION BACKUP CODES',
-            '====================================================',
-            '',
-            `Account: ${authUser?.email || 'Your Account'}`,
-            `Generated On: ${new Date().toLocaleString()}`,
-            '',
-            'Keep these emergency recovery codes in a safe, offline place.',
-            'Each code can only be used once to access your account if',
-            'you lose access to your authenticator app or email.',
-            '',
-            'BACKUP CODES:',
-            ...codes.map((c, i) => `  ${i + 1}. ${c}`),
-            '',
-            '====================================================',
-        ].join('\n');
-
-        const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `tileverz-2fa-backup-codes-${Date.now()}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-        toastSuccess('Backup codes downloaded.');
-    };
-
-    // Complete setup and close modal
-    const handleFinishSetup = () => {
-        setIsSettingUp(false);
-        setSetupStep('choose_method');
-        setSetupData(null);
-        setVerificationCode('');
-        setNewBackupCodes([]);
-        loadStatus();
-    };
-
-    // Regenerate Backup Codes
-    const handleConfirmRegenerate = async (e) => {
+    // Confirm Disable 2FA
+    const handleConfirmDisable = async (e) => {
         if (e) e.preventDefault();
-        if (!regeneratePassword) {
-            setRegenerateError('Please enter your current password to regenerate backup codes.');
+        if (!disablePassword) {
+            setDisableError('Please enter your current password to disable 2FA.');
             return;
         }
-        setRegenerateLoading(true);
-        setRegenerateError(null);
+        setDisableLoading(true);
+        setDisableError(null);
         try {
-            const res = await authApi.regenerateBackupCodes(regeneratePassword);
-            setRegeneratedCodes(res.backupCodes || []);
-            setRegeneratePassword('');
-            toastSuccess('New backup recovery codes generated!');
+            await authApi.disable2FA(disablePassword);
+            setShowDisableModal(false);
+            setDisablePassword('');
             await loadStatus();
+            toastSuccess('Two-factor authentication has been disabled.');
         } catch (err) {
-            const msg = err.response?.data?.error || 'Failed to generate backup codes. Verify password.';
-            setRegenerateError(msg);
+            const msg = err.response?.data?.error || 'Failed to disable 2FA. Please check your password.';
+            setDisableError(msg);
             toastError(err, msg);
         } finally {
-            setRegenerateLoading(false);
+            setDisableLoading(false);
         }
     };
 
@@ -287,7 +232,7 @@ const TwoFactorSettings = ({ isDark }) => {
                 <div>
                     {statusLoading ? (
                         <span style={{ fontSize: '0.8rem', color: textSecondary }}>Checking...</span>
-                    ) : (
+                    ) : twoFactorStatus.isTwoFactorEnabled ? (
                         <span style={{
                             display: 'inline-flex',
                             alignItems: 'center',
@@ -301,7 +246,23 @@ const TwoFactorSettings = ({ isDark }) => {
                             letterSpacing: '0.02em',
                         }}>
                             <LockKeyhole size={13} />
-                            Mandatory &bull; Active ({twoFactorStatus.method === 'email' ? 'Email OTP' : 'Authenticator App'})
+                            Active ({twoFactorStatus.method === 'email' ? 'Email OTP' : 'Authenticator App'})
+                        </span>
+                    ) : (
+                        <span style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '4px 10px',
+                            borderRadius: '999px',
+                            background: isDark ? 'rgba(148, 163, 184, 0.15)' : '#f1f5f9',
+                            color: isDark ? '#94a3b8' : '#64748b',
+                            fontSize: '0.775rem',
+                            fontWeight: 700,
+                            letterSpacing: '0.02em',
+                        }}>
+                            <ShieldOff size={13} />
+                            Disabled
                         </span>
                     )}
                 </div>
@@ -310,107 +271,134 @@ const TwoFactorSettings = ({ isDark }) => {
             {/* Main Content Area */}
             {!isSettingUp ? (
                 <div>
-                    <div style={{
-                        padding: '1.25rem',
-                        borderRadius: '12px',
-                        background: subCardBg,
-                        border: `1px solid ${cardBorder}`,
-                        marginBottom: '1.5rem',
-                    }}>
-                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
-                            <div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                                    {twoFactorStatus.method === 'email' ? (
-                                        <Mail size={18} style={{ color: isDark ? '#60a5fa' : '#2563eb' }} />
-                                    ) : (
-                                        <Smartphone size={18} style={{ color: isDark ? '#60a5fa' : '#2563eb' }} />
-                                    )}
-                                    <span style={{ fontWeight: 700, fontSize: '0.925rem', color: textPrimary }}>
-                                        {twoFactorStatus.method === 'email' ? 'Email Verification Code' : 'Authenticator App (TOTP)'}
-                                    </span>
+                    {twoFactorStatus.isTwoFactorEnabled ? (
+                        <>
+                            <div style={{
+                                padding: '1.25rem',
+                                borderRadius: '12px',
+                                background: subCardBg,
+                                border: `1px solid ${cardBorder}`,
+                                marginBottom: '1.5rem',
+                            }}>
+                                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px' }}>
+                                    <div>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+                                            {twoFactorStatus.method === 'email' ? (
+                                                <Mail size={18} style={{ color: isDark ? '#60a5fa' : '#2563eb' }} />
+                                            ) : (
+                                                <Smartphone size={18} style={{ color: isDark ? '#60a5fa' : '#2563eb' }} />
+                                            )}
+                                            <span style={{ fontWeight: 700, fontSize: '0.925rem', color: textPrimary }}>
+                                                {twoFactorStatus.method === 'email' ? 'Email Verification Code' : 'Authenticator App (TOTP)'}
+                                            </span>
+                                        </div>
+                                        <p style={{ margin: 0, fontSize: '0.825rem', color: textSecondary, lineHeight: 1.5 }}>
+                                            {twoFactorStatus.method === 'email'
+                                                ? `A 6-digit one-time passcode is dispatched to ${authUser?.email || 'your email'} on every login.`
+                                                : '6-digit codes generated via your mobile authenticator app (Google Authenticator, Authy, Microsoft Authenticator).'}
+                                        </p>
+                                    </div>
                                 </div>
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setIsSettingUp(true);
+                                        setSetupStep('choose_method');
+                                        setSetupError(null);
+                                    }}
+                                    style={{
+                                        padding: '0.65rem 1.15rem',
+                                        background: isDark ? '#1e293b' : '#f1f5f9',
+                                        color: textPrimary,
+                                        border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
+                                        borderRadius: '8px',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        transition: 'all 0.2s ease',
+                                    }}
+                                >
+                                    <Key size={15} /> Switch 2FA Method
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setShowDisableModal(true);
+                                        setDisablePassword('');
+                                        setDisableError(null);
+                                    }}
+                                    style={{
+                                        padding: '0.65rem 1.15rem',
+                                        background: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fef2f2',
+                                        color: '#ef4444',
+                                        border: `1px solid ${isDark ? 'rgba(239, 68, 68, 0.3)' : '#fecaca'}`,
+                                        borderRadius: '8px',
+                                        fontSize: '0.85rem',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '8px',
+                                        transition: 'all 0.2s ease',
+                                    }}
+                                >
+                                    <ShieldOff size={15} /> Disable 2FA
+                                </button>
+                            </div>
+                        </>
+                    ) : (
+                        <div style={{
+                            padding: '1.25rem',
+                            borderRadius: '12px',
+                            background: subCardBg,
+                            border: `1px solid ${cardBorder}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '16px'
+                        }}>
+                            <div>
+                                <h4 style={{ margin: '0 0 4px 0', fontSize: '0.95rem', fontWeight: 700, color: textPrimary }}>
+                                    Two-Factor Authentication is Off
+                                </h4>
                                 <p style={{ margin: 0, fontSize: '0.825rem', color: textSecondary, lineHeight: 1.5 }}>
-                                    {twoFactorStatus.method === 'email'
-                                        ? `A 6-digit one-time passcode is dispatched to ${authUser?.email || 'your email'} on every login.`
-                                        : '6-digit codes generated via your mobile authenticator app (Google Authenticator, Authy, Microsoft Authenticator).'}
+                                    Add an extra layer of protection to your account with Google Authenticator or Email OTP.
                                 </p>
                             </div>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setIsSettingUp(true);
+                                    setSetupStep('choose_method');
+                                    setSetupError(null);
+                                }}
+                                style={{
+                                    padding: '0.65rem 1.25rem',
+                                    background: '#000F45',
+                                    color: '#ffffff',
+                                    border: 'none',
+                                    borderRadius: '8px',
+                                    fontSize: '0.85rem',
+                                    fontWeight: 700,
+                                    cursor: 'pointer',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                }}
+                            >
+                                <ShieldCheck size={16} /> Enable 2FA
+                            </button>
                         </div>
-
-                        <div style={{
-                            marginTop: '1rem',
-                            paddingTop: '0.75rem',
-                            borderTop: `1px solid ${isDark ? '#1e293b' : '#e2e8f0'}`,
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            fontSize: '0.825rem'
-                        }}>
-                            <span style={{ color: textSecondary }}>
-                                Emergency Backup Codes Remaining:
-                            </span>
-                            <span style={{
-                                fontWeight: 700,
-                                color: twoFactorStatus.remainingBackupCodes > 2 ? (isDark ? '#4ade80' : '#15803d') : '#ef4444'
-                            }}>
-                                {twoFactorStatus.remainingBackupCodes} remaining
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* Action Buttons (Only Regenerate Codes and Switch Method - Disable 2FA is removed because 2FA is mandatory) */}
-                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setRegeneratedCodes([]);
-                                setRegeneratePassword('');
-                                setRegenerateError(null);
-                                setShowRegenerateModal(true);
-                            }}
-                            style={{
-                                padding: '0.65rem 1.15rem',
-                                background: isDark ? '#1e293b' : '#f1f5f9',
-                                color: textPrimary,
-                                border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-                                borderRadius: '8px',
-                                fontSize: '0.85rem',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                transition: 'all 0.2s ease',
-                            }}
-                        >
-                            <RefreshCw size={15} /> Regenerate Backup Codes
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setIsSettingUp(true);
-                                setSetupStep('choose_method');
-                                setSetupError(null);
-                            }}
-                            style={{
-                                padding: '0.65rem 1.15rem',
-                                background: isDark ? '#1e293b' : '#f1f5f9',
-                                color: textPrimary,
-                                border: `1px solid ${isDark ? '#334155' : '#cbd5e1'}`,
-                                borderRadius: '8px',
-                                fontSize: '0.85rem',
-                                fontWeight: 600,
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                transition: 'all 0.2s ease',
-                            }}
-                        >
-                            <Key size={15} /> Switch Method
-                        </button>
-                    </div>
+                    )}
                 </div>
             ) : (
                 /* SWITCH METHOD WIZARD */
@@ -782,155 +770,11 @@ const TwoFactorSettings = ({ isDark }) => {
                             </form>
                         </div>
                     )}
-
-                    {/* Setup Step 3: Backup Recovery Codes */}
-                    {setupStep === 'backup_codes' && (
-                        <div>
-                            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-                                <div style={{
-                                    width: '48px',
-                                    height: '48px',
-                                    borderRadius: '50%',
-                                    background: '#dcfce7',
-                                    color: '#15803d',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    marginBottom: '10px'
-                                }}>
-                                    <CheckCircle2 size={28} />
-                                </div>
-                                <h4 style={{ margin: '0 0 6px 0', fontSize: '1.2rem', fontWeight: 700, color: textPrimary }}>
-                                    2FA Method Updated!
-                                </h4>
-                                <p style={{ margin: 0, fontSize: '0.85rem', color: textSecondary }}>
-                                    Save your updated emergency backup recovery codes below.
-                                </p>
-                            </div>
-
-                            {/* Warning Box */}
-                            <div style={{
-                                padding: '12px 16px',
-                                borderRadius: '10px',
-                                background: isDark ? 'rgba(234, 179, 8, 0.1)' : '#fefce8',
-                                border: `1px solid ${isDark ? 'rgba(234, 179, 8, 0.2)' : '#fef08a'}`,
-                                display: 'flex',
-                                gap: '10px',
-                                alignItems: 'flex-start',
-                                marginBottom: '1.25rem',
-                            }}>
-                                <AlertTriangle size={18} color="#ca8a04" style={{ marginTop: '2px', flexShrink: 0 }} />
-                                <div style={{ fontSize: '0.825rem', color: isDark ? '#fef08a' : '#854d0e', lineHeight: 1.5 }}>
-                                    <strong>Important:</strong> If you lose access to your device or email, these recovery codes are the <strong>only way</strong> to access your account. Each code can only be used once.
-                                </div>
-                            </div>
-
-                            {/* Backup Codes Grid */}
-                            <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(2, 1fr)',
-                                gap: '8px',
-                                background: cardBg,
-                                padding: '1rem',
-                                borderRadius: '10px',
-                                border: `1px solid ${cardBorder}`,
-                                marginBottom: '1.25rem',
-                            }}>
-                                {newBackupCodes.map((code, index) => (
-                                    <div
-                                        key={index}
-                                        style={{
-                                            padding: '8px 12px',
-                                            borderRadius: '6px',
-                                            background: subCardBg,
-                                            fontFamily: 'monospace',
-                                            fontSize: '0.925rem',
-                                            fontWeight: 700,
-                                            color: textPrimary,
-                                            letterSpacing: '0.05em',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'space-between',
-                                        }}
-                                    >
-                                        <span style={{ fontSize: '0.75rem', color: textSecondary }}>#{index + 1}</span>
-                                        <span>{code}</span>
-                                    </div>
-                                ))}
-                            </div>
-
-                            {/* Action Buttons for Backup Codes */}
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-                                <button
-                                    type="button"
-                                    onClick={() => handleCopyBackupCodes(newBackupCodes)}
-                                    style={{
-                                        flex: 1,
-                                        padding: '0.65rem 1rem',
-                                        background: isDark ? '#1e293b' : '#f1f5f9',
-                                        color: textPrimary,
-                                        border: `1px solid ${cardBorder}`,
-                                        borderRadius: '8px',
-                                        fontWeight: 600,
-                                        fontSize: '0.85rem',
-                                        cursor: 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                    }}
-                                >
-                                    {copiedBackupCodes ? <Check size={15} color="#22c55e" /> : <Copy size={15} />}
-                                    {copiedBackupCodes ? 'Copied!' : 'Copy All Codes'}
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => handleDownloadBackupCodes(newBackupCodes)}
-                                    style={{
-                                        flex: 1,
-                                        padding: '0.65rem 1rem',
-                                        background: isDark ? '#1e293b' : '#f1f5f9',
-                                        color: textPrimary,
-                                        border: `1px solid ${cardBorder}`,
-                                        borderRadius: '8px',
-                                        fontWeight: 600,
-                                        fontSize: '0.85rem',
-                                        cursor: 'pointer',
-                                        display: 'inline-flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        gap: '6px',
-                                    }}
-                                >
-                                    <Download size={15} /> Download as .txt
-                                </button>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={handleFinishSetup}
-                                style={{
-                                    width: '100%',
-                                    padding: '0.75rem',
-                                    background: '#000F45',
-                                    color: '#ffffff',
-                                    border: 'none',
-                                    borderRadius: '8px',
-                                    fontWeight: 700,
-                                    fontSize: '0.95rem',
-                                    cursor: 'pointer',
-                                }}
-                            >
-                                I Have Saved My Backup Codes
-                            </button>
-                        </div>
-                    )}
                 </div>
             )}
 
-            {/* REGENERATE BACKUP CODES MODAL */}
-            {showRegenerateModal && (
+            {/* DISABLE 2FA CONFIRMATION MODAL */}
+            {showDisableModal && (
                 <div style={{
                     position: 'fixed',
                     top: 0,
@@ -946,7 +790,7 @@ const TwoFactorSettings = ({ isDark }) => {
                     padding: '20px'
                 }}>
                     <div style={{
-                        maxWidth: '480px',
+                        maxWidth: '460px',
                         width: '100%',
                         background: cardBg,
                         border: `1px solid ${cardBorder}`,
@@ -959,214 +803,106 @@ const TwoFactorSettings = ({ isDark }) => {
                                 width: '40px',
                                 height: '40px',
                                 borderRadius: '10px',
-                                background: isDark ? 'rgba(59, 130, 246, 0.15)' : '#eff6ff',
-                                color: '#2563eb',
+                                background: isDark ? 'rgba(239, 68, 68, 0.15)' : '#fee2e2',
+                                color: '#ef4444',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center'
                             }}>
-                                <RefreshCw size={20} />
+                                <ShieldOff size={22} />
                             </div>
                             <div>
                                 <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: textPrimary }}>
-                                    Regenerate Backup Codes
+                                    Disable Two-Factor Authentication
                                 </h3>
                                 <p style={{ margin: 0, fontSize: '0.8rem', color: textSecondary }}>
-                                    Generate 8 new emergency recovery codes
+                                    Confirm with your current password
                                 </p>
                             </div>
                         </div>
 
-                        {regeneratedCodes.length === 0 ? (
-                            <>
-                                <p style={{ fontSize: '0.85rem', color: textSecondary, lineHeight: 1.5, margin: '0 0 1.25rem 0' }}>
-                                    Generating new backup codes will <strong>permanently invalidate all previous backup codes</strong>. Confirm your current password to continue.
-                                </p>
+                        <p style={{ fontSize: '0.85rem', color: textSecondary, lineHeight: 1.5, margin: '0 0 1.25rem 0' }}>
+                            Disabling 2FA means you will only need your email and password to log in. You will no longer be asked for a 2FA code during login.
+                        </p>
 
-                                <form onSubmit={handleConfirmRegenerate}>
-                                    <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 700, color: textPrimary, marginBottom: '6px' }}>
-                                        Current Password
-                                    </label>
-                                    <div style={{ position: 'relative', marginBottom: '1rem' }}>
-                                        <input
-                                            type={showRegeneratePassword ? 'text' : 'password'}
-                                            placeholder="Enter your current password"
-                                            value={regeneratePassword}
-                                            onChange={(e) => setRegeneratePassword(e.target.value)}
-                                            style={{
-                                                width: '100%',
-                                                padding: '10px 40px 10px 12px',
-                                                borderRadius: '8px',
-                                                border: `1px solid ${inputBorder}`,
-                                                background: inputBg,
-                                                color: textPrimary,
-                                                fontSize: '0.9rem',
-                                                outline: 'none',
-                                                boxSizing: 'border-box'
-                                            }}
-                                            autoFocus
-                                        />
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowRegeneratePassword(!showRegeneratePassword)}
-                                            style={{
-                                                position: 'absolute',
-                                                right: '10px',
-                                                top: '50%',
-                                                transform: 'translateY(-50%)',
-                                                background: 'transparent',
-                                                border: 'none',
-                                                color: textSecondary,
-                                                cursor: 'pointer',
-                                            }}
-                                        >
-                                            {showRegeneratePassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                                        </button>
-                                    </div>
-
-                                    {regenerateError && (
-                                        <p style={{ color: '#ef4444', fontSize: '0.85rem', margin: '0 0 1rem 0' }}>{regenerateError}</p>
-                                    )}
-
-                                    <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
-                                        <button
-                                            type="button"
-                                            onClick={() => setShowRegenerateModal(false)}
-                                            style={{
-                                                padding: '0.65rem 1.25rem',
-                                                background: 'transparent',
-                                                color: textSecondary,
-                                                border: `1px solid ${cardBorder}`,
-                                                borderRadius: '8px',
-                                                fontWeight: 600,
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            disabled={regenerateLoading || !regeneratePassword}
-                                            style={{
-                                                padding: '0.65rem 1.25rem',
-                                                background: '#000F45',
-                                                color: '#ffffff',
-                                                border: 'none',
-                                                borderRadius: '8px',
-                                                fontWeight: 700,
-                                                cursor: regenerateLoading || !regeneratePassword ? 'not-allowed' : 'pointer'
-                                            }}
-                                        >
-                                            {regenerateLoading ? 'Generating...' : 'Generate New Codes'}
-                                        </button>
-                                    </div>
-                                </form>
-                            </>
-                        ) : (
-                            /* Display Freshly Generated Codes */
-                            <div>
-                                <p style={{ fontSize: '0.85rem', color: textSecondary, lineHeight: 1.5, margin: '0 0 1rem 0' }}>
-                                    Here are your 8 new backup recovery codes. Save them now; your old codes no longer work:
-                                </p>
-
-                                <div style={{
-                                    display: 'grid',
-                                    gridTemplateColumns: 'repeat(2, 1fr)',
-                                    gap: '8px',
-                                    background: subCardBg,
-                                    padding: '1rem',
-                                    borderRadius: '10px',
-                                    border: `1px solid ${cardBorder}`,
-                                    marginBottom: '1rem',
-                                }}>
-                                    {regeneratedCodes.map((code, index) => (
-                                        <div
-                                            key={index}
-                                            style={{
-                                                padding: '6px 10px',
-                                                borderRadius: '6px',
-                                                background: cardBg,
-                                                fontFamily: 'monospace',
-                                                fontSize: '0.875rem',
-                                                fontWeight: 700,
-                                                color: textPrimary,
-                                                letterSpacing: '0.05em',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'space-between',
-                                            }}
-                                        >
-                                            <span style={{ fontSize: '0.75rem', color: textSecondary }}>#{index + 1}</span>
-                                            <span>{code}</span>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                <div style={{ display: 'flex', gap: '8px', marginBottom: '1.25rem' }}>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleCopyBackupCodes(regeneratedCodes)}
-                                        style={{
-                                            flex: 1,
-                                            padding: '0.6rem',
-                                            background: isDark ? '#1e293b' : '#f1f5f9',
-                                            color: textPrimary,
-                                            border: `1px solid ${cardBorder}`,
-                                            borderRadius: '8px',
-                                            fontWeight: 600,
-                                            fontSize: '0.825rem',
-                                            cursor: 'pointer',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '6px'
-                                        }}
-                                    >
-                                        {copiedBackupCodes ? <Check size={14} color="#22c55e" /> : <Copy size={14} />}
-                                        {copiedBackupCodes ? 'Copied' : 'Copy'}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDownloadBackupCodes(regeneratedCodes)}
-                                        style={{
-                                            flex: 1,
-                                            padding: '0.6rem',
-                                            background: isDark ? '#1e293b' : '#f1f5f9',
-                                            color: textPrimary,
-                                            border: `1px solid ${cardBorder}`,
-                                            borderRadius: '8px',
-                                            fontWeight: 600,
-                                            fontSize: '0.825rem',
-                                            cursor: 'pointer',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            gap: '6px'
-                                        }}
-                                    >
-                                        <Download size={14} /> Download
-                                    </button>
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => setShowRegenerateModal(false)}
+                        <form onSubmit={handleConfirmDisable}>
+                            <label style={{ display: 'block', fontSize: '0.825rem', fontWeight: 700, color: textPrimary, marginBottom: '6px' }}>
+                                Current Password
+                            </label>
+                            <div style={{ position: 'relative', marginBottom: '1rem' }}>
+                                <input
+                                    type={showDisablePassword ? 'text' : 'password'}
+                                    placeholder="Enter your current password"
+                                    value={disablePassword}
+                                    onChange={(e) => setDisablePassword(e.target.value)}
                                     style={{
                                         width: '100%',
-                                        padding: '0.75rem',
-                                        background: '#000F45',
+                                        padding: '10px 40px 10px 12px',
+                                        borderRadius: '8px',
+                                        border: `1px solid ${inputBorder}`,
+                                        background: inputBg,
+                                        color: textPrimary,
+                                        fontSize: '0.9rem',
+                                        outline: 'none',
+                                        boxSizing: 'border-box'
+                                    }}
+                                    autoFocus
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDisablePassword(!showDisablePassword)}
+                                    style={{
+                                        position: 'absolute',
+                                        right: '10px',
+                                        top: '50%',
+                                        transform: 'translateY(-50%)',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        color: textSecondary,
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    {showDisablePassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                                </button>
+                            </div>
+
+                            {disableError && (
+                                <p style={{ color: '#ef4444', fontSize: '0.85rem', margin: '0 0 1rem 0' }}>{disableError}</p>
+                            )}
+
+                            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowDisableModal(false)}
+                                    style={{
+                                        padding: '0.65rem 1.25rem',
+                                        background: 'transparent',
+                                        color: textSecondary,
+                                        border: `1px solid ${cardBorder}`,
+                                        borderRadius: '8px',
+                                        fontWeight: 600,
+                                        cursor: 'pointer'
+                                    }}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={disableLoading || !disablePassword}
+                                    style={{
+                                        padding: '0.65rem 1.25rem',
+                                        background: '#ef4444',
                                         color: '#ffffff',
                                         border: 'none',
                                         borderRadius: '8px',
                                         fontWeight: 700,
-                                        fontSize: '0.9rem',
-                                        cursor: 'pointer'
+                                        cursor: disableLoading || !disablePassword ? 'not-allowed' : 'pointer'
                                     }}
                                 >
-                                    Done
+                                    {disableLoading ? 'Disabling...' : 'Confirm & Disable'}
                                 </button>
                             </div>
-                        )}
+                        </form>
                     </div>
                 </div>
             )}

@@ -85,6 +85,9 @@ export default function PanoramaViewer({
     panoramaUrl = "/panaroma/living_room/living_1",
     autoRotate = false,
     rotationSpeed = 0.08,
+    autoRotateStyle = "orbit",
+    autoRotateSpeed = 1,
+    autoRotateDirection = 1,
     fov = 52,
     minFov = 20,
     maxFov = 115,
@@ -148,11 +151,70 @@ export default function PanoramaViewer({
     const currentFovRef = useRef(fov);
 
     const autoRotateRef = useRef(autoRotate);
+    const autoRotateStyleRef = useRef(autoRotateStyle);
+    const autoRotateSpeedRef = useRef(autoRotateSpeed);
+    const autoRotateDirectionRef = useRef(autoRotateDirection);
+    const autoRotateTimeRef = useRef(0);
+    const baseLatRef = useRef(initialLat);
+    const centerLonRef = useRef(initialLon);
+    const lastUserInteractionTimeRef = useRef(0);
+    const tourWaypointRef = useRef(initialLon);
+    const tourLastStepTimeRef = useRef(performance.now());
     const touchStartDistRef = useRef(0);
+    const savedFovRef = useRef(fov);
+    const prevStyleRef = useRef(autoRotateStyle);
 
     useEffect(() => {
         autoRotateRef.current = autoRotate;
+        if (autoRotate) {
+            if (autoRotateStyleRef.current === "wide") {
+                savedFovRef.current = targetFovRef.current;
+                targetFovRef.current = Math.min(96, maxFovRef.current || 96);
+            }
+            baseLatRef.current = targetLatRef.current;
+            centerLonRef.current = targetLonRef.current;
+            tourWaypointRef.current = targetLonRef.current;
+            tourLastStepTimeRef.current = performance.now();
+            autoRotateTimeRef.current = 0;
+        } else {
+            if (autoRotateStyleRef.current === "wide" && savedFovRef.current) {
+                targetFovRef.current = savedFovRef.current;
+            }
+        }
     }, [autoRotate]);
+
+    useEffect(() => {
+        rotationSpeedRef.current = rotationSpeed;
+    }, [rotationSpeed]);
+
+    useEffect(() => {
+        if (autoRotateStyle === "wide" && prevStyleRef.current !== "wide") {
+            savedFovRef.current = targetFovRef.current;
+            if (autoRotate) {
+                targetFovRef.current = Math.min(96, maxFovRef.current || 96);
+            }
+        } else if (prevStyleRef.current === "wide" && autoRotateStyle !== "wide") {
+            if (savedFovRef.current) {
+                targetFovRef.current = savedFovRef.current;
+            }
+        }
+        prevStyleRef.current = autoRotateStyle;
+
+        autoRotateStyleRef.current = autoRotateStyle;
+        baseLatRef.current = targetLatRef.current;
+        centerLonRef.current = targetLonRef.current;
+        tourWaypointRef.current = targetLonRef.current;
+        tourLastStepTimeRef.current = performance.now();
+        autoRotateTimeRef.current = 0;
+    }, [autoRotateStyle, autoRotate]);
+
+    useEffect(() => {
+        autoRotateSpeedRef.current = autoRotateSpeed;
+    }, [autoRotateSpeed]);
+
+    useEffect(() => {
+        autoRotateDirectionRef.current = autoRotateDirection;
+    }, [autoRotateDirection]);
 
     useEffect(() => {
         targetFovRef.current = fov;
@@ -164,6 +226,11 @@ export default function PanoramaViewer({
         lonRef.current = initialLon;
         targetLatRef.current = initialLat;
         latRef.current = initialLat;
+        baseLatRef.current = initialLat;
+        centerLonRef.current = initialLon;
+        tourWaypointRef.current = initialLon;
+        tourLastStepTimeRef.current = performance.now();
+        autoRotateTimeRef.current = 0;
     }, [panoramaUrl, initialLon, initialLat]);
 
     // Update texture & mask on sphere material whenever loaded
@@ -823,8 +890,18 @@ export default function PanoramaViewer({
             targetLatRef.current = Math.max(-85, Math.min(85, targetLatRef.current));
         };
 
-        const onPointerUp = () => {
+        const handleInteractionEnd = () => {
             isUserInteractingRef.current = false;
+            lastUserInteractionTimeRef.current = performance.now();
+            baseLatRef.current = targetLatRef.current;
+            centerLonRef.current = targetLonRef.current;
+            tourWaypointRef.current = targetLonRef.current;
+            tourLastStepTimeRef.current = performance.now();
+            autoRotateTimeRef.current = 0;
+        };
+
+        const onPointerUp = () => {
+            handleInteractionEnd();
         };
 
         // Touch Controls
@@ -863,7 +940,7 @@ export default function PanoramaViewer({
         };
 
         const onTouchEnd = () => {
-            isUserInteractingRef.current = false;
+            handleInteractionEnd();
         };
 
         // Mouse Wheel Zoom
@@ -929,12 +1006,99 @@ export default function PanoramaViewer({
             setHotspotPositions(positions);
         };
 
-        // Animation Loop
-        const animate = () => {
+        // Animation Loop with Multi-Style Auto-Rotation & Delta Timing
+        let lastFrameTime = performance.now();
+
+        const animate = (timestamp) => {
             animFrameIdRef.current = requestAnimationFrame(animate);
 
-            if (autoRotateRef.current && !isUserInteractingRef.current) {
-                targetLonRef.current += rotationSpeedRef.current;
+            const now = timestamp || performance.now();
+            const delta = Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.1);
+            lastFrameTime = now;
+
+            const timeSinceInteraction = now - lastUserInteractionTimeRef.current;
+            const canAutoRotate = autoRotateRef.current && !isUserInteractingRef.current && timeSinceInteraction > 450;
+
+            if (canAutoRotate) {
+                const style = autoRotateStyleRef.current || "orbit";
+                const speedMultiplier = Number(autoRotateSpeedRef.current) || 1;
+                const baseSpeed = Number(rotationSpeedRef.current) || 0.08;
+                const direction = autoRotateDirectionRef.current === -1 ? -1 : 1;
+
+                // Base speed: 60fps * 0.08 = 4.8 degrees/second
+                const degPerSec = 60 * baseSpeed * speedMultiplier;
+
+                autoRotateTimeRef.current += delta;
+                const t = autoRotateTimeRef.current;
+
+                switch (style) {
+                    case "wide": {
+                        // Full Zoom-Out & Rotate: Expands camera to wide-angle panoramic view (FOV ~96) and rotates
+                        const wideFov = Math.min(96, maxFovRef.current || 96);
+                        if (Math.abs(targetFovRef.current - wideFov) > 0.5 && !isUserInteractingRef.current) {
+                            targetFovRef.current = wideFov;
+                        }
+                        targetLonRef.current += degPerSec * direction * delta;
+                        const balancedLat = Math.max(-20, Math.min(10, baseLatRef.current ?? -6));
+                        targetLatRef.current = balancedLat;
+                        break;
+                    }
+                    case "wave": {
+                        // Continuous horizontal pan + gentle vertical sinusoidal wave (drone float)
+                        targetLonRef.current += degPerSec * direction * delta;
+                        const waveFreq = 0.65 * speedMultiplier;
+                        const waveAmp = 12; // 12 deg tilt wave
+                        const baseLat = Math.max(-50, Math.min(50, baseLatRef.current ?? 0));
+                        targetLatRef.current = baseLat + Math.sin(t * waveFreq) * waveAmp;
+                        break;
+                    }
+                    case "pendulum": {
+                        // Smooth sinusoidal back-and-forth swing (110 deg total arc)
+                        const swingFreq = 0.45 * speedMultiplier;
+                        const swingAmp = 55;
+                        targetLonRef.current = centerLonRef.current + Math.sin(t * swingFreq) * swingAmp * direction;
+                        break;
+                    }
+                    case "tour": {
+                        // Architectural Tour: pans 80 degrees, pauses with subtle ambient breathing, then advances
+                        const travelDuration = 3.2 / Math.max(0.4, speedMultiplier);
+                        const pauseDuration = 2.4;
+                        const totalCycle = travelDuration + pauseDuration;
+                        const elapsedInTour = (now - tourLastStepTimeRef.current) / 1000;
+
+                        if (elapsedInTour < travelDuration) {
+                            // Smooth cubic ease-in-out
+                            const p = elapsedInTour / travelDuration;
+                            const easeInOut = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+                            targetLonRef.current = tourWaypointRef.current + (80 * direction) * easeInOut;
+                        } else if (elapsedInTour < totalCycle) {
+                            // Pause phase: micro breathing drift
+                            const pauseElapsed = elapsedInTour - travelDuration;
+                            const microDrift = Math.sin(pauseElapsed * 1.5) * 1.0;
+                            targetLonRef.current = tourWaypointRef.current + (80 * direction) + microDrift;
+                        } else {
+                            // Cycle complete: commit waypoint and restart next phase
+                            tourWaypointRef.current = tourWaypointRef.current + (80 * direction);
+                            tourLastStepTimeRef.current = now;
+                        }
+                        break;
+                    }
+                    case "spiral": {
+                        // Helical scan: horizontal orbit + wide vertical sweep (floor to wall/ceiling inspection)
+                        targetLonRef.current += degPerSec * direction * delta;
+                        const scanFreq = 0.4 * speedMultiplier;
+                        const midPitch = -5; // centered slightly downwards to capture floor tiles
+                        const pitchRange = 21; // spans -26 deg (floor) to +16 deg (walls & ceiling)
+                        targetLatRef.current = midPitch + Math.sin(t * scanFreq) * pitchRange;
+                        break;
+                    }
+                    case "orbit":
+                    default: {
+                        // Classic continuous 360 orbit
+                        targetLonRef.current += degPerSec * direction * delta;
+                        break;
+                    }
+                }
             }
 
             lonRef.current += (targetLonRef.current - lonRef.current) * 0.12;
